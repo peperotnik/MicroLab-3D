@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bsbgcy0g5bws"
+path="res://.godot/imported/Scott Buckley - Ephemera.ogg-098de1e7fadd89a006b7b45c1343f4e4.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/Scott Buckley - Ephemera.ogg"
+dest_files=["res://.godot/imported/Scott Buckley - Ephemera.ogg-098de1e7fadd89a006b7b45c1343f4e4.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

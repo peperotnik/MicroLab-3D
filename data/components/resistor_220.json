@@ -1,0 +1,21 @@
+{
+  "id": "resistor_220",
+  "name": "220Ω Axial Resistor",
+  "category": "Passives",
+  "description": "220 Ohm 1/4 W current-limiting axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing. Ideal for protecting 5 mm LEDs on 3.3 V or 5 V rails.",
+  "dimensions_mm": {
+    "x": 10.16,
+    "y": 3.0,
+    "z": 2.5
+  },
+  "model_path": "res://assets/models/components/resistor_220.glb",
+  "blockout_color": "#4A7FB5",
+  "pins": [
+    { "id": "LEAD_A", "pos_mm": [-5.08, 0.0, 0.0], "type": "analog" },
+    { "id": "LEAD_B", "pos_mm": [5.08, 0.0, 0.0], "type": "analog" }
+  ],
+  "simulation": {
+    "type": "resistor",
+    "resistance_ohm": 220
+  }
+}

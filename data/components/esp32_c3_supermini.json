@@ -1,0 +1,41 @@
+{
+  "id": "esp32_c3_supermini",
+  "name": "ESP32-C3 SuperMini",
+  "category": "Boards",
+  "description": "Compact ESP32-C3 RISC-V Wi-Fi/BLE MCU board with USB-C and two 8-pin 2.54 mm rows. The on-board LED is on GPIO8 and lights while the pin is LOW.",
+  "dimensions_mm": {
+    "x": 24.2,
+    "y": 4.16,
+    "z": 18.0
+  },
+  "model_path": "res://assets/models/boards/esp32_c3_supermini.glb",
+  "model_rotation_deg": [-90.0, 0.0, 0.0],
+  "blockout_color": "#16181C",
+  "pins": [
+    { "id": "5V", "pos_mm": [-9.16, 1.0, -7.62], "type": "power" },
+    { "id": "GND", "pos_mm": [-6.62, 1.0, -7.62], "type": "gnd" },
+    { "id": "3V3", "pos_mm": [-4.08, 1.0, -7.62], "type": "power" },
+    { "id": "GPIO4_SCK", "pos_mm": [-1.54, 1.0, -7.62], "type": "spi" },
+    { "id": "GPIO3_ADC", "pos_mm": [1.0, 1.0, -7.62], "type": "analog" },
+    { "id": "GPIO2_ADC", "pos_mm": [3.54, 1.0, -7.62], "type": "analog" },
+    { "id": "GPIO1_ADC", "pos_mm": [6.08, 1.0, -7.62], "type": "analog" },
+    { "id": "GPIO0_ADC", "pos_mm": [8.62, 1.0, -7.62], "type": "analog" },
+    { "id": "GPIO5_MISO", "pos_mm": [-9.16, 1.0, 7.62], "type": "spi" },
+    { "id": "GPIO6_MOSI", "pos_mm": [-6.62, 1.0, 7.62], "type": "spi" },
+    { "id": "GPIO7_CS", "pos_mm": [-4.08, 1.0, 7.62], "type": "spi" },
+    { "id": "GPIO8", "pos_mm": [-1.54, 1.0, 7.62], "type": "gpio" },
+    { "id": "GPIO9_SCL", "pos_mm": [1.0, 1.0, 7.62], "type": "i2c" },
+    { "id": "GPIO10", "pos_mm": [3.54, 1.0, 7.62], "type": "gpio" },
+    { "id": "GPIO20_RX", "pos_mm": [6.08, 1.0, 7.62], "type": "gpio" },
+    { "id": "GPIO21_TX", "pos_mm": [8.62, 1.0, 7.62], "type": "gpio" }
+  ],
+  "simulation": {
+    "type": "power_source",
+    "voltage_v": 3.3,
+    "pin_voltages": {
+      "3V3": 3.3,
+      "5V": 5.0,
+      "GND": 0.0
+    }
+  }
+}

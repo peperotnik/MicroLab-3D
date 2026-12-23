@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Concept 2: PCB Trace Monogram 'M' (Asymmetric, Industrial Hardware Edition — MicroLab 3D) -->
+
+  <!-- Outer 45-degree chamfered dark-graphite chassis -->
+  <polygon points="60,16 452,16 496,60 496,452 452,496 60,496 16,452 16,60" fill="#15181E" stroke="#3D4655" stroke-width="8" stroke-linejoin="miter"/>
+
+  <!-- Subtle stepped machined outer bezel ring -->
+  <polygon points="68,28 444,28 484,68 484,444 444,484 68,484 28,444 28,68" fill="#1B2028" stroke="#2B3340" stroke-width="2"/>
+
+  <!-- Dark recessed inner octagonal groove -->
+  <polygon points="75,40 437,40 472,75 472,437 437,472 75,472 40,437 40,75" fill="#101318" stroke="#0B0D11" stroke-width="3"/>
+
+  <!-- Matte dark-slate PCB surface -->
+  <polygon points="80,46 432,46 466,80 466,432 432,466 80,466 46,432 46,80" fill="#1C222B" stroke="#2D3544" stroke-width="2"/>
+
+  <!-- ====================================================================== -->
+  <!-- Subtle Background PCB Traces, Micro-Vias & Grouped SMD Edge Contacts   -->
+  <!-- Low-contrast at 256-512px, disappears cleanly at 16-32px               -->
+  <!-- ====================================================================== -->
+  <g fill="none" stroke="#2A3240" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Top-center bus routing into V-valley (strictly non-crossing single-layer PCB routing) -->
+    <polyline points="218,62 218,96 234,112 234,152"/>
+    <polyline points="228,62 228,92 246,110 246,174"/>
+    <polyline points="274,62 274,102 258,118 258,184"/>
+    <polyline points="284,62 284,106 270,120 270,158"/>
+    <polyline points="294,62 294,98 308,84 330,84 340,94 374,94"/>
+    <polyline points="338,62 338,72 346,80 380,80 394,94"/>
+
+    <!-- Left-edge traces curving cleanly above the raised left Pin-1 pad -->
+    <polyline points="62,154 78,154 84,148 84,124"/>
+    <polyline points="62,164 89,164"/>
+    <polyline points="62,174 89,174"/>
+    <polyline points="62,184 78,184 84,190 84,228 74,238"/>
+    <polyline points="62,194 74,194 74,224 64,234"/>
+
+    <!-- Inner left archway micro-traces (clear of diagonal recessed channel) -->
+    <polyline points="159,236 174,236 180,242"/>
+    <polyline points="159,250 172,250"/>
+
+    <!-- Open PCB zone beneath the SHORTER left leg (y=364..450) -->
+    <polyline points="122,450 122,400 138,384 156,384"/>
+    <polyline points="132,450 132,406 150,388 182,388 198,372 198,324"/>
+    <polyline points="142,450 142,414 162,394 188,394 210,372 210,334"/>
+    <polyline points="152,450 152,422 170,404 196,404 224,376 224,344"/>
+
+    <!-- Center-bottom traces framing the valley and wrapping the LONGER right leg -->
+    <polyline points="204,450 204,424 242,386 242,324"/>
+    <polyline points="214,450 214,428 256,386 256,320"/>
+    <polyline points="224,450 224,432 272,384 272,326 306,292 306,268"/>
+    <polyline points="234,450 234,436 286,384 286,332 320,298 320,256"/>
+    <polyline points="244,450 244,440 298,386 298,354 314,338"/>
+
+    <!-- Contour bus framing the lower-left & underside of the extended right circular pad -->
+    <polyline points="264,450 308,406 308,368"/>
+    <polyline points="278,450 318,410 342,434 354,446 384,446"/>
+
+    <!-- Right-edge traces flanking the longer right leg (staying clear of lowered pad groove) -->
+    <polyline points="450,226 436,226 430,220 430,132 416,118"/>
+    <polyline points="450,236 423,236"/>
+    <polyline points="450,246 423,246"/>
+    <polyline points="450,256 423,256"/>
+    <polyline points="450,266 436,266 436,296 446,306"/>
+    <polyline points="450,276 444,276 444,292"/>
+  </g>
+
+  <!-- Grouped SMD Edge Contact Fingers (muted steel-slate) -->
+  <g fill="#3E4757">
+    <!-- Top edge SMD clusters -->
+    <rect x="215" y="48" width="5" height="14"/>
+    <rect x="225" y="48" width="5" height="14"/>
+
+    <rect x="271" y="48" width="5" height="14"/>
+    <rect x="281" y="48" width="5" height="14"/>
+    <rect x="291" y="48" width="5" height="14"/>
+
+    <rect x="335" y="48" width="4" height="12"/>
+    <rect x="343" y="48" width="4" height="12"/>
+    <rect x="351" y="48" width="4" height="12"/>
+    <rect x="359" y="48" width="4" height="12"/>
+    <rect x="367" y="48" width="4" height="12"/>
+
+    <!-- Left edge SMD cluster (mid-upper left) -->
+    <rect x="48" y="151" width="14" height="5"/>
+    <rect x="48" y="161" width="14" height="5"/>
+    <rect x="48" y="171" width="14" height="5"/>
+    <rect x="48" y="181" width="14" height="5"/>
+    <rect x="48" y="191" width="14" height="5"/>
+
+    <!-- Lower-left small fiducial edge fingers -->
+    <rect x="48" y="344" width="10" height="4"/>
+    <rect x="48" y="352" width="10" height="4"/>
+    <rect x="48" y="360" width="10" height="4"/>
+    <rect x="48" y="368" width="10" height="4"/>
+
+    <!-- Bottom edge SMD clusters -->
+    <rect x="119" y="450" width="5" height="14"/>
+    <rect x="129" y="450" width="5" height="14"/>
+    <rect x="139" y="450" width="5" height="14"/>
+    <rect x="149" y="450" width="5" height="14"/>
+
+    <rect x="201" y="450" width="5" height="14"/>
+    <rect x="211" y="450" width="5" height="14"/>
+    <rect x="221" y="450" width="5" height="14"/>
+    <rect x="231" y="450" width="5" height="14"/>
+    <rect x="241" y="450" width="5" height="14"/>
+
+    <!-- Right edge SMD cluster (mid-right, cleanly above lowered circular pad) -->
+    <rect x="450" y="223" width="14" height="5"/>
+    <rect x="450" y="233" width="14" height="5"/>
+    <rect x="450" y="243" width="14" height="5"/>
+    <rect x="450" y="253" width="14" height="5"/>
+    <rect x="450" y="263" width="14" height="5"/>
+    <rect x="450" y="273" width="14" height="5"/>
+  </g>
+
+  <!-- Subtle Micro-Vias (muted warm bronze annular ring + dark drill) -->
+  <g>
+    <!-- Top valley micro-vias -->
+    <circle cx="234" cy="152" r="4.5" fill="#63533D"/><circle cx="234" cy="152" r="2" fill="#14181F"/>
+    <circle cx="246" cy="174" r="4.5" fill="#63533D"/><circle cx="246" cy="174" r="2" fill="#14181F"/>
+    <circle cx="258" cy="184" r="4.5" fill="#63533D"/><circle cx="258" cy="184" r="2" fill="#14181F"/>
+    <circle cx="270" cy="158" r="4.5" fill="#63533D"/><circle cx="270" cy="158" r="2" fill="#14181F"/>
+    <circle cx="374" cy="94" r="4.5" fill="#63533D"/><circle cx="374" cy="94" r="2" fill="#14181F"/>
+    <circle cx="394" cy="94" r="4.5" fill="#63533D"/><circle cx="394" cy="94" r="2" fill="#14181F"/>
+
+    <!-- Left-side & left inner archway micro-vias -->
+    <circle cx="84" cy="124" r="4.5" fill="#63533D"/><circle cx="84" cy="124" r="2" fill="#14181F"/>
+    <circle cx="74" cy="238" r="4.5" fill="#63533D"/><circle cx="74" cy="238" r="2" fill="#14181F"/>
+    <circle cx="64" cy="234" r="4.5" fill="#63533D"/><circle cx="64" cy="234" r="2" fill="#14181F"/>
+    <circle cx="180" cy="242" r="4.5" fill="#63533D"/><circle cx="180" cy="242" r="2" fill="#14181F"/>
+    <circle cx="172" cy="250" r="4.5" fill="#63533D"/><circle cx="172" cy="250" r="2" fill="#14181F"/>
+
+    <!-- Under shorter left leg micro-vias -->
+    <circle cx="156" cy="384" r="4.5" fill="#63533D"/><circle cx="156" cy="384" r="2" fill="#14181F"/>
+    <circle cx="198" cy="324" r="4.5" fill="#63533D"/><circle cx="198" cy="324" r="2" fill="#14181F"/>
+    <circle cx="210" cy="334" r="4.5" fill="#63533D"/><circle cx="210" cy="334" r="2" fill="#14181F"/>
+    <circle cx="224" cy="344" r="4.5" fill="#63533D"/><circle cx="224" cy="344" r="2" fill="#14181F"/>
+
+    <!-- Center & lower-right framing micro-vias -->
+    <circle cx="242" cy="324" r="4.5" fill="#63533D"/><circle cx="242" cy="324" r="2" fill="#14181F"/>
+    <circle cx="256" cy="320" r="4.5" fill="#63533D"/><circle cx="256" cy="320" r="2" fill="#14181F"/>
+    <circle cx="306" cy="268" r="4.5" fill="#63533D"/><circle cx="306" cy="268" r="2" fill="#14181F"/>
+    <circle cx="320" cy="256" r="4.5" fill="#63533D"/><circle cx="320" cy="256" r="2" fill="#14181F"/>
+    <circle cx="314" cy="338" r="4.5" fill="#63533D"/><circle cx="314" cy="338" r="2" fill="#14181F"/>
+    <circle cx="308" cy="368" r="4.5" fill="#63533D"/><circle cx="308" cy="368" r="2" fill="#14181F"/>
+    <circle cx="384" cy="446" r="4.5" fill="#63533D"/><circle cx="384" cy="446" r="2" fill="#14181F"/>
+
+    <!-- Right-side micro-vias -->
+    <circle cx="416" cy="118" r="4.5" fill="#63533D"/><circle cx="416" cy="118" r="2" fill="#14181F"/>
+    <circle cx="446" cy="306" r="4.5" fill="#63533D"/><circle cx="446" cy="306" r="2" fill="#14181F"/>
+    <circle cx="444" cy="292" r="4.5" fill="#63533D"/><circle cx="444" cy="292" r="2" fill="#14181F"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- Four Corner Hex Socket Screws (crisp steel ring + dark hex cutout)     -->
+  <!-- ====================================================================== -->
+  <!-- Top-Left Hex Screw (78, 78) -->
+  <g>
+    <circle cx="78" cy="78" r="14.5" fill="#0E1116"/>
+    <circle cx="78" cy="78" r="12" fill="#7D8797"/>
+    <circle cx="78" cy="78" r="9.5" fill="#AEB7C6"/>
+    <circle cx="78" cy="78" r="7.5" fill="#5A6373"/>
+    <polygon points="84,78 81,83.2 75,83.2 72,78 75,72.8 81,72.8" fill="#12151B"/>
+  </g>
+  <!-- Top-Right Hex Screw (434, 78) -->
+  <g>
+    <circle cx="434" cy="78" r="14.5" fill="#0E1116"/>
+    <circle cx="434" cy="78" r="12" fill="#7D8797"/>
+    <circle cx="434" cy="78" r="9.5" fill="#AEB7C6"/>
+    <circle cx="434" cy="78" r="7.5" fill="#5A6373"/>
+    <polygon points="440,78 437,83.2 431,83.2 428,78 431,72.8 437,72.8" fill="#12151B"/>
+  </g>
+  <!-- Bottom-Left Hex Screw (78, 434) -->
+  <g>
+    <circle cx="78" cy="434" r="14.5" fill="#0E1116"/>
+    <circle cx="78" cy="434" r="12" fill="#7D8797"/>
+    <circle cx="78" cy="434" r="9.5" fill="#AEB7C6"/>
+    <circle cx="78" cy="434" r="7.5" fill="#5A6373"/>
+    <polygon points="84,434 81,439.2 75,439.2 72,434 75,428.8 81,428.8" fill="#12151B"/>
+  </g>
+  <!-- Bottom-Right Hex Screw (434, 434) -->
+  <g>
+    <circle cx="434" cy="434" r="14.5" fill="#0E1116"/>
+    <circle cx="434" cy="434" r="12" fill="#7D8797"/>
+    <circle cx="434" cy="434" r="9.5" fill="#AEB7C6"/>
+    <circle cx="434" cy="434" r="7.5" fill="#5A6373"/>
+    <polygon points="440,434 437,439.2 431,439.2 428,434 431,428.8 437,428.8" fill="#12151B"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- Dark Recessed Channel & Bevel Outline Behind the Asymmetric 'M'        -->
+  <!-- ====================================================================== -->
+  <!-- Outer subtle machined lip around recessed channel -->
+  <g fill="#2A3240" stroke="#2A3240" stroke-width="4" stroke-linejoin="miter">
+    <path d="M 91 308 L 91 136 L 120 107 L 160 107 L 256 203 L 352 107 L 392 107 L 421 136 L 421 382 L 355 382 L 355 198 L 256 297 L 157 198 L 157 308 Z"/>
+    <polygon points="85,257 163,257 175,269 175,347 163,359 85,359 73,347 73,269"/>
+    <circle cx="388" cy="382" r="51"/>
+    <circle cx="256" cy="250" r="47"/>
+  </g>
+  <!-- Deep dark recessed channel floor -->
+  <g fill="#0E1116">
+    <path d="M 91 308 L 91 136 L 120 107 L 160 107 L 256 203 L 352 107 L 392 107 L 421 136 L 421 382 L 355 382 L 355 198 L 256 297 L 157 198 L 157 308 Z"/>
+    <polygon points="85,257 163,257 175,269 175,347 163,359 85,359 73,347 73,269"/>
+    <circle cx="388" cy="382" r="51"/>
+    <circle cx="256" cy="250" r="47"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- Asymmetric Golden-Amber Copper 'M' Trace                               -->
+  <!-- Left leg shortened (pad at y=308); Right leg extended (pad at y=382)   -->
+  <!-- Top two corners & center valley pad at (256, 250) unchanged            -->
+  <!-- ====================================================================== -->
+  <!-- Machined dark-copper perimeter bevel -->
+  <g fill="#AE6F0E" stroke="#AE6F0E" stroke-width="5" stroke-linejoin="miter">
+    <path d="M 100 308 L 100 140 L 124 116 L 156 116 L 256 216 L 356 116 L 388 116 L 412 140 L 412 382 L 364 382 L 364 176 L 256 284 L 148 176 L 148 308 Z"/>
+    <polygon points="92,266 156,266 166,276 166,340 156,350 92,350 82,340 82,276"/>
+    <circle cx="388" cy="382" r="42"/>
+    <circle cx="256" cy="250" r="38"/>
+  </g>
+
+  <!-- Primary warm copper/amber top face -->
+  <g fill="#E5A024">
+    <path d="M 100 308 L 100 140 L 124 116 L 156 116 L 256 216 L 356 116 L 388 116 L 412 140 L 412 382 L 364 382 L 364 176 L 256 284 L 148 176 L 148 308 Z"/>
+    <polygon points="92,266 156,266 166,276 166,340 156,350 92,350 82,340 82,276"/>
+    <circle cx="388" cy="382" r="42"/>
+    <circle cx="256" cy="250" r="38"/>
+  </g>
+
+  <!-- Crisp Through-Hole Solder-Silver Tinned Pads & Dark Drill Holes -->
+  <!-- Left Pin-1 Chamfered Square Pad (raised at y=308) -->
+  <polygon points="99,275 149,275 157,283 157,333 149,341 99,341 91,333 91,283" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+  <circle cx="124" cy="308" r="19" fill="#B8C1CE"/>
+  <circle cx="124" cy="308" r="16" fill="#12151B"/>
+
+  <!-- Center Valley Circular Pad (unchanged at 256, 250) -->
+  <circle cx="256" cy="250" r="28" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+  <circle cx="256" cy="250" r="16.5" fill="#B8C1CE"/>
+  <circle cx="256" cy="250" r="14" fill="#12151B"/>
+
+  <!-- Right Circular Pad (extended lower at y=382) -->
+  <circle cx="388" cy="382" r="32" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+  <circle cx="388" cy="382" r="19" fill="#B8C1CE"/>
+  <circle cx="388" cy="382" r="16" fill="#12151B"/>
+</svg>

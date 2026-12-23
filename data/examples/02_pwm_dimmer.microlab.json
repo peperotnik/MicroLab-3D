@@ -1,0 +1,93 @@
+{
+	"schema_version": 1,
+	"project_name": "PWM_Dimmer",
+	"saved_at": "2026-12-23T01:29:59",
+	"components": [
+		{
+			"instance_id": "esp32_wroom_32_1",
+			"component_id": "esp32_wroom_32",
+			"pos_mm": [
+				-40.64,
+				753.0,
+				40.64
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Potentiometer Dimmer - ESP32-WROOM-32 DevKit\nconst int POT_PIN = 34;  // GPIO34_ADC: wiper, outer pins to 3V3 and GND\nconst int LED_PIN = 2;  // GPIO2: LED anode through 220 ohm, cathode to GND\nconst int ADC_MAX = 4095;  // analogRead() returns 0 to 4095\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  int raw = analogRead(POT_PIN);\n  int brightness = map(raw, 0, ADC_MAX, 0, 255);\n  analogWrite(LED_PIN, brightness);\n  Serial.println(brightness);\n  delay(50);\n}\n"
+		},
+		{
+			"instance_id": "potentiometer_10k_2",
+			"component_id": "potentiometer_10k",
+			"pos_mm": [
+				22.86,
+				753.0,
+				12.7
+			],
+			"rot_y_deg": 0.0,
+			"wiper_position": 0.5
+		},
+		{
+			"instance_id": "resistor_220_3",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				20.32,
+				753.0,
+				60.96
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "led_5mm_red_4",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				45.72,
+				753.0,
+				60.96
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "esp32_wroom_32_1",
+			"from_pin_id": "3V3",
+			"to_instance_id": "potentiometer_10k_2",
+			"to_pin_id": "PIN_3",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "esp32_wroom_32_1",
+			"from_pin_id": "GND_1",
+			"to_instance_id": "potentiometer_10k_2",
+			"to_pin_id": "PIN_1",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "esp32_wroom_32_1",
+			"from_pin_id": "GPIO34_ADC",
+			"to_instance_id": "potentiometer_10k_2",
+			"to_pin_id": "WIPER",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "esp32_wroom_32_1",
+			"from_pin_id": "GPIO2",
+			"to_instance_id": "resistor_220_3",
+			"to_pin_id": "LEAD_A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "resistor_220_3",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "led_5mm_red_4",
+			"to_pin_id": "A",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "led_5mm_red_4",
+			"from_pin_id": "K",
+			"to_instance_id": "esp32_wroom_32_1",
+			"to_pin_id": "GND_2",
+			"color": "#1f1f24"
+		}
+	]
+}

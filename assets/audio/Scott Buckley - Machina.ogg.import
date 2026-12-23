@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bd6gfe14rrx2w"
+path="res://.godot/imported/Scott Buckley - Machina.ogg-a694ad698c8f8fd836771f40de1ecdf7.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/Scott Buckley - Machina.ogg"
+dest_files=["res://.godot/imported/Scott Buckley - Machina.ogg-a694ad698c8f8fd836771f40de1ecdf7.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

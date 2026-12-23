@@ -1,0 +1,238 @@
+{
+	"schema_version": 1,
+	"project_name": "Perfboard_Soldered_LED",
+	"saved_at": "2026-12-23T01:29:59",
+	"components": [
+		{
+			"instance_id": "power_supply_5v_1",
+			"component_id": "power_supply_5v",
+			"pos_mm": [
+				-66.04,
+				753.0,
+				30.48
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "perfboard_50x70_2",
+			"component_id": "perfboard_50x70",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.64
+			],
+			"rot_y_deg": 0.0,
+			"solder_pads": [
+				"B3",
+				"C3",
+				"D3",
+				"E3",
+				"F3",
+				"G3",
+				"H3",
+				"I3",
+				"J3",
+				"K3",
+				"J5",
+				"J6",
+				"J7",
+				"J8",
+				"H9",
+				"H10",
+				"H11",
+				"B13",
+				"C13",
+				"D13",
+				"E13",
+				"F13",
+				"G13",
+				"H13",
+				"I13",
+				"J13",
+				"K13"
+			],
+			"solder_bridges": [
+				[
+					"B3",
+					"C3"
+				],
+				[
+					"C3",
+					"D3"
+				],
+				[
+					"D3",
+					"E3"
+				],
+				[
+					"E3",
+					"F3"
+				],
+				[
+					"F3",
+					"G3"
+				],
+				[
+					"G3",
+					"H3"
+				],
+				[
+					"H3",
+					"I3"
+				],
+				[
+					"I3",
+					"J3"
+				],
+				[
+					"J3",
+					"K3"
+				],
+				[
+					"J5",
+					"J6"
+				],
+				[
+					"J6",
+					"J7"
+				],
+				[
+					"J7",
+					"J8"
+				],
+				[
+					"H9",
+					"H10"
+				],
+				[
+					"H10",
+					"H11"
+				],
+				[
+					"B13",
+					"C13"
+				],
+				[
+					"C13",
+					"D13"
+				],
+				[
+					"D13",
+					"E13"
+				],
+				[
+					"E13",
+					"F13"
+				],
+				[
+					"F13",
+					"G13"
+				],
+				[
+					"G13",
+					"H13"
+				],
+				[
+					"H13",
+					"I13"
+				],
+				[
+					"I13",
+					"J13"
+				],
+				[
+					"J13",
+					"K13"
+				]
+			]
+		},
+		{
+			"instance_id": "button_tactile_6mm_3",
+			"component_id": "button_tactile_6mm",
+			"pos_mm": [
+				48.26,
+				753.0,
+				20.32
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "resistor_220_4",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				48.26,
+				753.0,
+				40.64
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "led_5mm_red_5",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				48.26,
+				753.0,
+				60.96
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "power_supply_5v_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "perfboard_50x70_2",
+			"to_pin_id": "B3",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "power_supply_5v_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_2",
+			"to_pin_id": "B13",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "perfboard_50x70_2",
+			"from_pin_id": "K3",
+			"to_instance_id": "button_tactile_6mm_3",
+			"to_pin_id": "1A",
+			"color": "#e23b3b"
+		},
+		{
+			"from_instance_id": "button_tactile_6mm_3",
+			"from_pin_id": "2A",
+			"to_instance_id": "perfboard_50x70_2",
+			"to_pin_id": "J5",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "perfboard_50x70_2",
+			"from_pin_id": "J8",
+			"to_instance_id": "resistor_220_4",
+			"to_pin_id": "LEAD_A",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "resistor_220_4",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "perfboard_50x70_2",
+			"to_pin_id": "H9",
+			"color": "#3b82f6"
+		},
+		{
+			"from_instance_id": "perfboard_50x70_2",
+			"from_pin_id": "H11",
+			"to_instance_id": "led_5mm_red_5",
+			"to_pin_id": "A",
+			"color": "#3b82f6"
+		},
+		{
+			"from_instance_id": "led_5mm_red_5",
+			"from_pin_id": "K",
+			"to_instance_id": "perfboard_50x70_2",
+			"to_pin_id": "K13",
+			"color": "#222222"
+		}
+	]
+}

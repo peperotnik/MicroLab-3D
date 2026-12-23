@@ -1,0 +1,27 @@
+# Godot 4 cache / imported data (regenerated automatically)
+.godot/
+
+# Godot 3 leftovers (just in case)
+.import/
+
+# Export output. export_presets.cfg is committed; Godot keeps credentials outside of it.
+builds/
+export/
+exports/
+export_credentials.cfg
+
+# Android build template
+/android/
+
+# Mono / C# (not used, kept for safety)
+.mono/
+mono_crash.*.json
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+.vscode/
+.idea/

@@ -1,0 +1,21 @@
+{
+  "id": "resistor_10k",
+  "name": "10kΩ Axial Resistor",
+  "category": "Passives",
+  "description": "10 kOhm 1/4 W 5% carbon-film axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing.",
+  "dimensions_mm": {
+    "x": 10.16,
+    "y": 3.0,
+    "z": 2.5
+  },
+  "model_path": "res://assets/models/components/resistor_10k.glb",
+  "blockout_color": "#C9A875",
+  "pins": [
+    { "id": "LEAD_A", "pos_mm": [-5.08, 0.0, 0.0], "type": "analog" },
+    { "id": "LEAD_B", "pos_mm": [5.08, 0.0, 0.0], "type": "analog" }
+  ],
+  "simulation": {
+    "type": "resistor",
+    "resistance_ohm": 10000
+  }
+}

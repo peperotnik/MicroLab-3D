@@ -1,0 +1,33 @@
+{
+  "id": "breadboard_830",
+  "name": "830-Point Breadboard",
+  "category": "Breadboards",
+  "description": "Full-size 830 tie-point solderless prototyping breadboard (MB-102) with dual power rails and 5-hole terminal columns at 2.54 mm pitch.",
+  "dimensions_mm": {
+    "x": 165.0,
+    "y": 9.5,
+    "z": 55.0
+  },
+  "model_path": "res://assets/models/components/breadboard_830.glb",
+  "model_size_mm": [163.4206, 9.5, 52.4164],
+  "blockout_color": "#E6E4DC",
+  "breadboard_grid": {
+    "pitch_mm": 2.54,
+    "cols": 63,
+    "first_col_x_mm": -78.74,
+    "strips": [
+      { "rows": "JIHGF", "first_row_z_mm": -12.5845 },
+      { "rows": "EDCBA", "first_row_z_mm": 4.0409 }
+    ],
+    "rails": [
+      { "id": "RAIL_TOP_POS", "type": "power", "z_mm": -20.8973 },
+      { "id": "RAIL_TOP_NEG", "type": "gnd", "z_mm": -19.05 },
+      { "id": "RAIL_BOT_NEG", "type": "gnd", "z_mm": 20.6664 },
+      { "id": "RAIL_BOT_POS", "type": "power", "z_mm": 22.5136 }
+    ],
+    "rail_first_x_mm": -73.66,
+    "rail_groups": 10,
+    "rail_group_holes": 5,
+    "rail_hole_names": { "2": "L", "25": "M", "49": "R" }
+  }
+}

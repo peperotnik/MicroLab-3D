@@ -1,0 +1,58 @@
+{
+	"schema_version": 1,
+	"project_name": "ESP32-C3_Robot_Eyes",
+	"saved_at": "2026-12-23T01:29:59",
+	"components": [
+		{
+			"instance_id": "esp32_c3_supermini_1",
+			"component_id": "esp32_c3_supermini",
+			"pos_mm": [
+				-27.94,
+				753.0,
+				40.64
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Robot Eyes - ESP32-C3 SuperMini\n// SSD1306 128 x 64 over I2C: VCC to 3V3, GND to GND, SDA to GPIO8, SCL to GPIO9\n// The eyes glide to random spots, blink, and smile now and then.\nconst int FRAME_MS = 33;\nconst int EYE_W = 36;\nconst int EYE_H = 40;\nconst int EYE_GAP = 20;\n\nfloat lookX = 0;\nfloat lookY = 0;\nint targetX = 0;\nint targetY = 0;\nint nextLook = 800;\n\nfloat openness = 1.0;  // 0 = closed, 1 = open\nbool closing = false;\nint nextBlink = 1500;\n\nfloat smile = 0.0;  // 0 = neutral, 1 = smiling\nbool happy = false;\nint nextMood = 4000;\n\nvoid drawEye(int centerX) {\n  int h = max(int(EYE_H * openness), 3);\n  int x = centerX - EYE_W / 2 + int(lookX);\n  int y = 32 - h / 2 + int(lookY);\n  oled.fillRoundRect(x, y, EYE_W, h, min(10, h / 2), WHITE);\n  // A black lid rising from below turns the eye into a smile\n  int lid = int(h * smile * 0.6);\n  if (lid > 0) {\n    oled.fillRoundRect(x - 3, y + h - lid, EYE_W + 6, EYE_H, 14, BLACK);\n  }\n}\n\nvoid updateEyes(int now) {\n  if (now >= nextLook) {\n    targetX = random(-18, 19);\n    targetY = random(-8, 9);\n    nextLook = now + random(700, 2200);\n  }\n  lookX += (targetX - lookX) * 0.25;\n  lookY += (targetY - lookY) * 0.25;\n\n  if (now >= nextBlink) {\n    closing = true;\n    nextBlink = now + random(1800, 4500);\n  }\n  if (closing) {\n    openness -= 0.34;\n    if (openness <= 0) {\n      openness = 0;\n      closing = false;\n    }\n  } else if (openness < 1.0) {\n    openness = min(openness + 0.25, 1.0);\n  }\n\n  if (now >= nextMood) {\n    happy = !happy;\n    nextMood = now + random(1500, 4000);\n  }\n  if (happy) {\n    smile = min(smile + 0.15, 1.0);\n  } else {\n    smile = max(smile - 0.15, 0.0);\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println(\"Robot Eyes ready\");\n}\n\nvoid loop() {\n  updateEyes(millis());\n  oled.clear();\n  drawEye(64 - (EYE_W + EYE_GAP) / 2);\n  drawEye(64 + (EYE_W + EYE_GAP) / 2);\n  oled.display();\n  delay(FRAME_MS);\n}\n"
+		},
+		{
+			"instance_id": "oled_ssd1306_096_2",
+			"component_id": "oled_ssd1306_096",
+			"pos_mm": [
+				27.94,
+				753.0,
+				45.72
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "3V3",
+			"to_instance_id": "oled_ssd1306_096_2",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "oled_ssd1306_096_2",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO8",
+			"to_instance_id": "oled_ssd1306_096_2",
+			"to_pin_id": "SDA",
+			"color": "#338cf2"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO9_SCL",
+			"to_instance_id": "oled_ssd1306_096_2",
+			"to_pin_id": "SCL",
+			"color": "#338cf2"
+		}
+	]
+}

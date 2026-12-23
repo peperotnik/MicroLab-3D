@@ -1,0 +1,23 @@
+{
+  "id": "oled_ssd1306_096",
+  "name": "0.96\" I2C OLED (SSD1306)",
+  "category": "Displays",
+  "description": "0.96-inch 128x64 monochrome OLED display module with SSD1306 controller and 4-pin I2C header.",
+  "dimensions_mm": {
+    "x": 27.0,
+    "y": 4.5,
+    "z": 27.8
+  },
+  "model_path": "res://assets/models/components/oled_ssd1306_096.glb",
+  "blockout_color": "#14243B",
+  "pins": [
+    { "id": "GND", "pos_mm": [-3.81, 4.5, -11.5], "type": "gnd" },
+    { "id": "VCC", "pos_mm": [-1.27, 4.5, -11.5], "type": "power" },
+    { "id": "SCL", "pos_mm": [1.27, 4.5, -11.5], "type": "i2c" },
+    { "id": "SDA", "pos_mm": [3.81, 4.5, -11.5], "type": "i2c" }
+  ],
+  "simulation": {
+    "type": "oled_ssd1306",
+    "min_v": 3.0
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "buzzer_piezo_5v",
+  "name": "5V Piezo Buzzer",
+  "category": "Passives",
+  "description": "12 mm active piezo buzzer with a built-in 2 kHz driver. Sounds when POS is at least 2.0 V above NEG; reversed polarity stays silent.",
+  "dimensions_mm": {
+    "x": 12.0,
+    "y": 9.5,
+    "z": 12.0
+  },
+  "blockout_color": "#1B1D22",
+  "pins": [
+    { "id": "POS", "pos_mm": [-3.81, 0.7, 5.08], "type": "analog" },
+    { "id": "NEG", "pos_mm": [3.81, 0.7, 5.08], "type": "analog" }
+  ],
+  "simulation": {
+    "type": "buzzer",
+    "min_v": 2.0,
+    "frequency_hz": 2000.0
+  }
+}

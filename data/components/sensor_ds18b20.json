@@ -1,0 +1,25 @@
+{
+  "id": "sensor_ds18b20",
+  "name": "DS18B20 Temp Sensor",
+  "category": "Sensors",
+  "description": "1-Wire digital temperature sensor breakout module (-55 C to +125 C) with 3-pin 2.54 mm header.",
+  "dimensions_mm": {
+    "x": 28.0,
+    "y": 8.5,
+    "z": 12.0
+  },
+  "model_path": "res://assets/models/components/sensor_ds18b20.glb",
+  "blockout_color": "#1F3B4D",
+  "pins": [
+    { "id": "GND", "pos_mm": [-11.5, 8.5, -2.54], "type": "gnd" },
+    { "id": "VCC", "pos_mm": [-11.5, 8.5, 0.0], "type": "power" },
+    { "id": "DQ", "pos_mm": [-11.5, 8.5, 2.54], "type": "gpio" }
+  ],
+  "simulation": {
+    "type": "ds18b20",
+    "min_v": 3.0,
+    "default_temp_c": 25.0,
+    "min_temp_c": -55.0,
+    "max_temp_c": 125.0
+  }
+}

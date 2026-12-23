@@ -1,0 +1,22 @@
+{
+  "id": "servo_sg90",
+  "name": "SG90 Micro Servo",
+  "category": "Passives",
+  "description": "9 g hobby servo with a 180° range. Power VCC from 5V, join GND with the board and drive PWM from a signal pin with servo.write(pin, angle).",
+  "dimensions_mm": {
+    "x": 32.2,
+    "y": 31.0,
+    "z": 11.8
+  },
+  "blockout_color": "#1F6FC4",
+  "pins": [
+    { "id": "GND", "pos_mm": [-13.9, 21.0, -2.54], "type": "gnd" },
+    { "id": "VCC", "pos_mm": [-13.9, 21.0, 0.0], "type": "power" },
+    { "id": "PWM", "pos_mm": [-13.9, 21.0, 2.54], "type": "gpio" }
+  ],
+  "simulation": {
+    "type": "servo",
+    "min_v": 3.0,
+    "default_angle_deg": 90.0
+  }
+}

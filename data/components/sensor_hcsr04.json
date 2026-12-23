@@ -1,0 +1,25 @@
+{
+  "id": "sensor_hcsr04",
+  "name": "HC-SR04 Ultrasonic Sensor",
+  "category": "Sensors",
+  "description": "Ultrasonic distance sensor for 2 to 400 cm. Power VCC from 3V3, join GND with the board and read it with hcsr04.readCm(trigPin, echoPin).",
+  "dimensions_mm": {
+    "x": 45.0,
+    "y": 15.0,
+    "z": 20.0
+  },
+  "blockout_color": "#1D5FA8",
+  "pins": [
+    { "id": "VCC", "pos_mm": [-3.81, 4.1, 8.4], "type": "power" },
+    { "id": "TRIG", "pos_mm": [-1.27, 4.1, 8.4], "type": "gpio" },
+    { "id": "ECHO", "pos_mm": [1.27, 4.1, 8.4], "type": "gpio" },
+    { "id": "GND", "pos_mm": [3.81, 4.1, 8.4], "type": "gnd" }
+  ],
+  "simulation": {
+    "type": "hcsr04",
+    "min_v": 3.0,
+    "default_distance_cm": 25.0,
+    "min_distance_cm": 2.0,
+    "max_distance_cm": 400.0
+  }
+}

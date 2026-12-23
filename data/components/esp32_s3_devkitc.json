@@ -1,0 +1,43 @@
+{
+  "id": "esp32_s3_devkitc",
+  "name": "ESP32-S3 DevKitC",
+  "category": "Boards",
+  "description": "Espressif ESP32-S3-DevKitC-1 dual-core Wi-Fi/BLE MCU development board with dual 2.54 mm header rows.",
+  "dimensions_mm": {
+    "x": 62.7,
+    "y": 12.0,
+    "z": 25.4
+  },
+  "model_path": "res://assets/models/boards/esp32_s3_devkitc.glb",
+  "blockout_color": "#1A2639",
+  "pins": [
+    { "id": "3V3", "pos_mm": [-25.4, 12.0, -11.43], "type": "power" },
+    { "id": "5V", "pos_mm": [-22.86, 12.0, -11.43], "type": "power" },
+    { "id": "GND_1", "pos_mm": [-20.32, 12.0, -11.43], "type": "gnd" },
+    { "id": "GPIO1_ADC", "pos_mm": [-15.24, 12.0, -11.43], "type": "analog" },
+    { "id": "GPIO2_ADC", "pos_mm": [-12.7, 12.0, -11.43], "type": "analog" },
+    { "id": "GPIO4", "pos_mm": [-7.62, 12.0, -11.43], "type": "gpio" },
+    { "id": "GPIO5", "pos_mm": [-5.08, 12.0, -11.43], "type": "gpio" },
+    { "id": "GPIO8_SDA", "pos_mm": [2.54, 12.0, -11.43], "type": "i2c" },
+    { "id": "GPIO9_SCL", "pos_mm": [5.08, 12.0, -11.43], "type": "i2c" },
+    { "id": "GPIO10_CS", "pos_mm": [7.62, 12.0, -11.43], "type": "spi" },
+    { "id": "GPIO11_MOSI", "pos_mm": [10.16, 12.0, -11.43], "type": "spi" },
+    { "id": "GPIO12_SCK", "pos_mm": [12.7, 12.0, -11.43], "type": "spi" },
+    { "id": "GPIO13_MISO", "pos_mm": [15.24, 12.0, -11.43], "type": "spi" },
+    { "id": "GND_2", "pos_mm": [-25.4, 12.0, 11.43], "type": "gnd" },
+    { "id": "GPIO43_TX", "pos_mm": [-15.24, 12.0, 11.43], "type": "gpio" },
+    { "id": "GPIO44_RX", "pos_mm": [-12.7, 12.0, 11.43], "type": "gpio" },
+    { "id": "GPIO38", "pos_mm": [0.0, 12.0, 11.43], "type": "gpio" },
+    { "id": "GPIO48", "pos_mm": [15.24, 12.0, 11.43], "type": "gpio" }
+  ],
+  "simulation": {
+    "type": "power_source",
+    "voltage_v": 3.3,
+    "pin_voltages": {
+      "3V3": 3.3,
+      "5V": 5.0,
+      "GND_1": 0.0,
+      "GND_2": 0.0
+    }
+  }
+}

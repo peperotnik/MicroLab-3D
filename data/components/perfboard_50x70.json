@@ -1,0 +1,18 @@
+{
+  "id": "perfboard_50x70",
+  "name": "Perfboard 50x70",
+  "category": "Breadboards",
+  "description": "Double-sided FR4 prototyping board, 50 x 70 mm, with 192 plated through-hole pads (A1 to L16) at 2.54 mm pitch for permanent soldered circuits.",
+  "dimensions_mm": {
+    "x": 50.0,
+    "y": 1.6,
+    "z": 70.0
+  },
+  "blockout_color": "#0E4A26",
+  "perfboard_grid": {
+    "cols": 12,
+    "rows": 16,
+    "pitch_mm": 2.54,
+    "origin_offset_mm": [0.0, 0.0]
+  }
+}

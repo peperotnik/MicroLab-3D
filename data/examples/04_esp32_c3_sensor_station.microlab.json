@@ -1,0 +1,122 @@
+{
+	"schema_version": 1,
+	"project_name": "ESP32-C3_Sensor_Station",
+	"saved_at": "2026-12-23T01:29:59",
+	"components": [
+		{
+			"instance_id": "esp32_c3_supermini_1",
+			"component_id": "esp32_c3_supermini",
+			"pos_mm": [
+				-40.64,
+				753.0,
+				48.26
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Sensor Station - ESP32-C3 SuperMini\n// DS18B20: VCC to 3V3, GND to GND, DQ to GPIO4\n// HC-SR04: VCC to 3V3, GND to GND, TRIG to GPIO6, ECHO to GPIO7\n// SG90 servo: VCC to 5V, GND to GND, PWM to GPIO5\n// The servo is a distance gauge: 0 degrees at 0 cm, 180 degrees at 100 cm or more.\n// Select a sensor while this runs and move its slider in the Inspector.\nconst int TEMP_PIN = 4;\nconst int TRIG_PIN = 6;\nconst int ECHO_PIN = 7;\nconst int SERVO_PIN = 5;\nconst float GAUGE_MAX_CM = 100.0;\nconst float HOT_C = 40.0;\nconst int TICK_MS = 20;\nconst int REPORT_MS = 500;\n\nint angle = 90;\nint nextReport = 0;\n\n// Turns the horn a few degrees per tick, so it glides to its target\nvoid moveTowards(int target) {\n  if (angle < target) {\n    angle = min(angle + 3, target);\n  } else {\n    angle = max(angle - 3, target);\n  }\n  servo.write(SERVO_PIN, angle);\n}\n\nvoid report(float tempC, float cm) {\n  if (tempC < -126) {  // -127 without a powered sensor\n    Serial.print(\"Temp: no sensor\");\n  } else {\n    Serial.print(\"Temp: \" + String(tempC) + \" C\");\n    if (tempC > HOT_C) Serial.print(\" HOT\");\n  }\n  if (cm < 0) {  // -1 without a powered sensor\n    Serial.println(\" | Distance: no sensor\");\n  } else {\n    Serial.println(\" | Distance: \" + String(cm) + \" cm | Servo: \" + String(angle));\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println(\"Sensor Station ready\");\n}\n\nvoid loop() {\n  float tempC = ds18b20.readTempC(TEMP_PIN);\n  float cm = hcsr04.readCm(TRIG_PIN, ECHO_PIN);\n  if (cm >= 0) {\n    moveTowards(int(min(cm, GAUGE_MAX_CM) * 180 / GAUGE_MAX_CM));\n  }\n  if (millis() >= nextReport) {\n    report(tempC, cm);\n    nextReport = millis() + REPORT_MS;\n  }\n  delay(TICK_MS);\n}\n"
+		},
+		{
+			"instance_id": "sensor_ds18b20_2",
+			"component_id": "sensor_ds18b20",
+			"pos_mm": [
+				17.78,
+				753.0,
+				81.28
+			],
+			"rot_y_deg": 0.0,
+			"temperature_c": 23.5
+		},
+		{
+			"instance_id": "sensor_hcsr04_3",
+			"component_id": "sensor_hcsr04",
+			"pos_mm": [
+				-5.08,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"distance_cm": 40.0
+		},
+		{
+			"instance_id": "servo_sg90_4",
+			"component_id": "servo_sg90",
+			"pos_mm": [
+				58.42,
+				753.0,
+				38.1
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "3V3",
+			"to_instance_id": "sensor_hcsr04_3",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "sensor_hcsr04_3",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO6_MOSI",
+			"to_instance_id": "sensor_hcsr04_3",
+			"to_pin_id": "TRIG",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO7_CS",
+			"to_instance_id": "sensor_hcsr04_3",
+			"to_pin_id": "ECHO",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "3V3",
+			"to_instance_id": "sensor_ds18b20_2",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "sensor_ds18b20_2",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO4_SCK",
+			"to_instance_id": "sensor_ds18b20_2",
+			"to_pin_id": "DQ",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "esp32_c3_supermini_1",
+			"from_pin_id": "GPIO5_MISO",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "PWM",
+			"color": "#f2801f"
+		}
+	]
+}

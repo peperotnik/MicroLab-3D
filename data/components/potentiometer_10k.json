@@ -1,0 +1,22 @@
+{
+  "id": "potentiometer_10k",
+  "name": "10kΩ Rotary Potentiometer",
+  "category": "Passives",
+  "description": "10 kOhm linear-taper rotary potentiometer (270° travel). Wire PIN_1 and PIN_3 across a supply to use WIPER as an adjustable voltage divider, or use one outer pin plus WIPER as a variable resistor.",
+  "dimensions_mm": {
+    "x": 16.0,
+    "y": 15.0,
+    "z": 16.0
+  },
+  "blockout_color": "#2B5C8A",
+  "pins": [
+    { "id": "PIN_1", "pos_mm": [-5.08, 0.7, 8.0], "type": "analog" },
+    { "id": "WIPER", "pos_mm": [0.0, 0.7, 8.0], "type": "analog" },
+    { "id": "PIN_3", "pos_mm": [5.08, 0.7, 8.0], "type": "analog" }
+  ],
+  "simulation": {
+    "type": "potentiometer",
+    "max_resistance_ohm": 10000,
+    "default_position": 0.5
+  }
+}

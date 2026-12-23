@@ -1,0 +1,23 @@
+{
+  "id": "led_5mm_rgb",
+  "name": "5mm RGB LED",
+  "category": "Passives",
+  "description": "5 mm diffused common-cathode RGB LED (2.0 V forward voltage per channel). Drive R, G and B each through its own current-limiting resistor and connect the shared cathode (GND) to ground.",
+  "dimensions_mm": {
+    "x": 5.8,
+    "y": 8.6,
+    "z": 5.8
+  },
+  "blockout_color": "#E6EAF0",
+  "pins": [
+    { "id": "R", "pos_mm": [-1.905, 0.7, -1.27], "type": "analog" },
+    { "id": "GND", "pos_mm": [-0.635, 0.7, 1.27], "type": "gnd" },
+    { "id": "G", "pos_mm": [0.635, 0.7, -1.27], "type": "analog" },
+    { "id": "B", "pos_mm": [1.905, 0.7, 1.27], "type": "analog" }
+  ],
+  "simulation": {
+    "type": "rgb_led",
+    "forward_v": 2.0,
+    "common": "cathode"
+  }
+}

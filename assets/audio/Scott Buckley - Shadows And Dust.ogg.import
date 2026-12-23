@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bp88i0v5gnep8"
+path="res://.godot/imported/Scott Buckley - Shadows And Dust.ogg-099f32326e832b5b2f705c0af8d756fe.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/Scott Buckley - Shadows And Dust.ogg"
+dest_files=["res://.godot/imported/Scott Buckley - Shadows And Dust.ogg-099f32326e832b5b2f705c0af8d756fe.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

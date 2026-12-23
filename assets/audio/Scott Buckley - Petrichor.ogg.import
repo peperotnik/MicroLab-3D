@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bg2casal80w0k"
+path="res://.godot/imported/Scott Buckley - Petrichor.ogg-ea6efecb19e31364138347b4f94b5512.oggvorbisstr"
+
+[deps]
+
+source_file="res://assets/audio/Scott Buckley - Petrichor.ogg"
+dest_files=["res://.godot/imported/Scott Buckley - Petrichor.ogg-ea6efecb19e31364138347b4f94b5512.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

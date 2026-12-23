@@ -1,0 +1,598 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="MicroLab 3D — 3D electronics workshop and microcontroller simulator">
+  <defs>
+    <!-- Matte dark-graphite PCB plate surface -->
+    <linearGradient id="plate-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#181C23"/>
+      <stop offset="50%" stop-color="#15181E"/>
+      <stop offset="100%" stop-color="#12151B"/>
+    </linearGradient>
+
+    <linearGradient id="pcb-surface" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D232C"/>
+      <stop offset="55%" stop-color="#1A2029"/>
+      <stop offset="100%" stop-color="#171C24"/>
+    </linearGradient>
+
+    <!-- Brushed solder-silver / off-white industrial metal finish for ICROLAB -->
+    <linearGradient id="metal-text" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F1F4F8"/>
+      <stop offset="48%" stop-color="#E4E9F0"/>
+      <stop offset="100%" stop-color="#C8D0DC"/>
+    </linearGradient>
+
+    <!-- Warm copper/amber top face for signature M -->
+    <linearGradient id="copper-m" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F0AE30"/>
+      <stop offset="50%" stop-color="#E5A024"/>
+      <stop offset="100%" stop-color="#D48D18"/>
+    </linearGradient>
+
+    <!-- Glowing amber LED gradients for 3D -->
+    <linearGradient id="led-body" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFD873"/>
+      <stop offset="38%" stop-color="#FFA924"/>
+      <stop offset="78%" stop-color="#F08B0A"/>
+      <stop offset="100%" stop-color="#DF7200"/>
+    </linearGradient>
+
+    <linearGradient id="led-core" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBE8"/>
+      <stop offset="50%" stop-color="#FFF0B8"/>
+      <stop offset="100%" stop-color="#FFD26A"/>
+    </linearGradient>
+
+    <!-- Ambient warm LED light spill onto the dark PCB plate -->
+    <radialGradient id="led-ambient-wide" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFA41B" stop-opacity="0.32"/>
+      <stop offset="38%" stop-color="#F08700" stop-opacity="0.15"/>
+      <stop offset="70%" stop-color="#D96B00" stop-opacity="0.045"/>
+      <stop offset="100%" stop-color="#D96B00" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="led-ambient-hot" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFC857" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#FF9500" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#FF9500" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle amber bounce light on right side of jumper wire & resistor -->
+    <linearGradient id="wire-red-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#CE2424"/>
+      <stop offset="68%" stop-color="#D92B2B"/>
+      <stop offset="100%" stop-color="#EC4B2B"/>
+    </linearGradient>
+
+    <linearGradient id="wire-spec-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F07070" stop-opacity="0.55"/>
+      <stop offset="65%" stop-color="#F47A7A" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#FFB36B" stop-opacity="0.8"/>
+    </linearGradient>
+
+    <!-- Axial resistor cylindrical shading & gold tolerance band -->
+    <linearGradient id="resistor-body-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E4C18E"/>
+      <stop offset="28%" stop-color="#CFA46D"/>
+      <stop offset="72%" stop-color="#B98B52"/>
+      <stop offset="100%" stop-color="#8B6334"/>
+    </linearGradient>
+
+    <linearGradient id="resistor-cyl-shade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="24%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <linearGradient id="resistor-led-bounce" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="55%" stop-color="#FFA41B" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#FFB940" stop-opacity="0.38"/>
+    </linearGradient>
+
+    <linearGradient id="gold-band" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FCE393"/>
+      <stop offset="40%" stop-color="#DFAC32"/>
+      <stop offset="100%" stop-color="#9A6F14"/>
+    </linearGradient>
+
+    <linearGradient id="lead-metal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#AEB7C4"/>
+      <stop offset="70%" stop-color="#BCC5D2"/>
+      <stop offset="100%" stop-color="#E2CFA8"/>
+    </linearGradient>
+
+    <!-- DuPont connector housing gradients -->
+    <linearGradient id="dupont-left" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#353C48"/>
+      <stop offset="35%" stop-color="#222730"/>
+      <stop offset="100%" stop-color="#12151B"/>
+    </linearGradient>
+
+    <linearGradient id="dupont-right" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A423C"/>
+      <stop offset="38%" stop-color="#242830"/>
+      <stop offset="100%" stop-color="#12151B"/>
+    </linearGradient>
+
+    <!-- Resistor peanut/dog-bone silhouette clipPath (centered at 0,0) -->
+    <clipPath id="resistor-clip">
+      <path d="M -23 -11 C -27.5 -11, -29 -7, -29 0 C -29 7, -27.5 11, -23 11 C -18 11, -15 8.5, -10 8.5 L 10 8.5 C 15 8.5, 18 11, 23 11 C 27.5 11, 29 7, 29 0 C 29 -7, 27.5 -11, 23 -11 C 18 -11, 15 -8.5, 10 -8.5 L -10 -8.5 C -15 -8.5, -18 -11, -23 -11 Z"/>
+    </clipPath>
+
+    <!-- Layered realistic LED glow filters (generous bounds prevent clipping) -->
+    <filter id="led-bloom-wide" x="-60%" y="-80%" width="220%" height="260%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+
+    <filter id="led-bloom-mid" x="-40%" y="-60%" width="180%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+
+    <filter id="led-core-soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4.2"/>
+    </filter>
+
+    <filter id="led-core-inner" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.8"/>
+    </filter>
+
+    <filter id="part-shadow" x="-25%" y="-35%" width="150%" height="190%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- ====================================================================== -->
+  <!-- 1. Chamfered Dark-Graphite PCB / Workbench Plate                       -->
+  <!-- ====================================================================== -->
+  <!-- Outer chamfered chassis -->
+  <polygon points="24,2 1256,2 1278,24 1278,336 1256,358 24,358 2,336 2,24"
+           fill="url(#plate-bg)" stroke="#2E3643" stroke-width="2" stroke-linejoin="miter"/>
+
+  <!-- Subtle inner recessed groove -->
+  <polygon points="30,10 1250,10 1270,30 1270,330 1250,350 30,350 10,330 10,30"
+           fill="#101318" stroke="#0B0D11" stroke-width="1.5"/>
+
+  <!-- Matte dark-slate PCB surface -->
+  <polygon points="33,14 1247,14 1266,33 1266,327 1247,346 33,346 14,327 14,33"
+           fill="url(#pcb-surface)" stroke="#28303E" stroke-width="1.2"/>
+
+  <!-- ====================================================================== -->
+  <!-- 2. Faint Background PCB Traces, Edge SMD Fingers & Micro-Vias          -->
+  <!-- Low-contrast peripheral routing echoing assets/icon.svg                -->
+  <!-- ====================================================================== -->
+  <g fill="none" stroke="#242C39" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Top-left bus routing above M -->
+    <polyline points="170,22 170,48 186,64 186,92"/>
+    <polyline points="180,22 180,44 196,60 196,104"/>
+    <polyline points="222,22 222,50 208,64 208,100"/>
+    <polyline points="232,22 232,54 218,68 218,86"/>
+
+    <!-- Top-center subtle routing above CROLA -->
+    <polyline points="424,22 424,42 440,58 524,58 536,46"/>
+    <polyline points="434,22 434,38 446,50 518,50"/>
+    <polyline points="688,22 688,44 704,60 762,60"/>
+    <polyline points="698,22 698,40 710,52 778,52 790,64"/>
+
+    <!-- Top-right subtle routing near 3D -->
+    <polyline points="1062,22 1062,46 1078,62 1142,62"/>
+    <polyline points="1072,22 1072,42 1084,54 1158,54 1170,66"/>
+
+    <!-- Left-edge traces framing M -->
+    <polyline points="22,120 44,120 56,108 56,82"/>
+    <polyline points="22,130 58,130"/>
+    <polyline points="22,140 58,140"/>
+    <polyline points="22,150 44,150 56,162 56,222 44,234"/>
+    <polyline points="22,160 40,160 46,166 46,216 36,226"/>
+
+    <!-- Bottom-left bus under M's shorter left leg -->
+    <polyline points="108,338 108,292 126,274 166,274"/>
+    <polyline points="118,338 118,296 134,280 176,280 192,264"/>
+    <polyline points="128,338 128,302 142,288 184,288 202,270"/>
+    <polyline points="138,338 138,308 150,296 196,296 218,274"/>
+
+    <!-- Bottom-center subtle bus -->
+    <polyline points="372,338 372,312 390,294 484,294 498,308"/>
+    <polyline points="382,338 382,316 396,302 478,302"/>
+    <polyline points="622,338 622,310 638,294 720,294"/>
+    <polyline points="632,338 632,314 644,302 734,302 746,290"/>
+    <polyline points="642,338 642,318 652,308 748,308"/>
+
+    <!-- Bottom-right bus below 3D -->
+    <polyline points="1068,338 1068,314 1086,296 1152,296"/>
+    <polyline points="1078,338 1078,318 1092,304 1168,304 1184,288"/>
+
+    <!-- Right-edge traces flanking D -->
+    <polyline points="1258,136 1238,136 1226,124 1226,88 1214,76"/>
+    <polyline points="1258,146 1224,146"/>
+    <polyline points="1258,156 1224,156"/>
+    <polyline points="1258,166 1236,166 1224,178 1224,228 1236,240"/>
+    <polyline points="1258,176 1242,176 1234,184 1234,220"/>
+  </g>
+
+  <!-- Subtle grouped SMD Edge Contact Fingers -->
+  <g fill="#313948">
+    <!-- Top edge -->
+    <rect x="168" y="15" width="4" height="9"/>
+    <rect x="178" y="15" width="4" height="9"/>
+    <rect x="220" y="15" width="4" height="9"/>
+    <rect x="230" y="15" width="4" height="9"/>
+    <rect x="422" y="15" width="4" height="9"/>
+    <rect x="432" y="15" width="4" height="9"/>
+    <rect x="686" y="15" width="4" height="9"/>
+    <rect x="696" y="15" width="4" height="9"/>
+    <rect x="1060" y="15" width="4" height="9"/>
+    <rect x="1070" y="15" width="4" height="9"/>
+
+    <!-- Left edge -->
+    <rect x="15" y="118" width="9" height="4"/>
+    <rect x="15" y="128" width="9" height="4"/>
+    <rect x="15" y="138" width="9" height="4"/>
+    <rect x="15" y="148" width="9" height="4"/>
+    <rect x="15" y="158" width="9" height="4"/>
+
+    <!-- Bottom edge -->
+    <rect x="106" y="336" width="4" height="9"/>
+    <rect x="116" y="336" width="4" height="9"/>
+    <rect x="126" y="336" width="4" height="9"/>
+    <rect x="136" y="336" width="4" height="9"/>
+    <rect x="370" y="336" width="4" height="9"/>
+    <rect x="380" y="336" width="4" height="9"/>
+    <rect x="620" y="336" width="4" height="9"/>
+    <rect x="630" y="336" width="4" height="9"/>
+    <rect x="640" y="336" width="4" height="9"/>
+    <rect x="1066" y="336" width="4" height="9"/>
+    <rect x="1076" y="336" width="4" height="9"/>
+
+    <!-- Right edge -->
+    <rect x="1256" y="134" width="9" height="4"/>
+    <rect x="1256" y="144" width="9" height="4"/>
+    <rect x="1256" y="154" width="9" height="4"/>
+    <rect x="1256" y="164" width="9" height="4"/>
+    <rect x="1256" y="174" width="9" height="4"/>
+  </g>
+
+  <!-- Subtle Micro-Vias (muted warm bronze annular ring + dark drill) -->
+  <g>
+    <circle cx="186" cy="92" r="3.2" fill="#4E4232"/><circle cx="186" cy="92" r="1.4" fill="#14181F"/>
+    <circle cx="196" cy="104" r="3.2" fill="#4E4232"/><circle cx="196" cy="104" r="1.4" fill="#14181F"/>
+    <circle cx="208" cy="100" r="3.2" fill="#4E4232"/><circle cx="208" cy="100" r="1.4" fill="#14181F"/>
+    <circle cx="218" cy="86" r="3.2" fill="#4E4232"/><circle cx="218" cy="86" r="1.4" fill="#14181F"/>
+
+    <circle cx="536" cy="46" r="3.2" fill="#4E4232"/><circle cx="536" cy="46" r="1.4" fill="#14181F"/>
+    <circle cx="518" cy="50" r="3.2" fill="#4E4232"/><circle cx="518" cy="50" r="1.4" fill="#14181F"/>
+    <circle cx="762" cy="60" r="3.2" fill="#4E4232"/><circle cx="762" cy="60" r="1.4" fill="#14181F"/>
+    <circle cx="790" cy="64" r="3.2" fill="#4E4232"/><circle cx="790" cy="64" r="1.4" fill="#14181F"/>
+
+    <circle cx="1142" cy="62" r="3.2" fill="#5B4932"/><circle cx="1142" cy="62" r="1.4" fill="#14181F"/>
+    <circle cx="1170" cy="66" r="3.2" fill="#5B4932"/><circle cx="1170" cy="66" r="1.4" fill="#14181F"/>
+
+    <circle cx="56" cy="82" r="3.2" fill="#4E4232"/><circle cx="56" cy="82" r="1.4" fill="#14181F"/>
+    <circle cx="44" cy="234" r="3.2" fill="#4E4232"/><circle cx="44" cy="234" r="1.4" fill="#14181F"/>
+    <circle cx="36" cy="226" r="3.2" fill="#4E4232"/><circle cx="36" cy="226" r="1.4" fill="#14181F"/>
+
+    <circle cx="166" cy="274" r="3.2" fill="#4E4232"/><circle cx="166" cy="274" r="1.4" fill="#14181F"/>
+    <circle cx="192" cy="264" r="3.2" fill="#4E4232"/><circle cx="192" cy="264" r="1.4" fill="#14181F"/>
+    <circle cx="202" cy="270" r="3.2" fill="#4E4232"/><circle cx="202" cy="270" r="1.4" fill="#14181F"/>
+    <circle cx="218" cy="274" r="3.2" fill="#4E4232"/><circle cx="218" cy="274" r="1.4" fill="#14181F"/>
+
+    <circle cx="498" cy="308" r="3.2" fill="#4E4232"/><circle cx="498" cy="308" r="1.4" fill="#14181F"/>
+    <circle cx="720" cy="294" r="3.2" fill="#4E4232"/><circle cx="720" cy="294" r="1.4" fill="#14181F"/>
+    <circle cx="746" cy="290" r="3.2" fill="#4E4232"/><circle cx="746" cy="290" r="1.4" fill="#14181F"/>
+
+    <circle cx="1152" cy="296" r="3.2" fill="#5B4932"/><circle cx="1152" cy="296" r="1.4" fill="#14181F"/>
+    <circle cx="1184" cy="288" r="3.2" fill="#5B4932"/><circle cx="1184" cy="288" r="1.4" fill="#14181F"/>
+    <circle cx="1214" cy="76" r="3.2" fill="#5B4932"/><circle cx="1214" cy="76" r="1.4" fill="#14181F"/>
+    <circle cx="1236" cy="240" r="3.2" fill="#5B4932"/><circle cx="1236" cy="240" r="1.4" fill="#14181F"/>
+  </g>
+
+  <!-- Four Machined Corner Hex Socket Screws (scaled from assets/icon.svg) -->
+  <g>
+    <!-- Top-Left (36, 36) -->
+    <circle cx="36" cy="36" r="8.5" fill="#0E1116"/>
+    <circle cx="36" cy="36" r="7" fill="#6D7786"/>
+    <circle cx="36" cy="36" r="5.4" fill="#9BA5B5"/>
+    <circle cx="36" cy="36" r="4.2" fill="#525B6A"/>
+    <polygon points="39.5,36 37.75,39.03 34.25,39.03 32.5,36 34.25,32.97 37.75,32.97" fill="#12151B"/>
+
+    <!-- Top-Right (1244, 36) -->
+    <circle cx="1244" cy="36" r="8.5" fill="#0E1116"/>
+    <circle cx="1244" cy="36" r="7" fill="#6D7786"/>
+    <circle cx="1244" cy="36" r="5.4" fill="#9BA5B5"/>
+    <circle cx="1244" cy="36" r="4.2" fill="#525B6A"/>
+    <polygon points="1247.5,36 1245.75,39.03 1242.25,39.03 1240.5,36 1242.25,32.97 1245.75,32.97" fill="#12151B"/>
+
+    <!-- Bottom-Left (36, 324) -->
+    <circle cx="36" cy="324" r="8.5" fill="#0E1116"/>
+    <circle cx="36" cy="324" r="7" fill="#6D7786"/>
+    <circle cx="36" cy="324" r="5.4" fill="#9BA5B5"/>
+    <circle cx="36" cy="324" r="4.2" fill="#525B6A"/>
+    <polygon points="39.5,324 37.75,327.03 34.25,327.03 32.5,324 34.25,320.97 37.75,320.97" fill="#12151B"/>
+
+    <!-- Bottom-Right (1244, 324) -->
+    <circle cx="1244" cy="324" r="8.5" fill="#0E1116"/>
+    <circle cx="1244" cy="324" r="7" fill="#6D7786"/>
+    <circle cx="1244" cy="324" r="5.4" fill="#9BA5B5"/>
+    <circle cx="1244" cy="324" r="4.2" fill="#525B6A"/>
+    <polygon points="1247.5,324 1245.75,327.03 1242.25,327.03 1240.5,324 1242.25,320.97 1245.75,320.97" fill="#12151B"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- 3. Warm Ambient LED Light Pool on the Dark PCB Surface                 -->
+  <!-- ====================================================================== -->
+  <ellipse cx="1090" cy="173" rx="230" ry="150" fill="url(#led-ambient-wide)"/>
+  <ellipse cx="1090" cy="173" rx="135" ry="96" fill="url(#led-ambient-hot)"/>
+
+  <!-- Main horizontally-centered artwork group -->
+  <g transform="translate(-4, 0)">
+
+    <!-- ==================================================================== -->
+    <!-- 4. Signature Asymmetric Copper 'M' (adapted directly from icon.svg)  -->
+    <!-- ==================================================================== -->
+    <g transform="translate(61.64, 44.32) scale(0.48)">
+      <!-- Outer subtle machined lip around recessed channel -->
+      <g fill="#2A3240" stroke="#2A3240" stroke-width="4" stroke-linejoin="miter">
+        <path d="M 91 308 L 91 136 L 120 107 L 160 107 L 256 203 L 352 107 L 392 107 L 421 136 L 421 382 L 355 382 L 355 198 L 256 297 L 157 198 L 157 308 Z"/>
+        <polygon points="85,257 163,257 175,269 175,347 163,359 85,359 73,347 73,269"/>
+        <circle cx="388" cy="382" r="51"/>
+        <circle cx="256" cy="250" r="47"/>
+      </g>
+
+      <!-- Deep dark recessed channel floor -->
+      <g fill="#0E1116">
+        <path d="M 91 308 L 91 136 L 120 107 L 160 107 L 256 203 L 352 107 L 392 107 L 421 136 L 421 382 L 355 382 L 355 198 L 256 297 L 157 198 L 157 308 Z"/>
+        <polygon points="85,257 163,257 175,269 175,347 163,359 85,359 73,347 73,269"/>
+        <circle cx="388" cy="382" r="51"/>
+        <circle cx="256" cy="250" r="47"/>
+      </g>
+
+      <!-- Machined dark-copper perimeter bevel -->
+      <g fill="#AE6F0E" stroke="#AE6F0E" stroke-width="5" stroke-linejoin="miter">
+        <path d="M 100 308 L 100 140 L 124 116 L 156 116 L 256 216 L 356 116 L 388 116 L 412 140 L 412 382 L 364 382 L 364 176 L 256 284 L 148 176 L 148 308 Z"/>
+        <polygon points="92,266 156,266 166,276 166,340 156,350 92,350 82,340 82,276"/>
+        <circle cx="388" cy="382" r="42"/>
+        <circle cx="256" cy="250" r="38"/>
+      </g>
+
+      <!-- Primary warm copper/amber top face -->
+      <g fill="url(#copper-m)">
+        <path d="M 100 308 L 100 140 L 124 116 L 156 116 L 256 216 L 356 116 L 388 116 L 412 140 L 412 382 L 364 382 L 364 176 L 256 284 L 148 176 L 148 308 Z"/>
+        <polygon points="92,266 156,266 166,276 166,340 156,350 92,350 82,340 82,276"/>
+        <circle cx="388" cy="382" r="42"/>
+        <circle cx="256" cy="250" r="38"/>
+      </g>
+
+      <!-- Left Pin-1 Chamfered Square Pad (raised shorter leg) -->
+      <polygon points="99,275 149,275 157,283 157,333 149,341 99,341 91,333 91,283" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+      <circle cx="124" cy="308" r="19" fill="#B8C1CE"/>
+      <circle cx="124" cy="308" r="16" fill="#12151B"/>
+
+      <!-- Center Valley Circular Pad -->
+      <circle cx="256" cy="250" r="28" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+      <circle cx="256" cy="250" r="16.5" fill="#B8C1CE"/>
+      <circle cx="256" cy="250" r="14" fill="#12151B"/>
+
+      <!-- Right Circular Pad (extended lower leg) -->
+      <circle cx="388" cy="382" r="32" fill="#E6EAEF" stroke="#9B630C" stroke-width="2"/>
+      <circle cx="388" cy="382" r="19" fill="#B8C1CE"/>
+      <circle cx="388" cy="382" r="16" fill="#12151B"/>
+    </g>
+
+    <!-- ==================================================================== -->
+    <!-- 5. Industrial Geometric Lettering: ICROLAB (100% vector paths)       -->
+    <!-- ==================================================================== -->
+    <!-- Recessed shadow under ICROLAB for physical plate depth -->
+    <g transform="translate(0, 3)" fill="#0B0E13" fill-rule="evenodd" opacity="0.85">
+      <!-- I -->
+      <path d="M 286 112 L 310 112 L 310 234 L 286 234 Z"/>
+      <!-- C -->
+      <path d="M 344 112 L 398 112 L 412 126 L 412 146 L 390 146 L 390 136 L 386 132 L 356 132 L 352 136 L 352 210 L 356 214 L 386 214 L 390 210 L 390 200 L 412 200 L 412 220 L 398 234 L 344 234 L 330 220 L 330 126 Z"/>
+      <!-- R -->
+      <path d="M 432 112 L 502 112 L 514 124 L 514 170 L 502 182 L 494 182 L 516 234 L 492 234 L 470 182 L 454 182 L 454 234 L 432 234 Z M 454 131 L 487 131 L 492 136 L 492 158 L 487 163 L 454 163 Z"/>
+      <!-- O -->
+      <path d="M 550 112 L 606 112 L 620 126 L 620 220 L 606 234 L 550 234 L 536 220 L 536 126 Z M 562 132 L 594 132 L 598 136 L 598 210 L 594 214 L 562 214 L 558 210 L 558 136 Z"/>
+      <!-- L -->
+      <path d="M 638 112 L 660 112 L 660 214 L 704 214 L 704 234 L 638 234 Z"/>
+      <!-- A -->
+      <path d="M 747 112 L 773 112 L 809 234 L 785 234 L 777 205 L 743 205 L 735 234 L 711 234 Z M 757 135 L 763 135 L 772 186 L 748 186 Z"/>
+      <!-- B -->
+      <path d="M 824 112 L 891 112 L 902 123 L 902 158 L 892 168 L 908 182 L 908 222 L 896 234 L 824 234 Z M 846 131 L 876 131 L 880 135 L 880 157 L 876 161 L 846 161 Z M 846 179 L 881 179 L 886 184 L 886 209 L 881 214 L 846 214 Z"/>
+    </g>
+
+    <!-- Primary brushed solder-silver ICROLAB faces -->
+    <g fill="url(#metal-text)" fill-rule="evenodd" stroke="#9AA4B4" stroke-width="0.7" stroke-linejoin="miter">
+      <!-- I -->
+      <path d="M 286 112 L 310 112 L 310 234 L 286 234 Z"/>
+      <!-- C -->
+      <path d="M 344 112 L 398 112 L 412 126 L 412 146 L 390 146 L 390 136 L 386 132 L 356 132 L 352 136 L 352 210 L 356 214 L 386 214 L 390 210 L 390 200 L 412 200 L 412 220 L 398 234 L 344 234 L 330 220 L 330 126 Z"/>
+      <!-- R -->
+      <path d="M 432 112 L 502 112 L 514 124 L 514 170 L 502 182 L 494 182 L 516 234 L 492 234 L 470 182 L 454 182 L 454 234 L 432 234 Z M 454 131 L 487 131 L 492 136 L 492 158 L 487 163 L 454 163 Z"/>
+      <!-- O -->
+      <path d="M 550 112 L 606 112 L 620 126 L 620 220 L 606 234 L 550 234 L 536 220 L 536 126 Z M 562 132 L 594 132 L 598 136 L 598 210 L 594 214 L 562 214 L 558 210 L 558 136 Z"/>
+      <!-- L -->
+      <path d="M 638 112 L 660 112 L 660 214 L 704 214 L 704 234 L 638 234 Z"/>
+      <!-- A -->
+      <path d="M 747 112 L 773 112 L 809 234 L 785 234 L 777 205 L 743 205 L 735 234 L 711 234 Z M 757 135 L 763 135 L 772 186 L 748 186 Z"/>
+      <!-- B -->
+      <path d="M 824 112 L 891 112 L 902 123 L 902 158 L 892 168 L 908 182 L 908 222 L 896 234 L 824 234 Z M 846 131 L 876 131 L 880 135 L 880 157 L 876 161 L 846 161 Z M 846 179 L 881 179 L 886 184 L 886 209 L 881 214 L 846 214 Z"/>
+    </g>
+
+    <!-- ==================================================================== -->
+    <!-- 6. Glowing '3D' (Active High-Brightness Warm-Amber LED)              -->
+    <!-- ==================================================================== -->
+    <g>
+      <!-- Layer A: Wide atmospheric warm-amber LED bloom -->
+      <g fill="#FF8800" fill-rule="evenodd" opacity="0.52" filter="url(#led-bloom-wide)">
+        <path d="M 1002 112 L 1070 112 L 1082 124 L 1082 158 L 1071 169 L 1086 182 L 1086 220 L 1072 234 L 1002 234 L 1002 214 L 1060 214 L 1064 210 L 1064 186 L 1060 182 L 1024 182 L 1024 163 L 1056 163 L 1060 159 L 1060 136 L 1056 132 L 1002 132 Z"/>
+        <path d="M 1104 112 L 1166 112 L 1188 134 L 1188 212 L 1166 234 L 1104 234 Z M 1126 132 L 1156 132 L 1166 142 L 1166 204 L 1156 214 L 1126 214 Z"/>
+      </g>
+
+      <!-- Layer B: Tight intense amber LED halo -->
+      <g fill="#FFB830" fill-rule="evenodd" opacity="0.82" filter="url(#led-bloom-mid)">
+        <path d="M 1002 112 L 1070 112 L 1082 124 L 1082 158 L 1071 169 L 1086 182 L 1086 220 L 1072 234 L 1002 234 L 1002 214 L 1060 214 L 1064 210 L 1064 186 L 1060 182 L 1024 182 L 1024 163 L 1056 163 L 1060 159 L 1060 136 L 1056 132 L 1002 132 Z"/>
+        <path d="M 1104 112 L 1166 112 L 1188 134 L 1188 212 L 1166 234 L 1104 234 Z M 1126 132 L 1156 132 L 1166 142 L 1166 204 L 1156 214 L 1126 214 Z"/>
+      </g>
+
+      <!-- Layer C: Illuminated amber LED body -->
+      <g fill="url(#led-body)" fill-rule="evenodd" stroke="#FFBC42" stroke-width="0.9" stroke-linejoin="miter">
+        <path d="M 1002 112 L 1070 112 L 1082 124 L 1082 158 L 1071 169 L 1086 182 L 1086 220 L 1072 234 L 1002 234 L 1002 214 L 1060 214 L 1064 210 L 1064 186 L 1060 182 L 1024 182 L 1024 163 L 1056 163 L 1060 159 L 1060 136 L 1056 132 L 1002 132 Z"/>
+        <path d="M 1104 112 L 1166 112 L 1188 134 L 1188 212 L 1166 234 L 1104 234 Z M 1126 132 L 1156 132 L 1166 142 L 1166 204 L 1156 214 L 1126 214 Z"/>
+      </g>
+
+      <!-- Layer D: Volumetric warm-white LED emitter core glow -->
+      <g fill="none" stroke="url(#led-core)" stroke-width="10.5" stroke-linecap="square" stroke-linejoin="miter" opacity="0.78" filter="url(#led-core-soft)">
+        <path d="M 1011 122 L 1066 122 L 1071 127 L 1071 159 L 1062 169 L 1075 182 L 1075 218 L 1069 224 L 1011 224"/>
+        <path d="M 1030 172.5 L 1064 172.5"/>
+        <path d="M 1115 122 L 1161 122 L 1177 138 L 1177 208 L 1161 224 L 1115 224 Z"/>
+      </g>
+
+      <!-- Layer E: Soft hot LED die center highlight -->
+      <g fill="none" stroke="#FFFCEB" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="miter" opacity="0.58" filter="url(#led-core-inner)">
+        <path d="M 1012 122 L 1066 122 L 1071 127 L 1071 159 L 1062 169 L 1075 182 L 1075 218 L 1069 224 L 1012 224"/>
+        <path d="M 1031 172.5 L 1063 172.5"/>
+        <path d="M 1115 122 L 1161 122 L 1177 138 L 1177 208 L 1161 224 L 1115 224 Z"/>
+      </g>
+    </g>
+
+    <!-- ==================================================================== -->
+    <!-- 7. Physical LED Circuit Bridge (between B and 3)                     -->
+    <!-- ==================================================================== -->
+
+    <!-- Subtle PCB silkscreen polarity marks (+ near red wire, - near resistor) -->
+    <g fill="#4E5869" opacity="0.7">
+      <!-- + sign near top-left of 3 -->
+      <rect x="987" y="121" width="7" height="1.6"/>
+      <rect x="989.7" y="118.3" width="1.6" height="7"/>
+      <!-- - sign near bottom-left of 3 -->
+      <rect x="987" y="222" width="7" height="1.6"/>
+    </g>
+
+    <!-- 7A. TOP CONNECTION: Hand-bent Red Jumper Wire + Matte Black DuPont Boots -->
+    <g>
+      <!-- Solder contact pads on top-right of B and top-left of 3 -->
+      <circle cx="894" cy="117" r="5" fill="#9DA7B5" stroke="#4D5666" stroke-width="1"/>
+      <circle cx="894" cy="117" r="2.2" fill="#181C23"/>
+      <circle cx="1009" cy="117" r="5" fill="#FFD38A" stroke="#B86E14" stroke-width="1"/>
+      <circle cx="1009" cy="117" r="2.2" fill="#181C23"/>
+
+      <!-- Cast shadow of floating jumper wire on the dark PCB -->
+      <path d="M 911 108 L 919 96 Q 924 88, 932 84 L 943 82 Q 950 81, 956 85 Q 962 88, 972 86 L 983 87 Q 990 89, 992 98 L 995 107"
+            fill="none" stroke="#080A0E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.65" filter="url(#part-shadow)"/>
+
+      <!-- Exposed metallic DuPont pin tips entering the contact pads -->
+      <line x1="894" y1="117" x2="901" y2="111" stroke="#CFD7E3" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="1009" y1="117" x2="1002" y2="111" stroke="#FFE0AA" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- Red insulated wire: dark outer edge (organic asymmetric hand-bent kinks) -->
+      <path d="M 911 102 L 919 90 Q 924 82, 932 78 L 943 76 Q 950 75, 956 79 Q 962 82, 972 80 L 983 81 Q 990 83, 992 92 L 995 101"
+            fill="none" stroke="#7A1313" stroke-width="8.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Red insulated wire: main PVC body -->
+      <path d="M 911 102 L 919 90 Q 924 82, 932 78 L 943 76 Q 950 75, 956 79 Q 962 82, 972 80 L 983 81 Q 990 83, 992 92 L 995 101"
+            fill="none" stroke="url(#wire-red-grad)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Red insulated wire: thin glossy specular & right-side amber bounce -->
+      <path d="M 910.4 100.7 L 918.4 88.7 Q 923.4 80.7, 931.5 76.7 L 942.8 74.7 Q 950 73.7, 956 77.7 Q 962 80.7, 972 78.7 L 983 79.7 Q 989.5 81.7, 991.5 90.7 L 994.4 99.7"
+            fill="none" stroke="url(#wire-spec-grad)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Left Matte Black DuPont Connector Boot (angled organically at -40 deg) -->
+      <g transform="translate(906.2, 106.4) rotate(-40)">
+        <rect x="-10" y="-5" width="20" height="10" rx="1.2" fill="url(#dupont-left)" stroke="#0A0C10" stroke-width="1"/>
+        <!-- Subtle top chamfer edge highlight -->
+        <line x1="-9" y1="-3.7" x2="9" y2="-3.7" stroke="#4A5466" stroke-width="0.9"/>
+        <!-- Metallic crimp retention window -->
+        <rect x="-2" y="-2.4" width="4.8" height="2.8" rx="0.4" fill="#9FAAB9" opacity="0.88"/>
+        <!-- Rubber strain-relief collar -->
+        <rect x="9.5" y="-3.5" width="3.2" height="7" rx="0.6" fill="#181C23" stroke="#0A0C10" stroke-width="0.7"/>
+      </g>
+
+      <!-- Right Matte Black DuPont Connector Boot (asymmetrical +35 deg, catching warm amber glow) -->
+      <g transform="translate(998.2, 107.0) rotate(35)">
+        <rect x="-10" y="-5" width="20" height="10" rx="1.2" fill="url(#dupont-right)" stroke="#0A0C10" stroke-width="1"/>
+        <!-- Warm amber rim light from glowing 3D -->
+        <line x1="-9" y1="-3.7" x2="9" y2="-3.7" stroke="#D49144" stroke-width="1"/>
+        <line x1="9.6" y1="-4.2" x2="9.6" y2="4.2" stroke="#FFA834" stroke-width="1" opacity="0.78"/>
+        <!-- Metallic crimp retention window -->
+        <rect x="-2.8" y="-2.4" width="4.8" height="2.8" rx="0.4" fill="#D4C09E" opacity="0.88"/>
+        <!-- Rubber strain-relief collar -->
+        <rect x="-12.7" y="-3.5" width="3.2" height="7" rx="0.6" fill="#181C23" stroke="#0A0C10" stroke-width="0.7"/>
+      </g>
+    </g>
+
+    <!-- 7B. BOTTOM CONNECTION: 220 Ohm Axial Through-Hole Resistor + Hand-Bent Leads -->
+    <g>
+      <!-- Soft cast shadow beneath resistor & leads -->
+      <g opacity="0.65" filter="url(#part-shadow)" transform="translate(0, 5)">
+        <path d="M 896 234 L 899 247 Q 900 251, 903 254 L 902 266 Q 902 271, 908 271 L 926 270"
+              fill="none" stroke="#080A0E" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 982 272 L 997 272 Q 1003 272, 1004 265 L 1008 249 Q 1009 245, 1009 234"
+              fill="none" stroke="#080A0E" stroke-width="4" stroke-linecap="round"/>
+        <g transform="translate(954, 271) rotate(2.2)">
+          <path d="M -23 -11 C -27.5 -11, -29 -7, -29 0 C -29 7, -27.5 11, -23 11 C -18 11, -15 8.5, -10 8.5 L 10 8.5 C 15 8.5, 18 11, 23 11 C 27.5 11, 29 7, 29 0 C 29 -7, 27.5 -11, 23 -11 C 18 -11, 15 -8.5, 10 -8.5 L -10 -8.5 C -15 -8.5, -18 -11, -23 -11 Z"
+                fill="#07090D"/>
+        </g>
+      </g>
+
+      <!-- Hand-bent metal leads: dark shadow border -->
+      <path d="M 896 234 L 899 247 Q 900 251, 903 254 L 902 266 Q 902 271, 908 271 L 926 270"
+            fill="none" stroke="#4A5260" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 982 272 L 997 272 Q 1003 272, 1004 265 L 1008 249 Q 1009 245, 1009 234"
+            fill="none" stroke="#57534C" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Hand-bent metal leads: silver tinned wire core -->
+      <path d="M 896 234 L 899 247 Q 900 251, 903 254 L 902 266 Q 902 271, 908 271 L 926 270"
+            fill="none" stroke="#AEB7C4" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 982 272 L 997 272 Q 1003 272, 1004 265 L 1008 249 Q 1009 245, 1009 234"
+            fill="none" stroke="url(#lead-metal)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Hand-bent metal leads: fine specular glint -->
+      <path d="M 895.5 234 L 898.5 247 Q 899.5 251, 902.5 254 L 901.5 266 Q 901.5 270.3, 908 270.3 L 926 269.3"
+            fill="none" stroke="#E2E8F0" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+      <path d="M 982 271.2 L 997 271.2 Q 1002.4 271.2, 1003.4 265 L 1007.4 249 Q 1008.4 245, 1008.4 234"
+            fill="none" stroke="#FFF1D0" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+
+      <!-- Solder pad fillets at bottom-right of B and bottom-left of 3 -->
+      <g>
+        <!-- Left solder joint on B -->
+        <circle cx="896" cy="231" r="5.2" fill="#8C96A6" stroke="#444D5C" stroke-width="0.9"/>
+        <circle cx="896" cy="231" r="3.4" fill="#D5DCE6"/>
+        <circle cx="894.8" cy="229.8" r="1.2" fill="#FFFFFF" opacity="0.85"/>
+
+        <!-- Right solder joint on 3 (warmly lit by amber LED) -->
+        <circle cx="1009" cy="231" r="5.2" fill="#C49A5E" stroke="#7A4C14" stroke-width="0.9"/>
+        <circle cx="1009" cy="231" r="3.4" fill="#F2DFC0"/>
+        <circle cx="1008" cy="229.8" r="1.2" fill="#FFF8E3" opacity="0.9"/>
+      </g>
+
+      <!-- Axial 220 Ohm Carbon-Film Resistor Body (slightly tilted +2.2 deg) -->
+      <g transform="translate(954, 271) rotate(2.2)">
+        <g clip-path="url(#resistor-clip)">
+          <!-- Tan/beige ceramic body -->
+          <rect x="-30" y="-12" width="60" height="24" fill="url(#resistor-body-grad)"/>
+
+          <!-- 220 Ohm 4-Band Color Code: Red, Red, Brown, Gold -->
+          <!-- Band 1: Red (2) -->
+          <rect x="-21.5" y="-12" width="5.4" height="24" fill="#CF2424"/>
+          <!-- Band 2: Red (2) -->
+          <rect x="-11.5" y="-12" width="5.4" height="24" fill="#CF2424"/>
+          <!-- Band 3: Brown (x10) -->
+          <rect x="-1.5" y="-12" width="5.4" height="24" fill="#6B3718"/>
+          <!-- Band 4: Gold (+/-5%) -->
+          <rect x="13.5" y="-12" width="5.0" height="24" fill="url(#gold-band)"/>
+
+          <!-- Cylindrical glossy shading wrapped over body + color bands -->
+          <rect x="-30" y="-12" width="60" height="24" fill="url(#resistor-cyl-shade)"/>
+
+          <!-- Subtle warm amber LED bounce light on right shoulder -->
+          <rect x="-30" y="-12" width="60" height="24" fill="url(#resistor-led-bounce)"/>
+
+          <!-- Crisp top specular highlight line along ceramic waist -->
+          <path d="M -24 -6.8 C -17 -6.8, -14 -5.3, -9 -5.3 L 9 -5.3 C 14 -5.3, 17 -6.8, 24 -6.8"
+                fill="none" stroke="#FFF6E5" stroke-width="1.4" stroke-linecap="round" opacity="0.45"/>
+        </g>
+
+        <!-- Clean resistor perimeter outline -->
+        <path d="M -23 -11 C -27.5 -11, -29 -7, -29 0 C -29 7, -27.5 11, -23 11 C -18 11, -15 8.5, -10 8.5 L 10 8.5 C 15 8.5, 18 11, 23 11 C 27.5 11, 29 7, 29 0 C 29 -7, 27.5 -11, 23 -11 C 18 -11, 15 -8.5, 10 -8.5 L -10 -8.5 C -15 -8.5, -18 -11, -23 -11 Z"
+              fill="none" stroke="#593E20" stroke-width="1.1"/>
+      </g>
+    </g>
+  </g>
+</svg>
