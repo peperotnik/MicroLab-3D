@@ -1,0 +1,29 @@
+{
+  "id": "switch_toggle",
+  "name": "Toggle Switch (SPST)",
+  "category": "Passives",
+  "description": "Miniature panel-mount SPST toggle switch with a 6 mm threaded bushing and 5.08 mm lead spacing. It joins pins 1 and 2 while it is ON and keeps its position. Click it while simulating, or use the Inspector. It can switch a 9 V battery or a signal.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "Passive · Switch",
+    "compatible_boards": "All boards and supplies"
+  },
+  "dimensions_mm": {
+    "x": 13.0,
+    "y": 27.0,
+    "z": 8.0
+  },
+  "model_path": "res://assets/models/components/switch_toggle.glb",
+  "blockout_color": "#1F4E8C",
+  "pins": [
+    { "id": "1", "pos_mm": [-2.54, 0.0, 0.0], "type": "analog" },
+    { "id": "2", "pos_mm": [2.54, 0.0, 0.0], "type": "analog" }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 0.0 },
+  "enclosure_cutouts": [
+    { "kind": "switch", "shape": "circle", "face": "top", "pos_mm": [0.0, 13.0, 0.0], "diameter_mm": 6.2 }
+  ],
+  "simulation": {
+    "type": "toggle_switch"
+  }
+}

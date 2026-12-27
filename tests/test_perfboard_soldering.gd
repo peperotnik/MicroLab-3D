@@ -1,6 +1,6 @@
 extends SceneTree
-## Unified end-to-end verification suite for perfboard soldering:
-## 18-component library, mathematical perfboard pad picking, Flip Board, the Solder tool, the
+## Perfboard & soldering: end-to-end verification suite.
+## 36-component library, mathematical perfboard pad picking, Flip Board, the Solder tool, the
 ## electrical chain through solder bridges (simulation, shorts, multimeter) and the save / load
 ## round trip. Keys and clicks are pushed through the viewport, so the HUD, camera, interaction and
 ## workshop handle them as they would from a real keyboard and mouse.
@@ -16,10 +16,13 @@ const POS_EPS_MM: float = 0.002
 const TOP_BAR_LIMIT_PX: float = 1600.0
 const LAYOUT_FRAMES: int = 3
 const COMPONENT_IDS: Array[String] = [
-	"breadboard_830", "button_tactile_6mm", "buzzer_piezo_5v", "esp32_c3_supermini", "esp32_s3_devkitc",
+	"arduino_nano", "arduino_uno", "battery_9v", "battery_aa_1v5",
+	"breadboard_830", "button_tactile_6mm", "buzzer_piezo_5v", "capacitor_ceramic", "capacitor_electrolytic",
+	"diode_1n4007", "esp32_c3_supermini", "esp32_s3_devkitc",
 	"esp32_wroom_32", "led_5mm_red", "led_5mm_rgb", "oled_ssd1306_096", "perfboard_50x70",
-	"potentiometer_10k", "power_supply_5v", "resistor_10k", "resistor_220",
-	"sensor_ds18b20", "sensor_hcsr04", "servo_sg90", "stm32_bluepill",
+	"potentiometer_10k", "power_supply_5v", "power_supply_bench", "mosfet_n_irlz44n", "relay_5v_spdt", "transistor_npn_2n2222", "resistor_10k", "resistor_220",
+	"joystick_ky023", "sensor_ds18b20", "sensor_hcsr04", "sensor_ldr", "sensor_pir_hc_sr501", "servo_sg90", "stm32_bluepill", "switch_toggle",
+	"motor_dc_3_6v", "ws2812b_strip_8", "display_7seg_1digit",
 ]
 ## C5 -> E7 with a turn: the 5 V side of the LED circuit.
 const CHAIN: Array = [["C5", "C6"], ["C6", "C7"], ["C7", "D7"], ["D7", "E7"]]
@@ -57,9 +60,9 @@ func _process(_delta: float) -> bool:
 	_check_f("No orphan nodes remain", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), 0.0)
 
 	if _failures == 0:
-		print("=== Perfboard Soldering Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Perfboard & Soldering Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Perfboard Soldering Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Perfboard & Soldering Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 	return true
 
@@ -234,7 +237,7 @@ func _side(flipped: bool) -> String:
 # ---------------------------------------------------------------------------
 func _test_component_library() -> void:
 	var reg := ComponentRegistry.new()
-	_check("Registry loads 18 components", reg.load_from_directory() == 18 and COMPONENT_IDS.size() == 18)
+	_check("Registry loads 36 components", reg.load_from_directory() == 36 and COMPONENT_IDS.size() == 36)
 	_check("Registry has zero errors: %s" % str(reg.get_errors()), reg.get_errors().is_empty())
 
 	for id: String in COMPONENT_IDS:
@@ -270,7 +273,7 @@ func _test_component_library() -> void:
 	var b: Bench = _open_workshop()
 	for i: int in range(COMPONENT_IDS.size()):
 		b.add(COMPONENT_IDS[i], -400.0 + 200.0 * float(i % 5), -200.0 + 150.0 * float(i / 5))
-	_check("All 18 stand on one bench", b.inter.get_placed_components().size() == 18)
+	_check("All 36 stand on one bench", b.inter.get_placed_components().size() == 36)
 	_check("An unwired bench has no nets or shorts", b.graph.get_net_count() == 0 and b.shows_short(false))
 	b.close()
 
@@ -712,7 +715,7 @@ func _test_top_bar_layout() -> void:
 	var bar: Control = _layout_hud.find_child("TopBar", true, false)
 	var needed: float = margin.get_combined_minimum_size().x
 	_check("Top bar needs at most 1600 px (%.0f)" % needed, needed <= TOP_BAR_LIMIT_PX)
-	_check("The Solder button is in the top bar", bar.is_ancestor_of(_layout_hud.get_solder_tool_button()))
+	_check("The Solder button is in the menu of the dock", _layout_hud.get_tools_flyout().is_ancestor_of(_layout_hud.get_solder_tool_button()))
 	for child: Control in bar.get_children():
 		var rect: Rect2 = child.get_global_rect()
 		_check("%s is inside the window" % child.name, rect.position.x >= 0.0 and rect.end.x <= TOP_BAR_LIMIT_PX)

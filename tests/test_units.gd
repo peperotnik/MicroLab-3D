@@ -30,9 +30,9 @@ func _initialize() -> void:
 			printerr("FAIL: input action missing or unbound: ", action)
 
 	if _failures == 0:
-		print("=== Unit Conversion Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Unit Conversion Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Unit Conversion Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Unit Conversion Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 
 

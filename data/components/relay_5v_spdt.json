@@ -1,0 +1,49 @@
+{
+  "id": "relay_5v_spdt",
+  "name": "5V SPDT Relay",
+  "category": "Passives",
+  "description": "Sugar-cube relay (SRD-05VDC-SL-C). 5 V on COIL1 and COIL2 pulls COM from NC over to NO after about 8 ms, and the contacts are isolated from the coil. The coil takes 71 mA, too much for a GPIO pin: drive it with a transistor, and put a 1N4007 across the coil. On a breadboard it straddles the center trench.",
+  "specs": {
+    "type": "SPDT Relay",
+    "interface": "Coil / Contacts",
+    "badge": "5V coil · 71mA · ⚠ driver",
+    "coil_v": 5.0,
+    "coil_ohm": 70.0,
+    "coil_max_v": 7.5,
+    "pull_in_v": 3.75,
+    "drop_out_v": 1.0,
+    "contact_ohm": 0.05,
+    "open_ohm": 100000000.0,
+    "max_contact_a": 10.0,
+    "switch_ms": 8,
+    "compatible_boards": "All boards (coil through a transistor such as the 2N2222)",
+    "incompatible_with": "Never connect the coil to a GPIO pin directly (71 mA). Needs a flyback diode such as a 1N4007 across COIL1 and COIL2."
+  },
+  "dimensions_mm": {
+    "x": 19.0,
+    "y": 15.3,
+    "z": 19.2
+  },
+  "model_path": "res://assets/models/components/relay_5v_spdt.glb",
+  "blockout_color": "#3E7FB5",
+  "pins": [
+    { "id": "COIL1", "pos_mm": [-5.08, 1.5, 9.6], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "COM", "pos_mm": [0.0, 1.5, 9.6], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "COIL2", "pos_mm": [5.08, 1.5, 9.6], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "NC", "pos_mm": [-2.54, 1.5, -9.6], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "NO", "pos_mm": [2.54, 1.5, -9.6], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } }
+  ],
+  "mount": {
+    "leads": "wire",
+    "standoff_mm": 0.0,
+    "footprint_mm": {
+      "COIL1": [-5.08, 3.81], "COM": [0.0, 3.81], "COIL2": [5.08, 3.81], "NC": [-2.54, -3.81], "NO": [2.54, -3.81]
+    }
+  },
+  "enclosure_cutouts": [
+    { "kind": "mounting", "shape": "rect", "face": "bottom", "pos_mm": [0.0, 0.5, 0.0], "size_mm": [14.0, 11.0] }
+  ],
+  "simulation": {
+    "type": "relay_spdt"
+  }
+}

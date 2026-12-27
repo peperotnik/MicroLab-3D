@@ -1,0 +1,101 @@
+{
+  "id": "arduino_nano",
+  "name": "Nano V3 (ATmega328P)",
+  "category": "Boards",
+  "description": "Compact ATmega328P 8-bit AVR microcontroller board (Nano V3 form factor): 16 MHz · 32 KB Flash · 2 KB SRAM · 1 KB EEPROM · 5 V logic · 10-bit ADC · 40 mA per pin (200 mA total) · PWM on D3/D5/D6/D9/D10/D11 · VIN 6–12 V. Two 15-pin 2.54 mm rows plug into a breadboard or perfboard. LED_BUILTIN is on D13.",
+  "specs": {
+    "mcu": "ATmega328P",
+    "arch": "8-bit AVR",
+    "clock_mhz": 16,
+    "flash_kb": 32,
+    "sram_kb": 2,
+    "eeprom_bytes": 1024,
+    "max_pin_ma": 40,
+    "max_total_ma": 200,
+    "adc_bits": 10,
+    "logic_v_tolerant_max": 5.5,
+    "pwm_pins": [3, 5, 6, 9, 10, 11],
+    "vin_min_v": 6.0,
+    "vin_max_v": 12.0,
+    "notes": "Runs from USB or 6–12 V on VIN. Plugs into breadboard and perfboard.",
+    "incompatible_notes": "Its 5 V outputs need a voltage divider in front of 3.3 V boards."
+  },
+  "dimensions_mm": {
+    "x": 45.0,
+    "y": 5.5,
+    "z": 18.0
+  },
+  "model_path": "res://assets/models/boards/arduino_nano.glb",
+  "blockout_color": "#0F5C73",
+  "pins": [
+    { "id": "D13", "pos_mm": [-17.78, 1.6, 7.62], "type": "spi" },
+    { "id": "3V3", "pos_mm": [-15.24, 1.6, 7.62], "type": "power" },
+    { "id": "AREF", "pos_mm": [-12.7, 1.6, 7.62], "type": "analog" },
+    { "id": "A0", "pos_mm": [-10.16, 1.6, 7.62], "type": "analog" },
+    { "id": "A1", "pos_mm": [-7.62, 1.6, 7.62], "type": "analog" },
+    { "id": "A2", "pos_mm": [-5.08, 1.6, 7.62], "type": "analog" },
+    { "id": "A3", "pos_mm": [-2.54, 1.6, 7.62], "type": "analog" },
+    { "id": "A4_SDA", "pos_mm": [0.0, 1.6, 7.62], "type": "i2c" },
+    { "id": "A5_SCL", "pos_mm": [2.54, 1.6, 7.62], "type": "i2c" },
+    { "id": "A6", "pos_mm": [5.08, 1.6, 7.62], "type": "analog" },
+    { "id": "A7", "pos_mm": [7.62, 1.6, 7.62], "type": "analog" },
+    { "id": "5V", "pos_mm": [10.16, 1.6, 7.62], "type": "power" },
+    { "id": "RST", "pos_mm": [12.7, 1.6, 7.62], "type": "gpio" },
+    { "id": "GND", "pos_mm": [15.24, 1.6, 7.62], "type": "gnd" },
+    { "id": "VIN", "pos_mm": [17.78, 1.6, 7.62], "type": "analog" },
+    { "id": "D12", "pos_mm": [-17.78, 1.6, -7.62], "type": "spi" },
+    { "id": "D11", "pos_mm": [-15.24, 1.6, -7.62], "type": "spi" },
+    { "id": "D10", "pos_mm": [-12.7, 1.6, -7.62], "type": "spi" },
+    { "id": "D9", "pos_mm": [-10.16, 1.6, -7.62], "type": "gpio" },
+    { "id": "D8", "pos_mm": [-7.62, 1.6, -7.62], "type": "gpio" },
+    { "id": "D7", "pos_mm": [-5.08, 1.6, -7.62], "type": "gpio" },
+    { "id": "D6", "pos_mm": [-2.54, 1.6, -7.62], "type": "gpio" },
+    { "id": "D5", "pos_mm": [0.0, 1.6, -7.62], "type": "gpio" },
+    { "id": "D4", "pos_mm": [2.54, 1.6, -7.62], "type": "gpio" },
+    { "id": "D3", "pos_mm": [5.08, 1.6, -7.62], "type": "gpio" },
+    { "id": "D2", "pos_mm": [7.62, 1.6, -7.62], "type": "gpio" },
+    { "id": "GND_2", "pos_mm": [10.16, 1.6, -7.62], "type": "gnd" },
+    { "id": "RST_2", "pos_mm": [12.7, 1.6, -7.62], "type": "gpio" },
+    { "id": "D0_RX", "pos_mm": [15.24, 1.6, -7.62], "type": "gpio" },
+    { "id": "D1_TX", "pos_mm": [17.78, 1.6, -7.62], "type": "gpio" },
+    { "id": "ICSP_MISO", "pos_mm": [17.4, 5.5, -1.74], "type": "spi", "male_pin": { "length_mm": 2.2 } },
+    { "id": "ICSP_5V", "pos_mm": [19.94, 5.5, -1.74], "type": "power", "male_pin": { "length_mm": 2.2 } },
+    { "id": "ICSP_SCK", "pos_mm": [17.4, 5.5, 0.8], "type": "spi", "male_pin": { "length_mm": 2.2 } },
+    { "id": "ICSP_MOSI", "pos_mm": [19.94, 5.5, 0.8], "type": "spi", "male_pin": { "length_mm": 2.2 } },
+    { "id": "ICSP_RST", "pos_mm": [17.4, 5.5, 3.34], "type": "gpio", "male_pin": { "length_mm": 2.2 } },
+    { "id": "ICSP_GND", "pos_mm": [19.94, 5.5, 3.34], "type": "gnd", "male_pin": { "length_mm": 2.2 } }
+  ],
+  "internal_nets": [
+    ["GND", "GND_2", "ICSP_GND"],
+    ["RST", "RST_2", "ICSP_RST"],
+    ["5V", "ICSP_5V"],
+    ["D12", "ICSP_MISO"],
+    ["D13", "ICSP_SCK"],
+    ["D11", "ICSP_MOSI"]
+  ],
+  "mount": {
+    "leads": "header",
+    "standoff_mm": 2.5,
+    "exclude_pins": ["ICSP_MISO", "ICSP_5V", "ICSP_SCK", "ICSP_MOSI", "ICSP_RST", "ICSP_GND"]
+  },
+  "enclosure_cutouts": [
+    { "kind": "usb", "shape": "rect", "face": "left", "pos_mm": [-22.5, 3.55, 0.0], "size_mm": [9.0, 5.0] }
+  ],
+  "simulation": {
+    "type": "power_source",
+    "voltage_v": 5.0,
+    "logic_v": 5.0,
+    "adc_max": 1023,
+    "pwm_hz": 490.0,
+    "pwm_hz_by_pin": { "D5": 980.0, "D6": 980.0 },
+    "pin_voltages": {
+      "5V": 5.0,
+      "3V3": 3.3,
+      "GND": 0.0,
+      "GND_2": 0.0,
+      "ICSP_5V": 5.0,
+      "ICSP_GND": 0.0
+    },
+    "external_power": { "pin": "VIN", "min_v": 6.0, "max_v": 12.0 }
+  }
+}

@@ -1,0 +1,338 @@
+{
+	"schema_version": 1,
+	"project_name": "Night_Motion_Alarm",
+	"saved_at": "2026-12-27T19:25:35",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Night light and motion alarm - Uno R3\n// Photoresistor from 5V to A0, 10 kohm from A0 to GND: the darker it is, the lower the reading.\n// Motion sensor: OUT to D2. Relay: its coil through a 2N2222 on D7. Buzzer on D8.\n// While this runs, lower the Light slider of the photoresistor and click the white lens of the motion sensor.\n#define LIGHT_PIN A0\n#define MOTION_PIN 2\n#define RELAY_PIN 7\n#define BUZZER_PIN 8\n\n#define DARK_BELOW 200     // of 1023\n#define BRIGHT_ABOVE 300   // the gap keeps it from switching to and fro at dusk\n#define SIREN_MS 250\n\nbool isNight = false;\nbool isAlarm = false;\nbool isHigh = false;\nint nextTone = 0;\nint alarms = 0;\n\nvoid readLight() {\n  int light = analogRead(LIGHT_PIN);\n  bool before = isNight;\n  if (light < DARK_BELOW) isNight = true;\n  if (light > BRIGHT_ABOVE) isNight = false;\n  if (isNight == before) return;\n  digitalWrite(LED_BUILTIN, isNight);  // the small night light on the board\n  if (isNight) Serial.println(\"Night: armed\");\n  else Serial.println(\"Day: disarmed\");\n}\n\nvoid setAlarm(bool on) {\n  if (on == isAlarm) return;\n  isAlarm = on;\n  digitalWrite(RELAY_PIN, on);\n  if (on) {\n    alarms++;\n    nextTone = millis();\n    Serial.print(\"ALERT: motion in the dark, number \");\n    Serial.println(alarms);\n  } else {\n    noTone(BUZZER_PIN);\n    Serial.println(\"All quiet\");\n  }\n}\n\nvoid siren() {\n  if (!isAlarm || millis() < nextTone) return;\n  isHigh = !isHigh;\n  if (isHigh) tone(BUZZER_PIN, 1800);\n  else tone(BUZZER_PIN, 1200);\n  nextTone = millis() + SIREN_MS;\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(MOTION_PIN, INPUT);\n  pinMode(RELAY_PIN, OUTPUT);\n  pinMode(LED_BUILTIN, OUTPUT);\n  Serial.println(\"Motion alarm ready\");\n}\n\nvoid loop() {\n  delay(20);\n  readLight();\n  setAlarm(isNight && digitalRead(MOTION_PIN) == HIGH);\n  siren();\n}\n"
+		},
+		{
+			"instance_id": "sensor_pir_hc_sr501_3",
+			"component_id": "sensor_pir_hc_sr501",
+			"pos_mm": [
+				78.0,
+				753.0,
+				30.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "sensor_ldr_4",
+			"component_id": "sensor_ldr",
+			"pos_mm": [
+				-63.5,
+				764.0,
+				-33.419
+			],
+			"rot_y_deg": 0.0,
+			"light_level": 0.1,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"PIN1": "D6",
+					"PIN2": "D8"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_5",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-55.88,
+				762.5,
+				-28.339
+			],
+			"rot_y_deg": 0.0,
+			"resistance_ohm": 10000.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "B8",
+					"LEAD_B": "B12"
+				}
+			}
+		},
+		{
+			"instance_id": "relay_5v_spdt_6",
+			"component_id": "relay_5v_spdt",
+			"pos_mm": [
+				15.24,
+				762.5,
+				-39.192
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"COIL1": "E36",
+					"COM": "E38",
+					"COIL2": "E40",
+					"NC": "F37",
+					"NO": "F39"
+				}
+			}
+		},
+		{
+			"instance_id": "diode_1n4007_7",
+			"component_id": "diode_1n4007",
+			"pos_mm": [
+				15.24,
+				762.5,
+				-25.799
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"ANODE": "A36",
+					"CATHODE": "A40"
+				}
+			}
+		},
+		{
+			"instance_id": "transistor_npn_2n2222_8",
+			"component_id": "transistor_npn_2n2222",
+			"pos_mm": [
+				-7.62,
+				764.0,
+				-33.419
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"E": "D28",
+					"B": "D29",
+					"C": "D30"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_9",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-12.7,
+				762.5,
+				-28.339
+			],
+			"rot_y_deg": 0.0,
+			"resistance_ohm": 1000.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "B25",
+					"LEAD_B": "B29"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_10",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				22.86,
+				762.5,
+				-52.584
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "J39",
+					"LEAD_B": "J43"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_11",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				29.21,
+				764.0,
+				-47.505
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"A": "H43",
+					"K": "H44"
+				}
+			}
+		},
+		{
+			"instance_id": "buzzer_piezo_5v_12",
+			"component_id": "buzzer_piezo_5v",
+			"pos_mm": [
+				52.07,
+				762.5,
+				-35.959
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"POS": "C51",
+					"NEG": "C54"
+				}
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_14",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_16",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_R",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_R",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A6",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A12",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_10",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "A0",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A8",
+			"color": "#d8dade"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D7",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A25",
+			"color": "#f0c419",
+			"bends_mm": [
+				[
+					-3.2,
+					775.0,
+					-5.0
+				]
+			]
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A28",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_23",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A30",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "B36",
+			"color": "#338cf2"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "B40",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_34",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "B38",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_31",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "J44",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_36",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D8",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A51",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A54",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_45",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_46",
+			"to_instance_id": "sensor_pir_hc_sr501_3",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_43",
+			"to_instance_id": "sensor_pir_hc_sr501_3",
+			"to_pin_id": "GND",
+			"color": "#1f1f24",
+			"bends_mm": [
+				[
+					53.3,
+					773.5,
+					-19.3
+				],
+				[
+					63.6,
+					773.5,
+					32.5
+				]
+			]
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D2",
+			"to_instance_id": "sensor_pir_hc_sr501_3",
+			"to_pin_id": "OUT",
+			"color": "#40c766"
+		}
+	]
+}

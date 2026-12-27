@@ -1,0 +1,315 @@
+{
+	"schema_version": 1,
+	"project_name": "WS2812B_7_Segment_Indicator",
+	"saved_at": "2026-12-27T19:20:37",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Rainbow light with a mode counter - Uno R3\n// WS2812B strip: DIN to D2. Button: D3 to GND.\n// 7-segment display: A to G on D6, D5, D7, D8, D10, D9, D11, each through 220 ohm, COM to GND.\n// Click the button while this runs. The digit shows the mode, 0 to 5.\n#include <Adafruit_NeoPixel.h>\n\n#define STRIP_PIN 2\n#define LEDS 8\n#define BUTTON_PIN 3\n#define MODES 6\n#define FRAME_MS 25\n#define DEBOUNCE_MS 40\n\nAdafruit_NeoPixel strip(LEDS, STRIP_PIN, NEO_GRB + NEO_KHZ800);\n\nconst byte SEGMENT_PINS[] = {6, 5, 7, 8, 10, 9, 11};  // A B C D E F G\n// Segments of each digit, A is the lowest bit\nconst byte DIGITS[] = {0b0111111, 0b0000110, 0b1011011, 0b1001111, 0b1100110, 0b1101101};\n\nint mode = 0;\nint tick = 0;\nbool wasPressed = false;\nint changedAt = 0;\n\nvoid showDigit(int digit) {\n  for (int i = 0; i < 7; i++) {\n    digitalWrite(SEGMENT_PINS[i], (DIGITS[digit] >> i) & 1);\n  }\n}\n\n// 0: the whole rainbow runs along the strip\nvoid rainbow() {\n  for (int i = 0; i < LEDS; i++) {\n    strip.setPixelColor(i, strip.ColorHSV(tick * 400 + i * 8192));\n  }\n}\n\n// 1: all LEDs go through the colors together\nvoid colorCycle() {\n  strip.fill(strip.ColorHSV(tick * 250));\n}\n\n// 2: one color after the other fills the strip\nvoid colorWipe() {\n  int step = tick / 5;\n  int hue = step / LEDS * 10923;\n  for (int i = 0; i < LEDS; i++) {\n    if (i <= step % LEDS) strip.setPixelColor(i, strip.ColorHSV(hue));\n    else strip.setPixelColor(i, strip.ColorHSV(hue - 10923));\n  }\n}\n\n// 3: a light runs to and fro with a tail\nvoid scanner() {\n  int at = tick / 3 % (2 * LEDS - 2);\n  if (at >= LEDS) at = 2 * LEDS - 2 - at;\n  for (int i = 0; i < LEDS; i++) {\n    int level = max(0, 255 - abs(i - at) * 95);\n    strip.setPixelColor(i, strip.Color(level, 0, level / 6));\n  }\n}\n\n// 4: every third LED, like the lights of a theater\nvoid theaterChase() {\n  strip.clear();\n  for (int i = (tick / 6) % 3; i < LEDS; i += 3) {\n    strip.setPixelColor(i, strip.ColorHSV(tick * 120 + 20000));\n  }\n}\n\n// 5: green and blue waves\nvoid ocean() {\n  for (int i = 0; i < LEDS; i++) {\n    int wave = abs((tick * 6 + i * 48) % 510 - 255);\n    strip.setPixelColor(i, strip.Color(0, 255 - wave, 60 + wave * 3 / 4));\n  }\n}\n\nvoid draw() {\n  switch (mode) {\n    case 0: rainbow(); break;\n    case 1: colorCycle(); break;\n    case 2: colorWipe(); break;\n    case 3: scanner(); break;\n    case 4: theaterChase(); break;\n    case 5: ocean(); break;\n  }\n  strip.show();\n}\n\nvoid readButton() {\n  bool pressed = digitalRead(BUTTON_PIN) == LOW;\n  if (pressed == wasPressed || millis() - changedAt < DEBOUNCE_MS) return;\n  wasPressed = pressed;\n  changedAt = millis();\n  if (!pressed) return;\n  mode = (mode + 1) % MODES;\n  tick = 0;\n  showDigit(mode);\n  Serial.print(\"Mode \");\n  Serial.println(mode);\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  for (int i = 0; i < 7; i++) pinMode(SEGMENT_PINS[i], OUTPUT);\n  strip.begin();\n  strip.setBrightness(90);\n  showDigit(mode);\n  Serial.println(\"Mode 0\");\n}\n\nvoid loop() {\n  readButton();\n  draw();\n  tick++;\n  delay(FRAME_MS);\n}\n"
+		},
+		{
+			"instance_id": "ws2812b_strip_8_3",
+			"component_id": "ws2812b_strip_8",
+			"pos_mm": [
+				84.0,
+				753.0,
+				34.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "display_7seg_1digit_4",
+			"component_id": "display_7seg_1digit",
+			"pos_mm": [
+				7.62,
+				762.5,
+				-40.462
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"G": "H33",
+					"F": "H34",
+					"COM1": "H35",
+					"A": "H36",
+					"B": "H37",
+					"E": "D33",
+					"D": "D34",
+					"COM2": "D35",
+					"C": "D36",
+					"DP": "D37"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_5",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-2.54,
+				762.5,
+				-25.799
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "A29",
+					"LEAD_B": "A33"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_6",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				0.0,
+				762.5,
+				-28.339
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "B30",
+					"LEAD_B": "B34"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_7",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				15.24,
+				762.5,
+				-28.339
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "B36",
+					"LEAD_B": "B40"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_8",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-2.54,
+				762.5,
+				-50.045
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "I29",
+					"LEAD_B": "I33"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_9",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				0.0,
+				762.5,
+				-52.584
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "J30",
+					"LEAD_B": "J34"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_10",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				15.24,
+				762.5,
+				-52.584
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "J36",
+					"LEAD_B": "J40"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_11",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				17.78,
+				762.5,
+				-50.045
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "I37",
+					"LEAD_B": "I41"
+				}
+			}
+		},
+		{
+			"instance_id": "button_tactile_6mm_12",
+			"component_id": "button_tactile_6mm",
+			"pos_mm": [
+				48.26,
+				762.5,
+				-39.192
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"1A": "F50",
+					"1B": "F52",
+					"2A": "E50",
+					"2B": "E52"
+				}
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_18",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_19",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A35",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_29",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D11",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "J29",
+			"color": "#d8dade"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D10",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "C29",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D9",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "G30",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D8",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "C30",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D7",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A40",
+			"color": "#338cf2"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D6",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "G40",
+			"color": "#9b5de5"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D5",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "J41",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A50",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "J50",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_41",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_50",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_50",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_44",
+			"to_instance_id": "ws2812b_strip_8_3",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_41",
+			"to_instance_id": "ws2812b_strip_8_3",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D2",
+			"to_instance_id": "ws2812b_strip_8_3",
+			"to_pin_id": "DIN",
+			"color": "#40c766"
+		}
+	]
+}

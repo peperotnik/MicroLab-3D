@@ -1,0 +1,37 @@
+{
+  "id": "battery_aa_1v5",
+  "name": "1.5V AA Battery Holder",
+  "category": "Boards",
+  "description": "Holder with one 1.5 V alkaline AA cell. POS and NEG belong to no ground, so holders can be stacked: wire POS of one to NEG of the next and the voltages add up, such as 3 cells for 4.5 V or 5 cells for 7.5 V on VIN of an Uno R3 or Nano V3.",
+  "specs": {
+    "interface": "Power (1.5V floating)",
+    "badge": "1.5V · Stackable",
+    "voltage_v": 1.5,
+    "r_int_ohm": 0.15,
+    "max_current_ma": 2000,
+    "compatible_boards": "Uno R3/Nano V3: 4–8 cells in series on VIN and GND (6–12V)",
+    "incompatible_with": "A single cell is too weak for LEDs, boards and modules. Do not wire POS and NEG of the same cell together, and do not put a stack above 5.5V on 3.3V/5V modules or on boards without a VIN regulator."
+  },
+  "dimensions_mm": {
+    "x": 57.0,
+    "y": 17.0,
+    "z": 15.0
+  },
+  "model_path": "res://assets/models/components/battery_aa_1v5.glb",
+  "blockout_color": "#1C1E22",
+  "pins": [
+    { "id": "POS", "pos_mm": [27.0, 17.0, 0.0], "type": "analog" },
+    { "id": "NEG", "pos_mm": [-27.0, 17.0, 0.0], "type": "analog" }
+  ],
+  "enclosure_cutouts": [
+    { "kind": "battery", "shape": "rect", "face": "bottom", "pos_mm": [0.0, 0.5, 0.0], "size_mm": [59.0, 17.0] }
+  ],
+  "simulation": {
+    "type": "battery_cell",
+    "voltage_v": 1.5,
+    "pin_voltages": {
+      "POS": 1.5,
+      "NEG": 0.0
+    }
+  }
+}

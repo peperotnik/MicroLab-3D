@@ -1,0 +1,107 @@
+{
+	"schema_version": 1,
+	"project_name": "Uno_Serial_Interrupt_Synth",
+	"saved_at": "2026-12-25T01:39:11",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Serial Synth - Uno R3\n// Buzzer: POS to D8. Button: D2 to GND, read by an interrupt. The songs are in the tab notes.h.\n// Click the button to pause or go on. A click holds it down, and the next click lets it go again.\n// Commands for the serial monitor (press K, type below the log, then Enter):\n//   p        pause or go on\n//   s 2      song 1 or 2\n//   t 200    tempo, 40 to 400 beats per minute\n//   n 880    play one note, in Hz\n//   ?        help\n#include \"notes.h\"\n\n#define BUTTON_PIN 2\n#define BUZZER_PIN 8\n#define DEBOUNCE_MS 50\n\nvolatile bool pressed = false;\nvolatile int lastPress = -DEBOUNCE_MS;\n\nbool playing = true;\nint song = 1;\nint tempo = 120;\nint position = 0;\nint nextNote = 0;\n\n// Runs as soon as the button goes down. No delay() in here: only remember it for loop().\nvoid onButton() {\n  if (millis() - lastPress < DEBOUNCE_MS) return;\n  lastPress = millis();\n  pressed = true;\n}\n\nvoid togglePlaying() {\n  playing = !playing;\n  noTone(BUZZER_PIN);\n  digitalWrite(LED_BUILTIN, LOW);\n  nextNote = millis();\n  if (playing) Serial.println(\"Playing\");\n  else Serial.println(\"Paused\");\n}\n\nvoid help() {\n  Serial.println(\"p = pause, s 1-2 = song, t 40-400 = tempo, n Hz = note, ? = help\");\n}\n\nvoid readCommand() {\n  char command = Serial.read();\n  int value = Serial.parseInt();\n  Serial.readStringUntil('\\n');   // the rest of the line\n  switch (command) {\n    case 'p':\n      togglePlaying();\n      break;\n    case 's':\n      song = constrain(value, 1, 2);\n      position = 0;\n      Serial.print(\"Song \");\n      Serial.println(song);\n      break;\n    case 't':\n      tempo = constrain(value, 40, 400);\n      Serial.print(\"Tempo \");\n      Serial.println(tempo);\n      break;\n    case 'n':\n      noTone(BUZZER_PIN);\n      tone(BUZZER_PIN, constrain(value, 100, 5000), 300);\n      nextNote = millis() + 400;\n      Serial.print(\"Note \");\n      Serial.println(constrain(value, 100, 5000));\n      break;\n    default:\n      help();\n  }\n}\n\n// Starts the next note when it is time. It never waits, so button and commands work at once.\nvoid play() {\n  if (!playing || millis() < nextNote) return;\n  int hz = ODE_TO_JOY[position][0];\n  int eighths = ODE_TO_JOY[position][1];\n  if (song == 2) {\n    hz = TWINKLE[position][0];\n    eighths = TWINKLE[position][1];\n  }\n  int length = eighths * 30000 / tempo;\n  if (hz != REST) tone(BUZZER_PIN, hz, length * 9 / 10);\n  digitalWrite(LED_BUILTIN, position % 2 == 0);\n  nextNote = millis() + length;\n  position = (position + 1) % SONG_LENGTH;\n}\n\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  attachInterrupt(digitalPinToInterrupt(BUTTON_PIN), onButton, FALLING);\n  Serial.begin(9600);\n  Serial.println(\"Serial Synth ready\");\n  help();\n}\n\nvoid loop() {\n  if (pressed) {\n    pressed = false;\n    togglePlaying();\n  }\n  if (Serial.available() > 0) readCommand();\n  play();\n  delay(1);\n}\n",
+			"firmware_tabs": [
+				{
+					"name": "notes.h",
+					"code": "// Songs for the synth: { frequency in Hz, length in eighth notes }\n#pragma once\n\n#define REST 0\n#define NOTE_G3 196\n#define NOTE_C4 262\n#define NOTE_D4 294\n#define NOTE_E4 330\n#define NOTE_F4 349\n#define NOTE_G4 392\n#define NOTE_A4 440\n\n#define SONG_LENGTH 15\n\nconst int ODE_TO_JOY[SONG_LENGTH][2] = {\n  {NOTE_E4, 2}, {NOTE_E4, 2}, {NOTE_F4, 2}, {NOTE_G4, 2},\n  {NOTE_G4, 2}, {NOTE_F4, 2}, {NOTE_E4, 2}, {NOTE_D4, 2},\n  {NOTE_C4, 2}, {NOTE_C4, 2}, {NOTE_D4, 2}, {NOTE_E4, 2},\n  {NOTE_E4, 3}, {NOTE_D4, 1}, {NOTE_D4, 4}\n};\n\nconst int TWINKLE[SONG_LENGTH][2] = {\n  {NOTE_C4, 2}, {NOTE_C4, 2}, {NOTE_G4, 2}, {NOTE_G4, 2},\n  {NOTE_A4, 2}, {NOTE_A4, 2}, {NOTE_G4, 4},\n  {NOTE_F4, 2}, {NOTE_F4, 2}, {NOTE_E4, 2}, {NOTE_E4, 2},\n  {NOTE_D4, 2}, {NOTE_D4, 2}, {NOTE_C4, 4}, {REST, 2}\n};\n"
+				}
+			]
+		},
+		{
+			"instance_id": "button_tactile_6mm_3",
+			"component_id": "button_tactile_6mm",
+			"pos_mm": [
+				26.67,
+				762.5,
+				-33.419
+			],
+			"rot_y_deg": 90.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"1A": "C41",
+					"1B": "E41",
+					"2A": "C44",
+					"2B": "E44"
+				}
+			}
+		},
+		{
+			"instance_id": "buzzer_piezo_5v_4",
+			"component_id": "buzzer_piezo_5v",
+			"pos_mm": [
+				11.43,
+				762.5,
+				-35.959
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"NEG": "C38",
+					"POS": "C35"
+				}
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_23",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D8",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A35",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A38",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_31",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D2",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A41",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A44",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_36",
+			"color": "#1f1f24"
+		}
+	]
+}

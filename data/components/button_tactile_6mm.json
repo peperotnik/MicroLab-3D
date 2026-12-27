@@ -2,7 +2,12 @@
   "id": "button_tactile_6mm",
   "name": "6mm Tactile Pushbutton",
   "category": "Passives",
-  "description": "Standard 6 x 6 mm SPST through-hole tactile switch (5 mm height). Pins 1A-1B and 2A-2B are internally connected; clicking while simulating latches side 1 to side 2.",
+  "description": "Standard 6 x 6 mm SPST through-hole tactile switch (5 mm height). Pins 1A-1B and 2A-2B are internally connected; clicking while simulating latches side 1 to side 2. Use INPUT_PULLUP and wire it to GND.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "Passive · GPIO",
+    "compatible_boards": "All boards (INPUT_PULLUP)"
+  },
   "dimensions_mm": {
     "x": 6.0,
     "y": 5.0,
@@ -11,14 +16,22 @@
   "model_path": "res://assets/models/components/button_tactile_6mm.glb",
   "blockout_color": "#383D47",
   "pins": [
-    { "id": "1A", "pos_mm": [-2.25, 0.7, -3.0], "type": "gpio" },
-    { "id": "1B", "pos_mm": [2.25, 0.7, -3.0], "type": "gpio" },
-    { "id": "2A", "pos_mm": [-2.25, 0.7, 3.0], "type": "gpio" },
-    { "id": "2B", "pos_mm": [2.25, 0.7, 3.0], "type": "gpio" }
+    { "id": "1A", "pos_mm": [-2.25, 0.7, -3.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } },
+    { "id": "1B", "pos_mm": [2.25, 0.7, -3.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } },
+    { "id": "2A", "pos_mm": [-2.25, 0.7, 3.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } },
+    { "id": "2B", "pos_mm": [2.25, 0.7, 3.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } }
   ],
   "internal_nets": [
     ["1A", "1B"],
     ["2A", "2B"]
+  ],
+  "mount": {
+    "leads": "wire",
+    "standoff_mm": 0.0,
+    "footprint_mm": { "1A": [-2.54, -3.81], "1B": [2.54, -3.81], "2A": [-2.54, 3.81], "2B": [2.54, 3.81] }
+  },
+  "enclosure_cutouts": [
+    { "kind": "button", "shape": "circle", "face": "top", "pos_mm": [0.0, 5.0, 0.0], "diameter_mm": 3.5 }
   ],
   "simulation": {
     "type": "button"

@@ -16,6 +16,10 @@ enum Sound {
 	SIZZLE,
 	## The mouse moves onto a menu button.
 	HOVER,
+	## The contacts of a relay flip over.
+	RELAY,
+	## A part burns out.
+	POP,
 }
 
 const MIX_RATE: int = 44100
@@ -25,11 +29,15 @@ const BASE_VOLUME_DB: Dictionary = {
 	Sound.PLUG: -11.0,
 	Sound.SIZZLE: -21.0,
 	Sound.HOVER: -30.0,
+	Sound.RELAY: -13.0,
+	Sound.POP: -14.0,
 }
 const CLICK_SEC: float = 0.03
 const PLUG_SEC: float = 0.09
 const SIZZLE_SEC: float = 0.18
 const HOVER_SEC: float = 0.02
+const RELAY_SEC: float = 0.045
+const POP_SEC: float = 0.32
 const PEAK: float = 0.9
 ## The end of every sound fades to zero over this time, so it cannot pop.
 const FADE_OUT_SEC: float = 0.006
@@ -128,6 +136,10 @@ static func build_stream(sound: Sound) -> AudioStreamWAV:
 			samples = _build_plug()
 		Sound.HOVER:
 			samples = _build_hover()
+		Sound.RELAY:
+			samples = _build_relay()
+		Sound.POP:
+			samples = _build_pop()
 		_:
 			samples = _build_sizzle()
 
@@ -207,6 +219,45 @@ static func _build_sizzle() -> PackedFloat32Array:
 		if i % 176 == 0:
 			crackle = rng.randf_range(0.45, 1.0)
 		samples.append(band * crackle * minf(t / 0.012, 1.0) * exp(-t * 14.0))
+	return samples
+
+
+## The armature hits the core and bounces once: two dry knocks in a small plastic box.
+static func _build_relay() -> PackedFloat32Array:
+	const BOUNCE_SEC: float = 0.009
+	var rng: RandomNumberGenerator = _make_rng()
+	var samples := PackedFloat32Array()
+	for i: int in range(int(RELAY_SEC * MIX_RATE)):
+		var t: float = float(i) / MIX_RATE
+		var sample: float = 0.0
+		for knock: Vector2 in [Vector2(0.0, 1.0), Vector2(BOUNCE_SEC, 0.45)]:
+			var since: float = t - knock.x
+			if since >= 0.0:
+				sample += knock.y * (
+					sin(TAU * 1850.0 * since) * exp(-since * 260.0) + sin(TAU * 620.0 * since) * exp(-since * 150.0) * 0.8
+					+ rng.randf_range(-1.0, 1.0) * exp(-since * 900.0) * 0.7
+				)
+		samples.append(sample)
+	return samples
+
+
+## A dull pop, then a short dying sizzle.
+static func _build_pop() -> PackedFloat32Array:
+	var rng: RandomNumberGenerator = _make_rng()
+	var samples := PackedFloat32Array()
+	var phase: float = 0.0
+	var noise: float = 0.0
+	var crackle: float = 1.0
+	for i: int in range(int(POP_SEC * MIX_RATE)):
+		var t: float = float(i) / MIX_RATE
+		phase += TAU * (90.0 + 260.0 * exp(-t * 55.0)) / MIX_RATE
+		var white: float = rng.randf_range(-1.0, 1.0)
+		noise = lerpf(noise, white, 0.35)
+		if i % 260 == 0:
+			crackle = rng.randf_range(0.2, 1.0)
+		samples.append(
+			(sin(phase) + noise * 0.8) * exp(-t * 42.0) * minf(t / 0.001, 1.0) + (white - noise) * crackle * 0.16 * exp(-t * 11.0)
+		)
 	return samples
 
 

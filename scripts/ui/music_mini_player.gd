@@ -12,7 +12,9 @@ var _music: MusicPlayerNode
 var _equalizer: EqualizerBars
 var _title_label: Label
 var _artist_label: Label
+var _prev_button: Button
 var _play_button: Button
+var _next_button: Button
 var _play_icon: Texture2D
 var _pause_icon: Texture2D
 
@@ -20,9 +22,7 @@ var _pause_icon: Texture2D
 func _init() -> void:
 	name = "MusicMiniPlayer"
 	custom_minimum_size = Vector2(WIDTH_PX, 0.0)
-	add_theme_stylebox_override(
-		"panel", ThemeBuilder._make_box(ThemeBuilder.PANEL_BG, ThemeBuilder.BORDER, 1, 12, 7)
-	)
+	add_theme_stylebox_override("panel", ThemeBuilder.make_card_box(14, 7))
 
 	var row := HBoxContainer.new()
 	row.name = "Row"
@@ -49,11 +49,11 @@ func _init() -> void:
 
 	_play_icon = IconFactory.make_icon(IconFactory.PLAY, BUTTON_ICON_PX)
 	_pause_icon = IconFactory.make_icon(IconFactory.PAUSE, BUTTON_ICON_PX)
-	_add_button(row, "PreviousTrackButton", "Previous track",
+	_prev_button = _add_button(row, "PreviousTrackButton", tr("Previous track"),
 		IconFactory.make_icon(IconFactory.PREVIOUS, BUTTON_ICON_PX), func() -> void: _music.prev_track())
 	_play_button = _add_button(row, "PlayPauseButton", "", _play_icon,
 		func() -> void: _music.toggle_pause())
-	_add_button(row, "NextTrackButton", "Next track",
+	_next_button = _add_button(row, "NextTrackButton", tr("Next track"),
 		IconFactory.make_icon(IconFactory.NEXT, BUTTON_ICON_PX), func() -> void: _music.next_track())
 
 
@@ -73,6 +73,19 @@ func _ready() -> void:
 	refresh()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _play_button != null:
+		retranslate()
+
+
+func retranslate() -> void:
+	if _prev_button != null:
+		_prev_button.tooltip_text = tr("Previous track")
+	if _next_button != null:
+		_next_button.tooltip_text = tr("Next track")
+	refresh()
+
+
 func refresh() -> void:
 	visible = _music != null and _music.has_tracks()
 	if not visible:
@@ -85,9 +98,9 @@ func refresh() -> void:
 	_play_button.icon = _pause_icon if playing else _play_icon
 	_play_button.disabled = _music.is_muted()
 	if _play_button.disabled:
-		_play_button.tooltip_text = "Ambient Music is off in Settings"
+		_play_button.tooltip_text = tr("Ambient Music is off in Settings")
 	else:
-		_play_button.tooltip_text = "Pause" if playing else "Play"
+		_play_button.tooltip_text = tr("Pause") if playing else tr("Play")
 
 
 func get_equalizer() -> EqualizerBars:

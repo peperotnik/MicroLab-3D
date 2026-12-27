@@ -1,0 +1,219 @@
+{
+	"schema_version": 1,
+	"project_name": "Nano_9V_Breadboard",
+	"saved_at": "2026-12-24T14:01:26",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				30.48,
+				753.0,
+				20.32
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_nano_2",
+			"component_id": "arduino_nano",
+			"pos_mm": [
+				17.78,
+				765.0,
+				19.858
+			],
+			"rot_y_deg": 180.0,
+			"firmware_code": "// Nano V3 on a 9 V battery: the LED on D9 breathes.\n// Click the toggle switch to cut the power and to bring it back.\nconst int LED_PIN = 9;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Nano running from VIN\");\n}\n\nvoid loop() {\n  for (int level = 0; level <= 255; level += 5) {\n    analogWrite(LED_PIN, level);\n    delay(20);\n  }\n  for (int level = 255; level >= 0; level -= 5) {\n    analogWrite(LED_PIN, level);\n    delay(20);\n  }\n  delay(300);\n}\n",
+			"usb_powered": false,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"D13": "H34",
+					"3V3": "H33",
+					"AREF": "H32",
+					"A0": "H31",
+					"A1": "H30",
+					"A2": "H29",
+					"A3": "H28",
+					"A4_SDA": "H27",
+					"A5_SCL": "H26",
+					"A6": "H25",
+					"A7": "H24",
+					"5V": "H23",
+					"RST": "H22",
+					"GND": "H21",
+					"VIN": "H20",
+					"D12": "D34",
+					"D11": "D33",
+					"D10": "D32",
+					"D9": "D31",
+					"D8": "D30",
+					"D7": "D29",
+					"D6": "D28",
+					"D5": "D27",
+					"D4": "D26",
+					"D3": "D25",
+					"D2": "D24",
+					"GND_2": "D23",
+					"RST_2": "D22",
+					"D0_RX": "D21",
+					"D1_TX": "D20"
+				}
+			}
+		},
+		{
+			"instance_id": "switch_toggle_3",
+			"component_id": "switch_toggle",
+			"pos_mm": [
+				-27.94,
+				762.5,
+				12.816
+			],
+			"rot_y_deg": 0.0,
+			"switch_on": true,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"1": "H8",
+					"2": "H10"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_4",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				55.88,
+				762.5,
+				29.441
+			],
+			"rot_y_deg": 0.0,
+			"resistance_ohm": 330.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "C40",
+					"LEAD_B": "C44"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_5",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				62.23,
+				764.0,
+				26.901
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"A": "D44",
+					"K": "D45"
+				}
+			}
+		},
+		{
+			"instance_id": "battery_9v_6",
+			"component_id": "battery_9v",
+			"pos_mm": [
+				-106.68,
+				753.0,
+				20.32
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "battery_9v_6",
+			"from_pin_id": "+9V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "J8",
+			"color": "#db1f1f",
+			"bends_mm": [
+				[
+					-83.2,
+					788.0,
+					14.0
+				],
+				[
+					-30.5,
+					788.0,
+					7.7
+				]
+			]
+		},
+		{
+			"from_instance_id": "battery_9v_6",
+			"from_pin_id": "GND",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_1",
+			"color": "#1f1f24",
+			"bends_mm": [
+				[
+					-83.2,
+					788.0,
+					26.7
+				],
+				[
+					-43.2,
+					788.0,
+					41.0
+				]
+			]
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "J10",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "J20",
+			"color": "#db1f1f",
+			"bends_mm": [
+				[
+					-25.4,
+					780.0,
+					7.7
+				],
+				[
+					0.0,
+					780.0,
+					7.7
+				]
+			]
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A23",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_18",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A31",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A40",
+			"color": "#f0c419",
+			"bends_mm": [
+				[
+					27.9,
+					780.0,
+					34.5
+				],
+				[
+					50.8,
+					780.0,
+					34.5
+				]
+			]
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A45",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_36",
+			"color": "#1f1f24"
+		}
+	]
+}

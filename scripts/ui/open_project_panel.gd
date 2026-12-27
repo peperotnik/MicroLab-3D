@@ -1,18 +1,55 @@
 class_name OpenProjectPanel
 extends Control
-## Modal dialog on MainMenu listing saved `.microlab.json` projects from `user://projects/` and, below
-## them, the built-in examples from `res://data/examples/`. Indexes, counts and entries without "example"
-## in their name are about saved projects only.
+## Gallery of projects on the main menu: a big + card and the saved `.microlab.json` projects from `user://projects/` as cards with
+## their pictures and, below them, the built-in examples from `res://data/examples/`. Each of the two lists scrolls on its own. A click
+## on a card opens it. Indexes, counts and entries without "example" in their name are about saved projects only.
 ## Built in GDScript; UI measurements are in px (screen space).
 
 signal project_selected(project_path: String)
+## The + card. The menu asks for a name.
+signal new_project_requested
+signal project_deleted(project_path: String)
 signal closed
 
-const BACKDROP_COLOR := Color(0.0, 0.0, 0.0, 0.68)
-const PANEL_MIN_WIDTH_PX: float = 560.0
-const LIST_MIN_HEIGHT_PX: float = 240.0
-const TITLE_FONT_PX: int = 26
-const SECTION_FONT_PX: int = 13
+const BACKDROP_COLOR := Color(ThemeBuilder.TEXT_PRIMARY, 0.45)
+const TITLE_FONT_PX: int = 24
+const SECTION_FONT_PX: int = 15
+const HINT_FONT_PX: int = 13
+const PANEL_PAD_X_PX: int = 26
+const PANEL_PAD_Y_PX: int = 16
+const CARD_GAP_PX: int = 14
+## Room around the cards for the shadow and for a card that is lifted by the mouse.
+const CARD_ROOM_PX: int = 8
+## As high as the card of a project. Without one in its row the + card would have no height of its own.
+const NEW_CARD_HEIGHT_PX: float = 165.0
+## [height of the window, columns of cards, height of the list of saved projects, height of an example, gap between examples,
+## height of the list of examples]. A window lower than the second one gets the values of the first. The list of examples
+## ends in the middle of a card, which shows that there are more.
+const SIZES: Array[Array] = [[0.0, 5, 206.0, 36.0, 4, 392.0], [1000.0, 6, 300.0, 42.0, 5, 460.0]]
+## Words about each built-in example, by the number that its file name starts with.
+const EXAMPLE_BADGES: Dictionary = {
+	"01": ["OLED", "Animation"], "02": ["LED", "PWM"], "03": ["Soldering", "No code"], "04": ["Sensors", "Servo"],
+	"05": ["Nano V3", "9 V battery"], "06": ["Soldering", "Nano V3"], "07": ["Servo", "Uno R3", "OLED"], "08": ["Buzzer", "Uno R3", "Serial"],
+	"09": ["OLED", "Enclosure"], "10": ["Robot Head", "Studio"],
+	"11": ["Joystick", "OLED", "Enclosure"], "12": ["Motor", "PWM"], "13": ["Relay", "Sensors"], "14": ["WS2812B", "7-Segment"],
+}
+## Short description of each built-in example, by the number that its file name starts with.
+const EXAMPLE_DESCRIPTIONS: Dictionary = {
+	"01": "ESP32-C3 driving animated robot eyes on a 128×64 I2C OLED display.",
+	"02": "ESP32-WROOM-32 reading a 10 kΩ potentiometer to dim a red LED via PWM.",
+	"03": "Pure hardware LED circuit soldered on a 50×70 mm perfboard with a tactile button.",
+	"04": "ESP32-C3 reading DS18B20 temperature and HC-SR04 distance to steer an SG90 servo.",
+	"05": "Nano V3 powered by a 9 V battery through a toggle switch on an 830-point breadboard.",
+	"06": "Nano V3 soldered onto a 50×70 mm perfboard with a 9 V battery, switch, and LED.",
+	"07": "Uno R3 ultrasonic radar sweeping an HC-SR04 on an SG90 servo with OLED plot and buzzer.",
+	"08": "Uno R3 piezo synthesizer controlled by serial commands and a hardware button interrupt.",
+	"09": "Soldered ESP32-C3 perfboard gadget with panel-mounted OLED, button, LED, and printable enclosure.",
+	"10": "ESP32-C3 ultrasonic robot head built in Enclosure Studio with OLED eyes and custom CSG shell.",
+	"11": "Handheld ESP32-C3 mini console with KY-023 thumb joystick, OLED display, buzzer, and enclosure.",
+	"12": "Uno R3 smart fan thermostat: DS18B20 drives a DC motor via IRLZ44N MOSFET PWM and 1N4007 flyback diode.",
+	"13": "Uno R3 night motion alarm: LDR light threshold and HC-SR501 PIR trigger a 5 V relay via 2N2222.",
+	"14": "Uno R3 interactive indicator combining an 8-LED WS2812B RGB strip and a 7-segment digit.",
+}
 
 var _projects_dir: String = ProjectSerializer.PROJECTS_DIR
 var _entries: Array[Dictionary] = []
@@ -20,18 +57,33 @@ var _selected_index: int = -1
 var _example_entries: Array[Dictionary] = []
 ## At most one of the two selected indexes is not -1.
 var _selected_example_index: int = -1
+## The saved project that the user is asked about, or "".
+var _path_to_delete: String = ""
+var _name_to_delete: String = ""
 
+var _heading_label: Label
+var _saved_heading_label: Label
+var _example_heading_label: Label
+var _example_hint_label: Label
+var _new_card_label: Label
 var _count_label: Label
 var _empty_label: Label
 var _scroll: ScrollContainer
-var _list_box: VBoxContainer
-var _item_buttons: Array[Button] = []
+var _project_grid: GridContainer
+var _new_card: Button
+var _cards: Array[ProjectCard] = []
 var _example_section: VBoxContainer
+var _example_scroll: ScrollContainer
 var _example_list_box: VBoxContainer
-var _example_buttons: Array[Button] = []
+var _example_cards: Array[ProjectCard] = []
 var _refresh_button: Button
 var _close_button: Button
 var _open_selected_button: Button
+var _delete_dialog: Control
+var _delete_label: Label
+var _delete_hint_label: Label
+var _delete_cancel_button: Button
+var _delete_confirm_button: Button
 
 
 func _ready() -> void:
@@ -44,9 +96,50 @@ func _ready() -> void:
 	visible = false
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _heading_label != null:
+		retranslate()
+
+
+func retranslate() -> void:
+	if _heading_label != null:
+		_heading_label.text = tr("Projects")
+	if _saved_heading_label != null:
+		_saved_heading_label.text = tr("Your projects")
+	if _example_heading_label != null:
+		_example_heading_label.text = tr("Example Projects")
+	if _example_hint_label != null:
+		_example_hint_label.text = tr("Read-only. Your first change goes into a copy of your own.")
+	if _empty_label != null:
+		_empty_label.text = tr("No saved projects")
+	if _new_card != null:
+		_new_card.tooltip_text = tr("Name a new project and open its workshop")
+	if _new_card_label != null:
+		_new_card_label.text = tr("New Workshop")
+	if _refresh_button != null:
+		_refresh_button.text = tr("Refresh")
+	if _close_button != null:
+		_close_button.text = tr("Cancel")
+	if _open_selected_button != null:
+		_open_selected_button.text = tr("Open Selected")
+	if _delete_hint_label != null:
+		_delete_hint_label.text = tr("Its file and its picture are deleted. This cannot be undone.")
+	if _delete_cancel_button != null:
+		_delete_cancel_button.text = tr("Cancel")
+	if _delete_confirm_button != null:
+		_delete_confirm_button.text = tr("Delete")
+	if _delete_dialog != null and _delete_dialog.visible and not _name_to_delete.is_empty():
+		_delete_label.text = tr("Delete '%s'?") % _name_to_delete
+	if _example_list_box != null:
+		refresh_list()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("menu_back"):
-		close()
+		if is_asking_to_delete():
+			cancel_delete()
+		else:
+			close()
 		var vp: Viewport = get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
@@ -56,7 +149,7 @@ func set_projects_dir(dir_path: String) -> void:
 	_projects_dir = dir_path.strip_edges()
 	if _projects_dir.is_empty():
 		_projects_dir = ProjectSerializer.PROJECTS_DIR
-	if visible:
+	if _example_list_box != null:
 		refresh_list()
 
 
@@ -67,16 +160,18 @@ func get_projects_dir() -> String:
 func open() -> void:
 	refresh_list()
 	visible = true
-	if is_inside_tree():
-		if _open_selected_button != null and not _open_selected_button.disabled:
-			_open_selected_button.grab_focus()
-		elif _close_button != null:
-			_close_button.grab_focus()
+	if not is_inside_tree():
+		return
+	_scroll.scroll_vertical = 0
+	_example_scroll.scroll_vertical = 0
+	_focus_default()
+	UiSpring.pop_in_cascade([_new_card] + _cards + _example_cards)
 
 
 func close() -> void:
 	if not visible:
 		return
+	cancel_delete()
 	visible = false
 	closed.emit()
 
@@ -103,6 +198,18 @@ func get_example_count() -> int:
 
 func get_selected_example_index() -> int:
 	return _selected_example_index
+
+
+func get_new_card() -> Button:
+	return _new_card
+
+
+func get_cards() -> Array[ProjectCard]:
+	return _cards.duplicate()
+
+
+func get_example_cards() -> Array[ProjectCard]:
+	return _example_cards.duplicate()
 
 
 ## Path of the selected saved project or example, "" when nothing is selected.
@@ -152,120 +259,138 @@ func open_selected_project() -> bool:
 func refresh_list() -> void:
 	_entries = ProjectSerializer.list_saved_projects(_projects_dir)
 	_example_entries = ProjectSerializer.list_example_projects()
+	var fitting: Array = SIZES[1] if size.y >= SIZES[1][0] else SIZES[0]
 
-	if _count_label != null:
-		_count_label.text = (
-			"1 saved project"
-			if _entries.size() == 1
-			else "%d saved projects" % _entries.size()
-		)
-
-	var has_projects: bool = not _entries.is_empty()
-	if _empty_label != null:
-		_empty_label.text = "No saved projects"
-		_empty_label.visible = not has_projects
-	if _scroll != null:
-		_scroll.visible = has_projects
-
-	var group := ButtonGroup.new()
-	_item_buttons = _fill_list(_list_box, _entries, "Project", group, select_project_by_index)
-	_example_buttons = _fill_list(
-		_example_list_box, _example_entries, "Example", group, select_example_by_index
+	_count_label.text = (
+		tr("1 saved project")
+		if _entries.size() == 1
+		else tr("%d saved projects") % _entries.size()
 	)
-	if _example_section != null:
-		_example_section.visible = not _example_entries.is_empty()
+	_project_grid.columns = fitting[1]
+	_scroll.custom_minimum_size = Vector2(
+		(ProjectCard.TILE_WIDTH_PX + CARD_GAP_PX) * _project_grid.columns - CARD_GAP_PX + CARD_ROOM_PX * 2 + 12.0, fitting[2]
+	)
+	_example_scroll.custom_minimum_size.y = fitting[5]
+	_empty_label.visible = _entries.is_empty()
+
+	_clear(_project_grid)
+	_cards.clear()
+	for i: int in _entries.size():
+		var entry: Dictionary = _entries[i]
+		var card: ProjectCard = ProjectCard.make_tile(entry, ProjectCard.format_modified(entry["modified_unix"]))
+		card.add_delete_button("DeleteProjectButton_%d" % i)
+		card.delete_requested.connect(ask_to_delete.bind(i))
+		_add_card(card, _project_grid, "Project", i, select_project_by_index)
+		_cards.append(card)
+
+	_clear(_example_list_box)
+	_example_list_box.add_theme_constant_override("separation", fitting[4])
+	_example_cards.clear()
+	for i: int in _example_entries.size():
+		var entry: Dictionary = _example_entries[i]
+		var note: String = tr("%d parts · %d wires") % [entry["component_count"], entry["wire_count"]]
+		var card: ProjectCard = ProjectCard.make_strip(entry, get_badges(entry), note, fitting[3])
+		var desc: String = get_description(entry)
+		if not desc.is_empty():
+			card.tooltip_text = "%s\n%s" % [card.tooltip_text, desc]
+		_add_card(card, _example_list_box, "Example", i, select_example_by_index)
+		_example_cards.append(card)
+	_example_section.visible = not _example_entries.is_empty()
+	SoundEffects.connect_buttons(self)
 
 	_selected_example_index = -1
-	if has_projects:
-		_selected_index = 0
-	else:
-		_selected_index = -1
+	_selected_index = -1 if _entries.is_empty() else 0
 	_sync_selection_ui()
 
 
-## Replaces the rows of one list. Its buttons are named `<kind>ItemButton_<i>` and `Load<kind>Button_<i>`.
-## Returns the item buttons in the order of `entries`.
-func _fill_list(
-	list_box: VBoxContainer, entries: Array[Dictionary], kind: String, group: ButtonGroup,
-	select_by_index: Callable
-) -> Array[Button]:
-	var item_buttons: Array[Button] = []
-	if list_box == null:
-		return item_buttons
-	for child: Node in list_box.get_children():
-		list_box.remove_child(child)
+## What an example shows, in one to three short words.
+static func get_badges(entry: Dictionary) -> PackedStringArray:
+	var words: Array = EXAMPLE_BADGES.get(String(entry.get("file_name", "")).get_slice("_", 0), [])
+	return PackedStringArray(words.map(func(word: String) -> String: return Loc.t(word)))
+
+
+## Short localized description of a built-in example, or "" when none is defined.
+static func get_description(entry: Dictionary) -> String:
+	var desc: String = String(EXAMPLE_DESCRIPTIONS.get(String(entry.get("file_name", "")).get_slice("_", 0), ""))
+	return Loc.t(desc) if not desc.is_empty() else ""
+
+
+# ---------------------------------------------------------------------------
+# Deleting
+# ---------------------------------------------------------------------------
+## Asks first. Nothing happens to an example: it has no such button, and ProjectSerializer refuses it.
+func ask_to_delete(index: int) -> void:
+	_path_to_delete = _entries[index]["path"]
+	_name_to_delete = _entries[index]["name"]
+	_delete_label.text = tr("Delete '%s'?") % _name_to_delete
+	_delete_dialog.visible = true
+	_delete_cancel_button.grab_focus()
+
+
+func is_asking_to_delete() -> bool:
+	return _delete_dialog.visible
+
+
+func cancel_delete() -> void:
+	_path_to_delete = ""
+	_name_to_delete = ""
+	if _delete_dialog.visible:
+		_delete_dialog.visible = false
+		_focus_default()
+
+
+## Deletes the project and its picture. True when it is gone.
+func confirm_delete() -> bool:
+	var path: String = _path_to_delete
+	if path.is_empty():
+		return false
+	if not ProjectSerializer.delete_project_file(path):
+		_delete_label.text = tr("The project could not be deleted.")
+		return false
+	refresh_list()
+	cancel_delete()
+	project_deleted.emit(path)
+	return true
+
+
+# ---------------------------------------------------------------------------
+# Building
+# ---------------------------------------------------------------------------
+## The card opens the project, also with Enter, and the arrow keys choose one. Named `Load<kind>Button_<i>`, and the button with its
+## name `<kind>ItemButton_<i>`.
+func _add_card(card: ProjectCard, parent: Container, kind: String, index: int, select_by_index: Callable) -> void:
+	card.name = "Load%sButton_%d" % [kind, index]
+	card.get_name_plate().name = "%sItemButton_%d" % [kind, index]
+	card.get_name_plate().pressed.connect(func() -> void: select_by_index.call(index))
+	card.focus_entered.connect(func() -> void: select_by_index.call(index))
+	card.pressed.connect(func() -> void:
+		select_by_index.call(index)
+		open_selected_project()
+	)
+	parent.add_child(card)
+
+
+static func _clear(list: Container) -> void:
+	for child: Node in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
 
-	for i: int in entries.size():
-		var entry: Dictionary = entries[i]
-		var row := HBoxContainer.new()
-		row.name = "%sRow_%d" % [kind, i]
-		row.add_theme_constant_override("separation", 8)
 
-		var item_btn := Button.new()
-		item_btn.name = "%sItemButton_%d" % [kind, i]
-		item_btn.toggle_mode = true
-		item_btn.button_group = group
-		item_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		item_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		item_btn.text = "%s   —   %s" % [_get_display_name(entry), _get_meta_text(entry)]
-		item_btn.tooltip_text = String(entry.get("path", ""))
-		item_btn.pressed.connect(func() -> void: select_by_index.call(i))
-		row.add_child(item_btn)
-		item_buttons.append(item_btn)
-
-		var load_btn := Button.new()
-		load_btn.name = "Load%sButton_%d" % [kind, i]
-		load_btn.text = "Load"
-		load_btn.tooltip_text = "Load %s into Workshop" % _get_display_name(entry)
-		load_btn.pressed.connect(func() -> void:
-			select_by_index.call(i)
-			open_selected_project()
-		)
-		row.add_child(load_btn)
-		list_box.add_child(row)
-	SoundEffects.connect_buttons(list_box)
-	return item_buttons
-
-
-static func _is_example(entry: Dictionary) -> bool:
-	return String(entry.get("path", "")).begins_with(ProjectSerializer.EXAMPLES_DIR)
-
-
-## Project names have no spaces, so the names of examples are shown with spaces for underscores.
-static func _get_display_name(entry: Dictionary) -> String:
-	var project_name: String = String(entry.get("name", "untitled"))
-	return project_name.replace("_", " ") if _is_example(entry) else project_name
-
-
-static func _get_meta_text(entry: Dictionary) -> String:
-	var parts: PackedStringArray = [
-		"%d components" % int(entry.get("component_count", 0)),
-		"%d wires" % int(entry.get("wire_count", 0)),
-	]
-	var saved_at: String = String(entry.get("saved_at", ""))
-	if not saved_at.is_empty() and not _is_example(entry):
-		parts.append(saved_at.replace("T", " "))
-	return " · ".join(parts)
+func _focus_default() -> void:
+	if visible and is_inside_tree():
+		(_close_button if _open_selected_button.disabled else _open_selected_button).grab_focus()
 
 
 func _sync_selection_ui() -> void:
-	for i: int in _item_buttons.size():
-		_item_buttons[i].set_pressed_no_signal(i == _selected_index)
-	for i: int in _example_buttons.size():
-		_example_buttons[i].set_pressed_no_signal(i == _selected_example_index)
-	if _open_selected_button != null:
-		_open_selected_button.disabled = get_selected_project_path().is_empty()
+	for i: int in _cards.size():
+		_cards[i].get_name_plate().set_pressed_no_signal(i == _selected_index)
+	for i: int in _example_cards.size():
+		_example_cards[i].get_name_plate().set_pressed_no_signal(i == _selected_example_index)
+	_open_selected_button.disabled = get_selected_project_path().is_empty()
 
 
 func _build_ui() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.name = "Backdrop"
-	backdrop.color = BACKDROP_COLOR
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(backdrop)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
+	_add_backdrop(self)
 	var center := CenterContainer.new()
 	center.name = "Center"
 	add_child(center)
@@ -273,98 +398,198 @@ func _build_ui() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.custom_minimum_size = Vector2(PANEL_MIN_WIDTH_PX, 0.0)
+	panel.add_theme_stylebox_override("panel", ThemeBuilder.make_card_box(PANEL_PAD_X_PX, PANEL_PAD_Y_PX))
 	center.add_child(panel)
-
-	var root_col := VBoxContainer.new()
-	root_col.name = "Content"
-	root_col.add_theme_constant_override("separation", 14)
-	panel.add_child(root_col)
+	var column := VBoxContainer.new()
+	column.name = "Content"
+	column.add_theme_constant_override("separation", 8)
+	panel.add_child(column)
 
 	var heading := Label.new()
 	heading.name = "Heading"
-	heading.text = "Open Project"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.text = tr("Projects")
+	heading.add_theme_font_override("font", ThemeBuilder.build_title_font())
 	heading.add_theme_font_size_override("font_size", TITLE_FONT_PX)
-	root_col.add_child(heading)
+	_heading_label = heading
+	column.add_child(heading)
 
-	_count_label = Label.new()
-	_count_label.name = "CountLabel"
-	_count_label.text = "0 saved projects"
-	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_count_label.add_theme_font_size_override("font_size", SECTION_FONT_PX)
-	_count_label.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
-	root_col.add_child(_count_label)
-
-	root_col.add_child(HSeparator.new())
-
-	_empty_label = Label.new()
-	_empty_label.name = "EmptyStateLabel"
-	_empty_label.text = "No saved projects"
-	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_empty_label.custom_minimum_size = Vector2(0.0, 120.0)
-	_empty_label.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
-	root_col.add_child(_empty_label)
-
-	_scroll = ScrollContainer.new()
-	_scroll.name = "ProjectScroll"
-	_scroll.custom_minimum_size = Vector2(0.0, LIST_MIN_HEIGHT_PX)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.visible = false
-	root_col.add_child(_scroll)
-
-	_list_box = VBoxContainer.new()
-	_list_box.name = "ProjectList"
-	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override("separation", 8)
-	_scroll.add_child(_list_box)
+	_count_label = _add_section_row(column, "SavedHeading", tr("Your projects"), "CountLabel", "")
+	_saved_heading_label = _count_label.get_parent().get_node("SavedHeading") as Label
+	_build_saved_projects(column)
 
 	_example_section = VBoxContainer.new()
 	_example_section.name = "ExampleSection"
-	_example_section.add_theme_constant_override("separation", 8)
-	root_col.add_child(_example_section)
-	_example_section.add_child(HSeparator.new())
-
-	var example_heading := Label.new()
-	example_heading.name = "ExampleHeading"
-	example_heading.text = "Example Projects"
-	example_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	example_heading.add_theme_font_size_override("font_size", SECTION_FONT_PX)
-	example_heading.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
-	_example_section.add_child(example_heading)
-
+	_example_section.add_theme_constant_override("separation", 6)
+	column.add_child(_example_section)
+	_example_section.add_child(ThemeBuilder.make_hairline())
+	_example_hint_label = _add_section_row(
+		_example_section, "ExampleHeading", tr("Example Projects"), "ExampleHint", tr("Read-only. Your first change goes into a copy of your own.")
+	)
+	_example_heading_label = _example_hint_label.get_parent().get_node("ExampleHeading") as Label
 	_example_list_box = VBoxContainer.new()
 	_example_list_box.name = "ExampleList"
-	_example_list_box.add_theme_constant_override("separation", 8)
-	_example_section.add_child(_example_list_box)
+	_example_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_example_scroll = _make_card_scroll("ExampleScroll", _example_list_box)
+	_example_section.add_child(_example_scroll)
 
-	root_col.add_child(HSeparator.new())
+	_build_actions(column)
+	_build_delete_dialog()
 
-	var action_row := HBoxContainer.new()
-	action_row.name = "ActionRow"
-	action_row.add_theme_constant_override("separation", 10)
-	root_col.add_child(action_row)
 
-	_refresh_button = Button.new()
-	_refresh_button.name = "RefreshButton"
-	_refresh_button.text = "Refresh"
-	_refresh_button.pressed.connect(refresh_list)
-	action_row.add_child(_refresh_button)
+func _build_saved_projects(column: Container) -> void:
+	_project_grid = GridContainer.new()
+	_project_grid.name = "ProjectList"
+	_project_grid.add_theme_constant_override("h_separation", CARD_GAP_PX)
+	_project_grid.add_theme_constant_override("v_separation", CARD_GAP_PX)
+	_scroll = _make_card_scroll("ProjectScroll", _project_grid)
+	column.add_child(_scroll)
 
+	# Internal children: the list itself holds nothing but saved projects
+	_new_card = _make_new_card()
+	_project_grid.add_child(_new_card, false, Node.INTERNAL_MODE_FRONT)
+	_empty_label = Label.new()
+	_empty_label.name = "EmptyStateLabel"
+	_empty_label.text = tr("No saved projects")
+	_empty_label.custom_minimum_size.x = ProjectCard.TILE_WIDTH_PX
+	_empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty_label.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+	_project_grid.add_child(_empty_label, false, Node.INTERNAL_MODE_BACK)
+
+
+## A list that scrolls up and down, with room around its cards. The card with the focus is always in view.
+static func _make_card_scroll(scroll_name: String, list: Control) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = scroll_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	var room := MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		room.add_theme_constant_override(side, CARD_ROOM_PX)
+	scroll.add_child(room)
+	room.add_child(list)
+	return scroll
+
+
+func _make_new_card() -> Button:
+	var card := Button.new()
+	card.name = "NewProjectCard"
+	card.tooltip_text = tr("Name a new project and open its workshop")
+	card.custom_minimum_size = Vector2(ProjectCard.TILE_WIDTH_PX, NEW_CARD_HEIGHT_PX)
+	card.size_flags_vertical = Control.SIZE_FILL
+	ThemeBuilder.apply_color_button(card, ThemeBuilder.SOLDER_MASK_GREEN, 8, 8, SECTION_FONT_PX)
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 10)
+	card.add_child(column)
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.offset_bottom = -ThemeBuilder.KEYCAP_DEPTH_PX
+	var plus := StateBadge.new(IconFactory.PLUS, 52)
+	plus.color = Color.WHITE
+	plus.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(plus)
+	var label := Label.new()
+	label.name = "NewProjectLabel"
+	label.text = tr("New Workshop")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", ThemeBuilder.build_title_font())
+	label.add_theme_font_size_override("font_size", SECTION_FONT_PX)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	_new_card_label = label
+	column.add_child(label)
+	UiSpring.attach_tactile_tile(card)
+	card.pressed.connect(func() -> void: new_project_requested.emit())
+	return card
+
+
+## A title on the left and a few words on the right. Returns the label with the words.
+static func _add_section_row(parent: Container, title_name: String, title: String, words_name: String, words: String) -> Label:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var title_label := Label.new()
+	title_label.name = title_name
+	title_label.text = title
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_label.add_theme_font_override("font", ThemeBuilder.build_title_font())
+	title_label.add_theme_font_size_override("font_size", SECTION_FONT_PX)
+	row.add_child(title_label)
+	var words_label := Label.new()
+	words_label.name = words_name
+	words_label.text = words
+	words_label.add_theme_font_size_override("font_size", HINT_FONT_PX)
+	words_label.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+	row.add_child(words_label)
+	return words_label
+
+
+func _build_actions(column: Container) -> void:
+	var row := HBoxContainer.new()
+	row.name = "ActionRow"
+	row.add_theme_constant_override("separation", 10)
+	column.add_child(row)
+	_refresh_button = _add_action(row, "RefreshButton", tr("Refresh"), refresh_list)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	action_row.add_child(spacer)
-
-	_close_button = Button.new()
-	_close_button.name = "CloseButton"
-	_close_button.text = "Cancel"
-	_close_button.pressed.connect(close)
-	action_row.add_child(_close_button)
-
-	_open_selected_button = Button.new()
-	_open_selected_button.name = "OpenSelectedButton"
-	_open_selected_button.text = "Open Selected"
+	row.add_child(spacer)
+	_close_button = _add_action(row, "CloseButton", tr("Cancel"), close)
+	_open_selected_button = _add_action(row, "OpenSelectedButton", tr("Open Selected"), func() -> void: open_selected_project())
 	_open_selected_button.disabled = true
-	_open_selected_button.pressed.connect(func() -> void: open_selected_project())
-	action_row.add_child(_open_selected_button)
+
+
+func _build_delete_dialog() -> void:
+	_delete_dialog = Control.new()
+	_delete_dialog.name = "DeleteDialog"
+	_delete_dialog.mouse_filter = Control.MOUSE_FILTER_STOP
+	_delete_dialog.visible = false
+	add_child(_delete_dialog)
+	_delete_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_add_backdrop(_delete_dialog)
+	var center := CenterContainer.new()
+	_delete_dialog.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	panel.name = "DeletePanel"
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	panel.add_child(column)
+	_delete_label = Label.new()
+	_delete_label.name = "DeleteLabel"
+	_delete_label.custom_minimum_size.x = 400.0
+	_delete_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_delete_label.add_theme_font_override("font", ThemeBuilder.build_title_font())
+	_delete_label.add_theme_font_size_override("font_size", 18)
+	column.add_child(_delete_label)
+	var hint := Label.new()
+	hint.text = tr("Its file and its picture are deleted. This cannot be undone.")
+	hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
+	hint.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+	_delete_hint_label = hint
+	column.add_child(hint)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	column.add_child(row)
+	_delete_cancel_button = _add_action(row, "DeleteCancelButton", tr("Cancel"), cancel_delete)
+	var delete: Button = _add_action(row, "DeleteConfirmButton", tr("Delete"), func() -> void: confirm_delete())
+	_delete_confirm_button = delete
+	ThemeBuilder.apply_color_button(delete, ThemeBuilder.DANGER, 18, 9, 17)
+
+
+static func _add_action(parent: Container, button_name: String, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.name = button_name
+	button.text = text
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+static func _add_backdrop(parent: Control) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.name = "Backdrop"
+	backdrop.color = BACKDROP_COLOR
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

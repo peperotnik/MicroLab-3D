@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless unit tests for components (Component Data/Registry, Factory + GLB normalization,
+## Component library & placement: headless unit tests (Component Data/Registry, Factory + GLB normalization,
 ## Component Library UI, Workbench Placement, Selection, Move, Rotate & Delete).
 ## Run: godot --headless --path . --script res://tests/test_components.gd
 ## Exit code 0 = all passed, 1 = failure.
@@ -20,9 +20,9 @@ func _process(_delta: float) -> bool:
 	_test_workbench_placement_and_manipulation()
 
 	if _failures == 0:
-		print("=== Component Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Component Library & Placement Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Component Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Component Library & Placement Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 	return true
 
@@ -30,7 +30,7 @@ func _process(_delta: float) -> bool:
 func _test_registry_and_validation() -> void:
 	var reg := ComponentRegistry.new()
 	var count: int = reg.load_from_directory()
-	_check_bool("Registry loads 18 starter components", count == 18)
+	_check_bool("Registry loads 36 starter components", count == 36)
 	_check_bool("Registry has zero load errors", reg.get_errors().is_empty())
 
 	var expected_ids: PackedStringArray = [
@@ -71,10 +71,10 @@ func _test_registry_and_validation() -> void:
 		_check_f("Breadboard width is 55 mm", bb.dimensions_mm.z, 55.0)
 
 	# Filtering & search
-	_check_bool("Filter category 'Boards' returns 5 items", reg.filter_components("", "Boards").size() == 5)
+	_check_bool("Filter category 'Boards' returns 10 items", reg.filter_components("", "Boards").size() == 10)
 	_check_bool("Filter category 'Breadboards' returns 2 items", reg.filter_components("", "Breadboards").size() == 2)
-	_check_bool("Filter category 'Passives' returns 8 items", reg.filter_components("", "Passives").size() == 8)
-	_check_bool("Filter category 'Sensors' returns 2 items", reg.filter_components("", "Sensors").size() == 2)
+	_check_bool("Filter category 'Passives' returns 16 items", reg.filter_components("", "Passives").size() == 16)
+	_check_bool("Filter category 'Sensors' returns 5 items", reg.filter_components("", "Sensors").size() == 5)
 	_check_bool("Search 'oled' matches SSD1306", reg.filter_components("oled", "All").size() == 1)
 	_check_bool("Search '10k' matches resistor and potentiometer", reg.filter_components("10k", "All").size() == 2)
 	_check_bool("Search 'nonexistent_xyz' returns 0", reg.filter_components("nonexistent_xyz", "All").size() == 0)
@@ -260,30 +260,29 @@ func _test_component_library_ui() -> void:
 	root.add_child(lib)
 	lib.set_registry(reg)
 
-	_check_bool("Library shows all 18 components initially", lib.get_visible_component_ids().size() == 18)
+	_check_bool("Library shows all 36 components initially", lib.get_visible_component_ids().size() == 36)
 
 	# Search filtering
 	lib.set_search_text("stm32")
 	_check_bool("Library search 'stm32' narrows to 1 item", lib.get_visible_component_ids().size() == 1)
 	lib.set_search_text("")
-	_check_bool("Clearing search restores all 18 items", lib.get_visible_component_ids().size() == 18)
+	_check_bool("Clearing search restores all 36 items", lib.get_visible_component_ids().size() == 36)
 
 	# Category dropdown filtering
 	lib.set_category_filter("Boards")
-	_check_bool("Category 'Boards' shows 5 items", lib.get_visible_component_ids().size() == 5)
+	_check_bool("Category 'Boards' shows 10 items", lib.get_visible_component_ids().size() == 10)
 	lib.set_category_filter("All")
-	_check_bool("Category 'All' restores 18 items", lib.get_visible_component_ids().size() == 18)
+	_check_bool("Category 'All' restores 36 items", lib.get_visible_component_ids().size() == 36)
 
 	# Collapse / expand
 	var panel: Control = lib.get_node_or_null("LibraryPanel") as Control
-	var reopen_btn: Button = lib.get_node_or_null("ExpandLibraryButton") as Button
-	_check_bool("LibraryPanel starts visible", panel != null and panel.visible)
-	_check_bool("ExpandLibraryButton starts hidden", reopen_btn != null and not reopen_btn.visible)
-	lib.set_collapsed(true)
-	_check_bool("Collapsing hides LibraryPanel and shows ExpandLibraryButton",
-		lib.is_collapsed() and not panel.visible and reopen_btn.visible)
+	_check_bool("LibraryPanel starts closed", panel != null and not panel.visible and lib.is_collapsed())
 	lib.set_collapsed(false)
-	_check_bool("Expanding restores LibraryPanel", not lib.is_collapsed() and panel.visible and not reopen_btn.visible)
+	_check_bool("Expanding shows LibraryPanel", not lib.is_collapsed() and panel.visible)
+	lib.set_collapsed(true)
+	_check_bool("Collapsing hides it", lib.is_collapsed() and not panel.visible)
+	lib.set_collapsed(false)
+	_check_bool("Expanding again restores it", not lib.is_collapsed() and panel.visible)
 
 	# Clicking item emits component_selected_for_placement
 	var emitted: Array[String] = []
@@ -300,7 +299,7 @@ func _test_component_library_ui() -> void:
 
 func _test_workbench_placement_and_manipulation() -> void:
 	var packed: PackedScene = load("res://scenes/workshop/workshop.tscn") as PackedScene
-	_check_bool("workshop.tscn loads for component test", packed != null)
+	_check_bool("workshop.tscn loads for the placement test", packed != null)
 	if packed == null:
 		return
 

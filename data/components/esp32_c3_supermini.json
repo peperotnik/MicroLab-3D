@@ -2,7 +2,20 @@
   "id": "esp32_c3_supermini",
   "name": "ESP32-C3 SuperMini",
   "category": "Boards",
-  "description": "Compact ESP32-C3 RISC-V Wi-Fi/BLE MCU board with USB-C and two 8-pin 2.54 mm rows. The on-board LED is on GPIO8 and lights while the pin is LOW.",
+  "description": "ESP32-C3 SuperMini: ESP32-C3 · 32-bit RISC-V · 160 MHz · 4 MB Flash · 400 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. USB-C and two 8-pin 2.54 mm rows. The on-board LED is on GPIO8 and lights while the pin is LOW.",
+  "specs": {
+    "mcu": "ESP32-C3",
+    "arch": "32-bit RISC-V",
+    "clock_mhz": 160,
+    "flash_kb": 4096,
+    "sram_kb": 400,
+    "eeprom_bytes": 4096,
+    "max_pin_ma": 40,
+    "adc_bits": 12,
+    "logic_v_tolerant_max": 3.6,
+    "notes": "Wi-Fi/BLE not emulated yet.",
+    "incompatible_notes": "3.3V logic only — not 5V-tolerant. No VIN regulator: do not connect a 9 V battery."
+  },
   "dimensions_mm": {
     "x": 24.2,
     "y": 4.16,
@@ -29,9 +42,20 @@
     { "id": "GPIO20_RX", "pos_mm": [6.08, 1.0, 7.62], "type": "gpio" },
     { "id": "GPIO21_TX", "pos_mm": [8.62, 1.0, 7.62], "type": "gpio" }
   ],
+  "mount": {
+    "leads": "header",
+    "standoff_mm": 2.5,
+    "optional_pins": ["5V", "GND", "GPIO5_MISO", "GPIO6_MOSI"]
+  },
+  "enclosure_cutouts": [
+    { "kind": "usb", "shape": "rect", "face": "left", "pos_mm": [-12.1, 2.58, 0.25], "size_mm": [10.0, 4.0] }
+  ],
   "simulation": {
     "type": "power_source",
     "voltage_v": 3.3,
+    "logic_v": 3.3,
+    "adc_max": 4095,
+    "pwm_hz": 1000.0,
     "pin_voltages": {
       "3V3": 3.3,
       "5V": 5.0,

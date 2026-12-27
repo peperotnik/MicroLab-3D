@@ -1,0 +1,174 @@
+{
+	"schema_version": 1,
+	"project_name": "v0_7_0_semiconductor_bench",
+	"saved_at": "2026-12-27T19:57:44",
+	"components": [
+		{
+			"instance_id": "arduino_uno_1",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				-150.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "void setup() { pinMode(8, OUTPUT); pinMode(9, OUTPUT); }\nvoid loop() { digitalWrite(8, HIGH); analogWrite(9, 128); delay(200); digitalWrite(8, LOW); delay(200); }"
+		},
+		{
+			"instance_id": "resistor_220_2",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-80.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "transistor_npn_2n2222_3",
+			"component_id": "transistor_npn_2n2222",
+			"pos_mm": [
+				40.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "relay_5v_spdt_4",
+			"component_id": "relay_5v_spdt",
+			"pos_mm": [
+				110.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "diode_1n4007_5",
+			"component_id": "diode_1n4007",
+			"pos_mm": [
+				110.0,
+				753.0,
+				20.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "capacitor_electrolytic_6",
+			"component_id": "capacitor_electrolytic",
+			"pos_mm": [
+				0.0,
+				753.0,
+				60.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "resistor_220_7",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				50.0,
+				753.0,
+				60.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "led_5mm_red_8",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				100.0,
+				753.0,
+				60.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D8",
+			"to_instance_id": "resistor_220_2",
+			"to_pin_id": "LEAD_A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "resistor_220_2",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "transistor_npn_2n2222_3",
+			"to_pin_id": "B",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "transistor_npn_2n2222_3",
+			"from_pin_id": "E",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "transistor_npn_2n2222_3",
+			"from_pin_id": "C",
+			"to_instance_id": "relay_5v_spdt_4",
+			"to_pin_id": "COIL2",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "relay_5v_spdt_4",
+			"from_pin_id": "COIL1",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "5V",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "diode_1n4007_5",
+			"from_pin_id": "ANODE",
+			"to_instance_id": "relay_5v_spdt_4",
+			"to_pin_id": "COIL2",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "diode_1n4007_5",
+			"from_pin_id": "CATHODE",
+			"to_instance_id": "relay_5v_spdt_4",
+			"to_pin_id": "COIL1",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "capacitor_electrolytic_6",
+			"to_pin_id": "POS",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "capacitor_electrolytic_6",
+			"from_pin_id": "NEG",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D9",
+			"to_instance_id": "resistor_220_7",
+			"to_pin_id": "LEAD_A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "resistor_220_7",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "led_5mm_red_8",
+			"to_pin_id": "A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "led_5mm_red_8",
+			"from_pin_id": "K",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		}
+	]
+}

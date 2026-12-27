@@ -107,7 +107,7 @@ func get_categories() -> PackedStringArray:
 	return ComponentData.VALID_CATEGORIES.duplicate()
 
 
-## Filters components by search string (name, id, category, description) and category ("All" for any).
+## Filters components by search string (localized or English name, id, category, description) and category ("All" for any).
 func filter_components(search_query: String = "", category: String = "All") -> Array[ComponentData]:
 	var q: String = search_query.strip_edges().to_lower()
 	var cat_filter: String = category.strip_edges()
@@ -122,7 +122,10 @@ func filter_components(search_query: String = "", category: String = "All") -> A
 			continue
 		if not q.is_empty():
 			var haystack: String = (
-				"%s %s %s %s" % [data.name, data.id, data.category, data.description]
+				"%s %s %s %s %s %s %s" % [
+					data.name, data.id, data.category, data.description,
+					data.get_localized_name(), data.get_localized_category(), data.get_localized_description(),
+				]
 			).to_lower()
 			if not haystack.contains(q):
 				continue

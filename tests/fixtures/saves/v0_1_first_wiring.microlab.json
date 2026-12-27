@@ -1,0 +1,14 @@
+{
+	"schema_version": 1,
+	"project_name": "first_wiring",
+	"components": [
+		{ "instance_id": "esp32_wroom_32_1", "component_id": "esp32_wroom_32", "pos_mm": [0, 0, 0], "rot_y_deg": 0 },
+		{ "instance_id": "resistor_220_2", "component_id": "resistor_220", "pos_mm": [60, 0, 0], "rot_y_deg": 0 },
+		{ "instance_id": "led_5mm_red_3", "component_id": "led_5mm_red", "pos_mm": [90, 0, 0], "rot_y_deg": 0 }
+	],
+	"wires": [
+		{ "from_instance_id": "esp32_wroom_32_1", "from_pin_id": "3V3", "to_instance_id": "resistor_220_2", "to_pin_id": "LEAD_A", "color": "#e03131" },
+		{ "from_instance_id": "resistor_220_2", "from_pin_id": "LEAD_B", "to_instance_id": "led_5mm_red_3", "to_pin_id": "A", "color": "#2f9e44" },
+		{ "from_instance_id": "led_5mm_red_3", "from_pin_id": "K", "to_instance_id": "esp32_wroom_32_1", "to_pin_id": "GND_1", "color": "#212529" }
+	]
+}

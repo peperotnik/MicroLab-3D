@@ -1,5 +1,5 @@
 extends SceneTree
-## Comprehensive headless unit & integration tests for wiring and saving:
+## Wiring & save/load: comprehensive headless unit & integration tests:
 ## 1. Pin colliders (Layer 3), metadata, Layer 3 > Layer 2 priority raycast, hover readout & InspectorPanel
 ## 2. 3D Wire creation (Layer 4), auto/custom colors, duplicate & self-connect rejection
 ## 3. Dynamic wire updates on component move, Esc move-cancel, 90-deg rotate, and component delete
@@ -35,9 +35,9 @@ func _process(_delta: float) -> bool:
 	_cleanup_temp_projects()
 
 	if _failures == 0:
-		print("=== Wiring and Save Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Wiring & Save/Load Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Wiring and Save Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Wiring & Save/Load Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 	return true
 
@@ -614,8 +614,8 @@ func _test_save_load_roundtrip_and_ui_handoff() -> void:
 
 	var open_btn: Button = menu.find_child("OpenProjectButton", true, false) as Button
 	_check(
-		"MainMenu OpenProjectButton is enabled and labelled 'Open Project'",
-		open_btn != null and not open_btn.disabled and open_btn.text == "Open Project"
+		"MainMenu OpenProjectButton is enabled and labelled 'Projects'",
+		open_btn != null and not open_btn.disabled and open_btn.text == "Projects"
 	)
 	var open_panel: OpenProjectPanel = menu.call("get_open_project_panel") as OpenProjectPanel
 	_check("MainMenu owns OpenProjectPanel", open_panel != null and not open_panel.visible)

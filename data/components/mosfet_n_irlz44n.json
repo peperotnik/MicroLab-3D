@@ -1,0 +1,37 @@
+{
+  "id": "mosfet_n_irlz44n",
+  "name": "IRLZ44N N-MOSFET",
+  "category": "Passives",
+  "description": "Logic-level N-channel power MOSFET (TO-220). 3.3 V or 5 V on G switches it fully on, and G draws no current. Low-side switch: GPIO to G, load between the supply and D, S to GND. 10 kΩ from G to S keeps it off while the board starts. The GND of the board and of the load supply must be joined.",
+  "specs": {
+    "type": "N-Ch Logic MOSFET",
+    "interface": "GPIO / PWM",
+    "badge": "N-MOSFET · 30A · 3.3V gate",
+    "v_gs_th_v": 1.6,
+    "r_ds_on_ohm": 0.03,
+    "max_drain_a": 30.0,
+    "v_ds_max_v": 55.0,
+    "max_power_mw": 2000,
+    "compatible_boards": "All boards (3.3V and 5V GPIO switch it fully on)",
+    "incompatible_with": "Coils and motors need a flyback diode, such as a 1N4007. More than 2 W needs a heatsink."
+  },
+  "dimensions_mm": {
+    "x": 10.4,
+    "y": 26.8,
+    "z": 4.6
+  },
+  "model_path": "res://assets/models/components/mosfet_n_irlz44n.glb",
+  "blockout_color": "#26282E",
+  "pins": [
+    { "id": "G", "pos_mm": [-2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "D", "pos_mm": [0.0, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "S", "pos_mm": [2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 1.5 },
+  "enclosure_cutouts": [
+    { "kind": "mounting", "shape": "circle", "face": "back", "pos_mm": [0.0, 23.8, -1.0], "diameter_mm": 3.6 }
+  ],
+  "simulation": {
+    "type": "mosfet_n"
+  }
+}

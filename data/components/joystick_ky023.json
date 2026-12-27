@@ -1,0 +1,38 @@
+{
+  "id": "joystick_ky023",
+  "name": "KY-023 Thumb Joystick",
+  "category": "Sensors",
+  "description": "Two-axis thumb joystick with a push button. VRX and VRY are the wipers of two 10 kOhm potentiometers between VCC and GND, so they rest at half of VCC: read them with analogRead(). SW connects to GND while the stick is pressed: use pinMode(pin, INPUT_PULLUP). Power VCC with the logic voltage of the board.",
+  "specs": {
+    "vcc_min_v": 3.0,
+    "vcc_max_v": 5.5,
+    "signal_out_v": 5.5,
+    "max_power_mw": 100,
+    "interface": "Analog X/Y + Digital SW",
+    "badge": "3.3–5 V · 2× 10kΩ + SW",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "VRX and VRY reach VCC: on ESP32 and Blue Pill use 3.3 V, never 5 V. SW needs INPUT_PULLUP."
+  },
+  "dimensions_mm": {
+    "x": 34.0,
+    "y": 32.0,
+    "z": 26.0
+  },
+  "blockout_color": "#1B1D22",
+  "pins": [
+    { "id": "GND", "pos_mm": [-15.2, 10.2, -5.08], "type": "gnd", "male_pin": { "length_mm": 5.0 } },
+    { "id": "VCC", "pos_mm": [-15.2, 10.2, -2.54], "type": "power", "male_pin": { "length_mm": 5.0 } },
+    { "id": "VRX", "pos_mm": [-15.2, 10.2, 0.0], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "VRY", "pos_mm": [-15.2, 10.2, 2.54], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "SW", "pos_mm": [-15.2, 10.2, 5.08], "type": "gpio", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "shaft", "shape": "circle", "face": "top", "pos_mm": [3.4, 17.5, 0.0], "diameter_mm": 22.0 }
+  ],
+  "simulation": {
+    "type": "joystick",
+    "max_resistance_ohm": 10000
+  }
+}

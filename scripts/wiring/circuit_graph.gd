@@ -2,7 +2,7 @@ class_name CircuitGraph
 extends RefCounted
 ## Computes electrical nets from placed ComponentInstances and WireInstances using Union-Find,
 ## tracks which wires belong to each net, and detects direct power <-> gnd short circuits.
-## Wire ends in unsoldered perfboard pads are open.
+## Wire ends in unsoldered perfboard pads are open, and so are the pins of parts mounted in them.
 
 const TYPE_POWER: String = "power"
 const TYPE_GND: String = "gnd"
@@ -22,6 +22,31 @@ var _warnings: Array[Dictionary] = []
 
 static func make_pin_key(component_id: String, pin_id: String) -> String:
 	return "%s:%s" % [component_id, pin_id]
+
+
+## [part pin key, board hole key, part ID, pin ID, board ID, hole ID] for every pin of a mounted part that
+## touches metal. A breadboard clips it at once, a perfboard pad only once it is soldered.
+static func get_mount_contacts(components: Array[ComponentInstance]) -> Array[PackedStringArray]:
+	var hosts: Dictionary = {}
+	for comp: ComponentInstance in components:
+		if _comp_alive(comp) and comp.has_pin_grid():
+			hosts[comp.instance_id] = comp
+	var contacts: Array[PackedStringArray] = []
+	for comp: ComponentInstance in components:
+		if not _comp_alive(comp) or not comp.is_mounted():
+			continue
+		var mount: Dictionary = comp.get_mount()
+		var host: ComponentInstance = hosts.get(mount["host_id"])
+		if host == null:
+			continue
+		for pin_id: String in mount["holes"]:
+			var hole_id: String = mount["holes"][pin_id]
+			if host.has_pin_contact(hole_id):
+				contacts.append(PackedStringArray([
+					make_pin_key(comp.instance_id, pin_id), make_pin_key(host.instance_id, hole_id),
+					comp.instance_id, pin_id, host.instance_id, hole_id,
+				]))
+	return contacts
 
 
 func clear() -> void:
@@ -60,7 +85,8 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 		live_wires.append(wire)
 	_wire_count = live_wires.size()
 
-	if live_wires.is_empty():
+	var mount_contacts: Array[PackedStringArray] = get_mount_contacts(components)
+	if live_wires.is_empty() and mount_contacts.is_empty():
 		return
 
 	# Union-Find across connected pin endpoints ("component_id:pin_id").
@@ -108,8 +134,16 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 		if keys.size() == 2:
 			_uf_union(uf_parent, key_a, key_b)
 
+	for contact: PackedStringArray in mount_contacts:
+		for i: int in range(2):
+			var key: String = contact[i]
+			if not pin_meta.has(key):
+				pin_meta[key] = _make_pin_meta(live_comps[contact[2 + i * 2]], contact[3 + i * 2], "")
+			_uf_add(uf_parent, key)
+		_uf_union(uf_parent, contact[0], contact[1])
+
 	# Group wires and active pins by their Union-Find root.
-	# Only Union-Find groups touched by at least one live wire become active nets
+	# Only Union-Find groups touched by a live wire or a mounted part become active nets
 	# (unwired breadboard strips and solder bridges stay quiet until connected).
 	var group_wires: Dictionary = {}
 	for wire: WireInstance in live_wires:
@@ -122,11 +156,17 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 			group_wires[root_key] = []
 		(group_wires[root_key] as Array).append(d.wire_id)
 
+	var active_roots: Dictionary = {}
+	for root_var: Variant in group_wires:
+		active_roots[root_var] = true
+	for contact: PackedStringArray in mount_contacts:
+		active_roots[_uf_find(uf_parent, contact[0])] = true
+
 	var group_pins: Dictionary = {}
 	for key_var: Variant in pin_meta.keys():
 		var key: String = String(key_var)
 		var root_key: String = _uf_find(uf_parent, key)
-		if not group_wires.has(root_key):
+		if not active_roots.has(root_key):
 			continue
 		if not group_pins.has(root_key):
 			group_pins[root_key] = []
@@ -136,6 +176,14 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 	for root_var: Variant in group_pins.keys():
 		roots.append(String(root_var))
 	roots.sort()
+
+	# Batteries and bench supplies that are wired in a circle, as far as the wires alone tell it
+	var supplies: Dictionary = {}
+	for comp: ComponentInstance in live_comps.values():
+		var supply: Dictionary = comp.get_behavior().get_supply()
+		if not supply.is_empty():
+			supplies[comp.instance_id] = supply
+	var loop_roots: Dictionary = {} if supplies.is_empty() else _find_supply_loops(live_comps, supplies, uf_parent)
 
 	var short_wires: Array[String] = []
 
@@ -161,10 +209,12 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 		var has_power: bool = false
 		var has_gnd: bool = false
 
+		var net_contacts := SupplyLoops.Contacts.new()
 		for pk: String in pin_keys:
 			var meta: Dictionary = (pin_meta[pk] as Dictionary).duplicate()
 			pins.append(meta)
 			var ptype: String = String(meta.get("pin_type", ""))
+			net_contacts.add(meta["component_id"], meta["pin_id"], ptype, supplies.get(meta["component_id"], {}))
 			if not ptype.is_empty():
 				type_set[ptype] = true
 			var label: String = "%s · %s" % [String(meta.get("component_name", "")), String(meta.get("pin_id", ""))]
@@ -180,7 +230,7 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 			pin_types.append(String(t_var))
 		pin_types.sort()
 
-		var is_short: bool = has_power and has_gnd
+		var is_short: bool = net_contacts.is_short() or loop_roots.has(root_key)
 		var net: Dictionary = {
 			"id": net_id,
 			"pins": pins,
@@ -212,7 +262,7 @@ func rebuild(components: Array[ComponentInstance], wires: Array[WireInstance]) -
 				"wire_ids": PackedStringArray(wire_ids),
 				"power_pins": PackedStringArray(power_pins),
 				"gnd_pins": PackedStringArray(gnd_pins),
-				"message": SHORT_CIRCUIT_WARNING_TEXT,
+				"message": tr(SHORT_CIRCUIT_WARNING_TEXT),
 			})
 
 	short_wires.sort()
@@ -296,13 +346,47 @@ func get_summary() -> Dictionary:
 	}
 
 
+## Nodes of all sources that work against each other through nothing but wire. The boards count with their rails, as if they
+## had USB power.
+static func _find_supply_loops(live_comps: Dictionary, supplies: Dictionary, uf_parent: Dictionary) -> Dictionary:
+	var ties: Array[PackedStringArray] = []
+	var sources: Array[CircuitSource] = []
+	var get_root: Callable = func(comp: ComponentInstance, pin_id: String) -> String:
+		var key: String = make_pin_key(comp.instance_id, pin_id)
+		return _uf_find(uf_parent, key) if uf_parent.has(key) else key
+	for comp: ComponentInstance in live_comps.values():
+		if supplies.has(comp.instance_id):
+			var supply: Dictionary = supplies[comp.instance_id]
+			var source: CircuitSource = CircuitSource.create(
+				get_root.call(comp, supply["pos"]), get_root.call(comp, supply["neg"]), supply["volts"]
+			)
+			source.ohm = supply["ohm"]
+			source.max_a = supply["max_a"]
+			source.limit_a = supply.get("limit_a", 0.0)
+			sources.append(source)
+			continue
+		var rails: Dictionary = comp.get_behavior().get_rails()
+		var ground: String = ""
+		for pin_id: String in rails:
+			if rails[pin_id] <= 0.0:
+				var root: String = get_root.call(comp, pin_id)
+				if ground.is_empty():
+					ground = root
+				else:
+					ties.append(PackedStringArray([root, ground]))
+		for pin_id: String in rails:
+			if rails[pin_id] > 0.0 and not ground.is_empty() and not comp.get_behavior().needs_external_power():
+				sources.append(CircuitSource.create(get_root.call(comp, pin_id), ground, rails[pin_id]))
+	return SupplyLoops.check(ties, sources)["nodes"]
+
+
 static func _make_pin_meta(
 	comp: ComponentInstance, pin_id: String, fallback_type: String
 ) -> Dictionary:
 	var pin_type: String = fallback_type
 	var comp_name: String = comp.instance_id
 	if comp.component_data != null:
-		comp_name = comp.component_data.name
+		comp_name = comp.component_data.get_localized_name()
 		var pin_dict: Dictionary = comp.component_data.get_pin(pin_id)
 		if not pin_dict.is_empty():
 			pin_type = String(pin_dict.get("type", fallback_type))

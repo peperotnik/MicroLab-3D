@@ -3,8 +3,16 @@ extends Node3D
 ## Runtime 3D instance of an electronic component on the workbench (or placement ghost).
 ## Local origin is bottom-center (Y = 0 sits flush on workbench or ESD mat).
 ## All external positions and dimensions are exposed in millimeters (mm) via Units.
+## What the part does is up to its ComponentBehavior, see get_behavior(). The methods below that only
+## one kind of part has pass on to it and are harmless on every other part.
 
 signal firmware_code_changed(code: String)
+## An extra tab of the sketch was added, removed, renamed or edited.
+signal firmware_tabs_changed
+## A sketch wrote to the EEPROM of this board, or it was cleared.
+signal eeprom_changed
+## The sketch of this board was measured, or it was changed since then.
+signal memory_usage_changed
 signal temperature_changed(temperature_c: float)
 signal distance_changed(distance_cm: float)
 ## The pads moved: emitted on every step of a board flip.
@@ -12,39 +20,21 @@ signal board_pose_changed
 
 const GHOST_COLOR_VALID := Color(0.22, 0.78, 1.0, 0.48)
 const GHOST_COLOR_INVALID := Color(0.95, 0.25, 0.25, 0.48)
-const BUTTON_PRESS_TRAVEL_MM: float = 0.5
-const LED_LIGHT_RANGE_MM: float = 120.0
-const LED_OVERCURRENT_LIGHT_RANGE_MM: float = 160.0
-const LED_EMISSION_ENERGY: float = 4.5
-const LED_OVERCURRENT_EMISSION_ENERGY: float = 8.5
-const LED_LIGHT_ENERGY: float = 2.8
-const LED_OVERCURRENT_LIGHT_ENERGY: float = 5.0
-const LED_OVERLOAD_TINT := Color(1.0, 0.62, 0.18)
-const RGB_CHANNEL_COLORS: Dictionary = {
-	"R": Color(1.0, 0.0, 0.0),
-	"G": Color(0.0, 1.0, 0.0),
-	"B": Color(0.0, 0.0, 1.0),
-}
-const RGB_LED_OFF_COLOR := Color(0.90, 0.92, 0.95, 0.55)
-const RGB_LED_LIT_ALPHA: float = 0.80
-const DEFAULT_WIPER_POSITION: float = 0.5
-const POT_KNOB_SWEEP_DEG: float = 270.0
-const BUTTON_CAP_RELEASED_COLOR := Color(0.14, 0.15, 0.18)
-const BUTTON_CAP_PRESSED_COLOR := Color(0.16, 0.68, 0.48)
-const BUZZER_RING_IDLE_COLOR := Color(0.20, 0.21, 0.24)
-const BUZZER_RING_ACTIVE_COLOR := Color(1.0, 0.45, 0.06)
-const BUZZER_RING_EMISSION_ENERGY: float = 0.8
-## Height of the lifted board's lower face above its resting pose while it is flipped.
-const BOARD_FLIP_LIFT_MM: float = 35.0
-## Exact 180 degree turn about X.
-const BOARD_FLIP_BASIS := Basis(Vector3.RIGHT, Vector3.DOWN, Vector3.FORWARD)
-const BOARD_FLIP_SEC: float = 0.24
-const PLACE_SEC: float = 0.15
+const BUTTON_PRESS_TRAVEL_MM: float = ButtonBehavior.PRESS_TRAVEL_MM
+const BUTTON_CAP_RELEASED_COLOR: Color = ButtonBehavior.CAP_RELEASED_COLOR
+const LED_LIGHT_RANGE_MM: float = LightBehavior.LIGHT_RANGE_MM
+const LED_EMISSION_ENERGY: float = LightBehavior.EMISSION_ENERGY
+const LED_LIGHT_ENERGY: float = LightBehavior.LIGHT_ENERGY
+const RGB_LED_OFF_COLOR: Color = RgbLedBehavior.OFF_COLOR
+const BUZZER_RING_IDLE_COLOR: Color = BuzzerBehavior.RING_IDLE_COLOR
+const BOARD_FLIP_LIFT_MM: float = PerfboardBehavior.FLIP_LIFT_MM
+const BOARD_FLIP_BASIS: Basis = PerfboardBehavior.FLIP_BASIS
+const PLACE_SEC: float = 0.16
 const PLACE_DROP_MM: float = 6.0
 const PLACE_START_SCALE: float = 0.88
-const OLED_TITLE_TEXT: String = "MicroLab 3D"
-const OLED_I2C_CONNECTED_TEXT: String = "SDA/SCL: CONNECTED"
-const OLED_I2C_IDLE_TEXT: String = "I2C: IDLE"
+## The part touches the surface after this share of PLACE_SEC. The rest is for the squash, this deep.
+const PLACE_TOUCH: float = 0.45
+const PLACE_SQUASH: float = 0.16
 
 ## Tests set this to run the animations without a display. Normally they are skipped when headless.
 static var animate_headless: bool = false
@@ -63,55 +53,37 @@ var _pin_colliders: Dictionary = {}
 var _pin_highlight: MeshInstance3D
 var _hovered_pin_id: String = ""
 
-## Live simulation visual handles (optional per component type)
-var _led_bulb_material: StandardMaterial3D = null
-var _led_base_color: Color = Color(1.0, 0.16, 0.16)
-var _led_light: OmniLight3D = null
-var _led_lit: bool = false
-var _led_overcurrent: bool = false
-var _button_cap: MeshInstance3D = null
-var _button_cap_material: StandardMaterial3D = null
-var _button_cap_rest_y_mm: float = 0.0
-var _button_pressed: bool = false
-var _power_indicator_material: StandardMaterial3D = null
-var _rgb_intensities: Vector3 = Vector3.ZERO
-var _buzzer_active: bool = false
-var _buzzer_tone: PiezoTonePlayer = null
-var _buzzer_ring_material: StandardMaterial3D = null
-var _oled_screen: OledScreen = null
+var _behavior: ComponentBehavior = null
 
-## Potentiometer state. This is saved user data, so stopping the simulation never resets it.
-var _wiper_position: float = DEFAULT_WIPER_POSITION
-var _pot_knob: MeshInstance3D = null
-
-## What a temperature sensor measures. Saved user data like the wiper, so it also survives Stop.
-var _temperature_c: float = ComponentData.DS18B20_DEFAULT_TEMP_C
-
-## How far away the target of a distance sensor is. Saved user data, kept like the temperature.
-var _distance_cm: float = ComponentData.HCSR04_DEFAULT_DISTANCE_CM
-
-## Where the servo horn points. Runtime state: never saved, and back at the default angle after Stop.
-var _servo_angle_deg: float = ComponentData.SERVO_DEFAULT_ANGLE_DEG
-var _servo_powered: bool = false
-var _servo_vcc_v: float = 0.0
-var _servo_horn_pivot: Node3D = null
-
-## Arduino sketch of an MCU board (always empty on other parts). Saved with the project.
-var _firmware_code: String = ""
-
-## Perfboard solder-side view. Temporary: never saved, and the instance's own pose never changes.
-var _board_flipped: bool = false
-## Drawn state of the flip: 0.0 at rest, 1.0 solder side up. Follows _board_flipped.
-var _flip_progress: float = 0.0
-var _flip_tween: Tween = null
+## The board this part is plugged into, and its pin ID -> hole ID map. Empty on the bench.
+var _mount_host_id: String = ""
+var _mount_holes: Dictionary = {}
+var _leads: MountLeads = null
+## What the part stands on at the bench, see BenchLegs, or null for a part that lies on it.
+var _bench_legs: Node3D = null
+## Height of the lowest thing above the board while the part is in its holes, 0.0 on the bench.
+var _bottom_mm: float = 0.0
+## A mounted part rides along while its board is lifted and turned over, and every part of an enclosure is
+## drawn higher while it sits in the box: the node is drawn at _ride * its resting pose, plus the seat lift.
+## _rest_position keeps the resting pose for everything that is saved. _riding is true while either one counts.
+var _riding: bool = false
+var _ride: Transform3D = Transform3D.IDENTITY
+var _seat_lift_mm: float = 0.0
+var _rest_position: Vector3 = Vector3.ZERO
+var _host_flipped: bool = false
+## Where the part is fixed to the enclosure, see PanelMount, and the pose it is drawn at while the box is shown. That
+## pose counts instead of the ride and the seat lift.
+var _panel_mount: Dictionary = PanelMount.NONE
+var _on_panel: bool = false
+var _panel_pose: Transform3D = Transform3D.IDENTITY
 
 ## 0.0 while a placed part is still above the bench, 1.0 when it has landed.
 var _place_progress: float = 1.0
 var _place_tween: Tween = null
 
-## Perfboard solder (null on every other part). Edit it through WorkbenchInteraction so it is undoable.
-var _solder: SolderData = null
-var _solder_visuals: SolderVisuals = null
+## See show_heat().
+var _heat: HeatEffects = null
+var _heat_state: Dictionary = {}
 
 
 func setup(
@@ -122,7 +94,8 @@ func setup(
 	selection_outline: Node3D,
 	ghost_mat: StandardMaterial3D,
 	pin_colliders: Dictionary = {},
-	pin_highlight: MeshInstance3D = null
+	pin_highlight: MeshInstance3D = null,
+	behavior: ComponentBehavior = null
 ) -> void:
 	component_data = data
 	instance_id = inst_id
@@ -135,32 +108,17 @@ func setup(
 	_hovered_pin_id = ""
 	if _pin_highlight != null:
 		_pin_highlight.visible = false
-	_wiper_position = get_default_wiper_position()
-	_temperature_c = get_default_temperature_c()
-	_distance_cm = get_default_distance_cm()
-	if is_perfboard():
-		_solder = SolderData.new(data)
+	_behavior = behavior if behavior != null else ComponentBehaviors.create(data)
+	_behavior.setup(self)
+	_bench_legs = get_node("VisualRoot").find_child(BenchLegs.NODE_NAME, true, false) as Node3D
+	if not ghost:
+		_behavior.reset_visuals()
 	set_selected(false)
 
 
-func setup_simulation_visuals(sim_nodes: Dictionary) -> void:
-	_led_bulb_material = sim_nodes.get("led_bulb_material", null) as StandardMaterial3D
-	_led_light = sim_nodes.get("led_light", null) as OmniLight3D
-	if sim_nodes.has("led_base_color") and sim_nodes["led_base_color"] is Color:
-		_led_base_color = sim_nodes["led_base_color"] as Color
-	elif component_data != null:
-		_led_base_color = component_data.get_sim_color("color", Color(1.0, 0.16, 0.16))
-	_button_cap = sim_nodes.get("button_cap", null) as MeshInstance3D
-	_button_cap_material = sim_nodes.get("button_cap_material", null) as StandardMaterial3D
-	_button_cap_rest_y_mm = float(sim_nodes.get("button_cap_rest_y_mm", 0.0))
-	_power_indicator_material = sim_nodes.get("power_indicator_material", null) as StandardMaterial3D
-	_pot_knob = sim_nodes.get("pot_knob", null) as MeshInstance3D
-	_buzzer_tone = sim_nodes.get("buzzer_tone", null) as PiezoTonePlayer
-	_buzzer_ring_material = sim_nodes.get("buzzer_ring_material", null) as StandardMaterial3D
-	_oled_screen = sim_nodes.get("oled_screen", null) as OledScreen
-	_servo_horn_pivot = sim_nodes.get("servo_horn_pivot", null) as Node3D
-	_apply_knob_rotation()
-	reset_simulation_visuals()
+## What this kind of part does. Null only before setup().
+func get_behavior() -> ComponentBehavior:
+	return _behavior
 
 
 func get_sim_type() -> String:
@@ -168,113 +126,431 @@ func get_sim_type() -> String:
 
 
 func is_interactive_button() -> bool:
-	return not is_ghost and get_sim_type() == "button"
+	return not is_ghost and _behavior is ButtonBehavior
 
 
 func is_led() -> bool:
-	return not is_ghost and get_sim_type() == "led"
+	return not is_ghost and _behavior is LedBehavior
 
 
 func is_rgb_led() -> bool:
-	return not is_ghost and get_sim_type() == "rgb_led"
+	return not is_ghost and _behavior is RgbLedBehavior
 
 
 func is_potentiometer() -> bool:
-	return not is_ghost and get_sim_type() == "potentiometer"
+	return not is_ghost and _behavior is PotentiometerBehavior
 
 
 func is_buzzer() -> bool:
-	return not is_ghost and get_sim_type() == "buzzer"
+	return not is_ghost and _behavior is BuzzerBehavior
 
 
 func is_oled() -> bool:
-	return not is_ghost and get_sim_type() == "oled_ssd1306"
+	return not is_ghost and _behavior is OledBehavior
 
 
 func is_temperature_sensor() -> bool:
-	return not is_ghost and get_sim_type() == "ds18b20"
+	return not is_ghost and _behavior is TemperatureSensorBehavior
 
 
 func is_distance_sensor() -> bool:
-	return not is_ghost and get_sim_type() == "hcsr04"
+	return not is_ghost and _behavior is DistanceSensorBehavior
+
+
+func is_joystick() -> bool:
+	return not is_ghost and _behavior is JoystickBehavior
+
+
+func is_ldr() -> bool:
+	return not is_ghost and _behavior is LdrBehavior
+
+
+func is_pir() -> bool:
+	return not is_ghost and _behavior is PirBehavior
+
+
+func is_dc_motor() -> bool:
+	return not is_ghost and _behavior is DcMotorBehavior
+
+
+## Turns per minute of a motor, without its direction. 0.0 for any other part.
+func get_motor_rpm() -> float:
+	return absf((_behavior as DcMotorBehavior).rpm) if is_dc_motor() else 0.0
+
+
+## 1 while a motor turns clockwise, seen from the end of its shaft, -1 counter-clockwise, and 0 at rest or for any other part.
+func get_motor_direction() -> int:
+	return (_behavior as DcMotorBehavior).get_direction() if is_dc_motor() else 0
+
+
+## Average volts of POS above NEG. Negative while the motor is wired the other way round.
+func get_motor_voltage_v() -> float:
+	return (_behavior as DcMotorBehavior).voltage_v if is_dc_motor() else 0.0
+
+
+## Average current through a motor in either direction.
+func get_motor_current_ma() -> float:
+	return (_behavior as DcMotorBehavior).get_current_a() * DcMotorBehavior.MA_PER_A if is_dc_motor() else 0.0
+
+
+## What every LED of an addressable strip shows now, black while it has no supply. [] for any other part.
+func get_ws2812b_colors() -> Array[Color]:
+	if is_ghost or not _behavior is Ws2812bBehavior:
+		return []
+	return (_behavior as Ws2812bBehavior).get_colors()
+
+
+## Segment "A" to "G" and "DP" of a 7-segment display -> { "brightness": 0.0 to 1.0, "current_a", "lit", "overcurrent" }.
+## {} for any other part.
+func get_segment_states() -> Dictionary:
+	if is_ghost or not _behavior is SevenSegmentBehavior:
+		return {}
+	return (_behavior as SevenSegmentBehavior).states.duplicate(true)
+
+
+func is_lab_supply() -> bool:
+	return not is_ghost and _behavior is LabSupplyBehavior
+
+
+## What the display of a bench power supply shows, see LabSupplyBehavior. {} for any other part.
+func get_psu_display_state() -> Dictionary:
+	return (_behavior as LabSupplyBehavior).get_psu_display_state() if is_lab_supply() else {}
+
+
+## Live readings of a bench power supply: { "actual_voltage_v", "actual_current_a", "actual_power_w", "regulation_mode": "OFF",
+## "CV" or "CC" }. {} for any other part.
+func get_psu_telemetry() -> Dictionary:
+	if not is_lab_supply():
+		return {}
+	var supply := _behavior as LabSupplyBehavior
+	return {
+		"actual_voltage_v": supply.actual_voltage_v, "actual_current_a": supply.actual_current_a,
+		"actual_power_w": supply.actual_power_w, "regulation_mode": supply.regulation_mode,
+	}
 
 
 func is_servo() -> bool:
-	return not is_ghost and get_sim_type() == "servo"
+	return not is_ghost and _behavior is ServoBehavior
 
 
 func is_perfboard() -> bool:
-	return not is_ghost and component_data != null and component_data.has_perfboard_grid()
+	return not is_ghost and _behavior is PerfboardBehavior
 
 
 func is_breadboard() -> bool:
-	return not is_ghost and component_data != null and component_data.has_breadboard_grid()
+	return not is_ghost and _behavior is BreadboardBehavior
 
 
 ## True for boards whose pads or holes are picked mathematically instead of with pin colliders.
 func has_pin_grid() -> bool:
-	return is_perfboard() or is_breadboard()
+	return not is_ghost and _behavior is PinGridBehavior
 
 
 ## True for boards that can hold a sketch (ESP32, STM32), false for power supplies and other parts.
 func is_mcu_board() -> bool:
-	return not is_ghost and component_data != null and component_data.is_mcu_board()
+	return not is_ghost and _behavior is McuBoardBehavior
 
 
 func get_firmware_code() -> String:
-	return _firmware_code
+	return (_behavior as McuBoardBehavior).firmware_code if is_mcu_board() else ""
 
 
 func set_firmware_code(code: String) -> void:
-	if not is_mcu_board() or code == _firmware_code:
-		return
-	_firmware_code = code
-	firmware_code_changed.emit(code)
+	if is_mcu_board():
+		(_behavior as McuBoardBehavior).set_firmware_code(code)
+
+
+## Copies of the extra tabs of the sketch, see SketchTabs.
+func get_firmware_tabs() -> Array[Dictionary]:
+	return (_behavior as McuBoardBehavior).get_firmware_tabs() if is_mcu_board() else [] as Array[Dictionary]
+
+
+func set_firmware_tabs(tabs: Array) -> void:
+	if is_mcu_board():
+		(_behavior as McuBoardBehavior).set_firmware_tabs(tabs)
+
+
+## Copy of the EEPROM of a board: address -> value of every byte that is not 255.
+func get_eeprom() -> Dictionary:
+	return (_behavior as McuBoardBehavior).eeprom.duplicate() if is_mcu_board() else {}
+
+
+func set_eeprom(bytes: Dictionary) -> void:
+	if is_mcu_board():
+		(_behavior as McuBoardBehavior).set_eeprom(bytes)
+
+
+## What the sketch takes of this board, see McuMemory.measure(). {} until it is compiled, and again after every edit.
+func get_memory_usage() -> Dictionary:
+	return (_behavior as McuBoardBehavior).memory_usage if is_mcu_board() else {}
+
+
+func set_memory_usage(usage: Dictionary) -> void:
+	if is_mcu_board():
+		(_behavior as McuBoardBehavior).set_memory_usage(usage)
+
+
+## The extra tabs as McuRuntime.load_sketch() takes them: name -> code.
+func get_firmware_files() -> Dictionary:
+	var files: Dictionary = {}
+	for tab: Dictionary in get_firmware_tabs():
+		files[tab["name"]] = tab["code"]
+	return files
 
 
 func is_board_flipped() -> bool:
-	return _board_flipped
+	return is_perfboard() and (_behavior as PerfboardBehavior).is_flipped()
 
 
-## Lifts the perfboard and turns its solder side up, or puts it back to rest. Only the visuals, body
-## collider and pads move: get_position_mm() / get_rotation_deg() keep the resting bench pose.
-## is_board_flipped() changes at once and the board turns over in BOARD_FLIP_SEC, starting from
-## wherever it is now. With `instant`, or without a display, it is there at once.
-## Returns true when the state changed. Callers that own wires or probes must refresh them on
-## board_pose_changed, see WorkbenchInteraction.
-func set_board_flipped(flipped: bool, instant: bool = false) -> bool:
-	if not is_perfboard():
+func is_mounted() -> bool:
+	return not _mount_host_id.is_empty()
+
+
+## { "host_id", "holes": pin ID -> hole ID }, or {} on the bench. IDs only, for Undo and project files.
+func get_mount() -> Dictionary:
+	if not is_mounted():
+		return {}
+	return { "host_id": _mount_host_id, "holes": _mount_holes.duplicate() }
+
+
+## The board this part is plugged into, or null.
+func get_mount_host() -> ComponentInstance:
+	if is_mounted() and get_parent() != null:
+		for node: Node in get_parent().get_children():
+			var part := node as ComponentInstance
+			if part != null and part.instance_id == _mount_host_id and not part.is_ghost and not part.is_queued_for_deletion():
+				return part
+	return null
+
+
+## The parts plugged into this board.
+func get_mounted_parts() -> Array[ComponentInstance]:
+	var parts: Array[ComponentInstance] = []
+	if is_ghost or not has_pin_grid() or get_parent() == null:
+		return parts
+	for node: Node in get_parent().get_children():
+		var part := node as ComponentInstance
+		if part != null and part._mount_host_id == instance_id and not part.is_queued_for_deletion():
+			parts.append(part)
+	return parts
+
+
+## Plugs the part into these holes and moves it to its seat. Returns false, without any change, when they
+## do not match its pins. Whether they are free is up to the caller, see PinMounting.find_seat().
+func mount_on(host: ComponentInstance, holes: Dictionary) -> bool:
+	if not bool(PinMounting.fit(component_data, host.component_data, holes)["ok"]):
 		return false
-	var changed: bool = _board_flipped != flipped
-	if not changed and not (instant and is_flip_animating()):
-		return false
-	_board_flipped = flipped
-	if _flip_tween != null:
-		_flip_tween.kill()
-		_flip_tween = null
-	var target: float = 1.0 if flipped else 0.0
-	if instant or not _can_animate() or is_equal_approx(_flip_progress, target):
-		_set_flip_progress(target)
-		return changed
-	_flip_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_flip_tween.tween_method(
-		_set_flip_progress, _flip_progress, target, BOARD_FLIP_SEC * absf(target - _flip_progress)
-	)
+	clear_panel_mount()
+	clear_panel_pose()
+	_mount_host_id = host.instance_id
+	_mount_holes = holes.duplicate()
+	follow_host(host)
+	show_leads(host, holes)
 	return true
 
 
+## Unplugs the part. It stays where it rests until the caller moves it.
+func unmount() -> void:
+	_mount_host_id = ""
+	_mount_holes = {}
+	_host_flipped = false
+	_set_drawn_offset(Transform3D.IDENTITY, 0.0)
+	hide_leads()
+
+
+## Moves a mounted part to where its board is now: turned over with it while it is flipped, and as high as it
+## while it sits in an enclosure.
+func follow_host(host: ComponentInstance) -> void:
+	var seat: Dictionary = PinMounting.get_pose(component_data, host, _mount_holes)
+	_host_flipped = host.is_board_flipped()
+	var lift: Transform3D = host.get_behavior().get_visual_pose()
+	var ride := Transform3D.IDENTITY
+	if lift != Transform3D.IDENTITY:
+		var host_rest: Transform3D = host._get_rest_transform()
+		ride = host_rest * lift * host_rest.affine_inverse()
+	_set_drawn_offset(ride, host._seat_lift_mm)
+	set_rotation_deg(seat["rot_deg"])
+	set_position_mm(seat["pos_mm"])
+	_flush_colliders()
+
+
+## Draws the legs that go into these holes. Ghosts and parts being moved show them as a preview.
+func show_leads(host: ComponentInstance, holes: Dictionary) -> void:
+	if _leads == null:
+		_leads = MountLeads.new()
+		_leads.name = "MountLeads"
+		get_node("VisualRoot").add_child(_leads)
+		_leads.material_override = _ghost_material
+	_leads.build(component_data, host.component_data, holes)
+	_leads.visible = true
+	_set_legs_in_board(true)
+
+
+func hide_leads() -> void:
+	if _leads != null:
+		_leads.visible = false
+	_set_legs_in_board(false)
+
+
+## The legs that a part stands on are inside of the board while it is plugged in, so they are neither drawn
+## nor picked or outlined there.
+func _set_legs_in_board(inside: bool) -> void:
+	var bottom_mm: float = component_data.mount["legs_mm"] if inside else 0.0
+	if _bench_legs != null:
+		_bench_legs.visible = not inside
+	if is_equal_approx(bottom_mm, _bottom_mm):
+		return
+	_bottom_mm = bottom_mm
+	if is_ghost:
+		return
+	_fit_outline()
+	ComponentFactory.fit_collision_body(get_node("CollisionBody") as StaticBody3D, component_data.dimensions_mm, bottom_mm)
+
+
+func _fit_outline() -> void:
+	ComponentFactory.fit_selection_outline(
+		_selection_outline, component_data.dimensions_mm, _bottom_mm + _behavior.get_outline_bottom_mm(), _behavior.get_visual_pose()
+	)
+
+
+func has_visible_leads() -> bool:
+	return _leads != null and _leads.visible
+
+
+## A copy of where the part is fixed to the enclosure, see PanelMount. "enabled" is false for one that is not.
+func get_panel_mount() -> Dictionary:
+	return _panel_mount.duplicate()
+
+
+## True when the part belongs on the lid or a wall. It is only drawn there while the box is shown, see is_on_panel().
+func is_panel_mounted() -> bool:
+	return _panel_mount["enabled"]
+
+
+## Why the part cannot be fixed to this face of an enclosure, or "".
+func check_panel_mount(face: String) -> String:
+	if not PanelMount.FACES.has(face):
+		return tr("An enclosure has no side \"%s\" for parts.") % face
+	if is_ghost or not component_data.is_panel_mountable():
+		return tr("%s cannot be fixed to the enclosure.") % component_data.get_localized_name()
+	if is_mounted():
+		return tr("%s is plugged into a board. Pull it out first to fix it to the enclosure.") % component_data.get_localized_name()
+	return ""
+
+
+## Fixes the part to the inside of the lid or a wall, or moves it there. Returns false, without any change, where
+## check_panel_mount() has a reason or a number is not finite. Only a state: the workshop draws it, see
+## set_panel_pose(). The pose on the bench stays the same.
+func set_panel_mount(face: String, u_mm: float, v_mm: float, rot_deg: float = 0.0) -> bool:
+	var mount: Dictionary = PanelMount.make(face, u_mm, v_mm, rot_deg)
+	if not mount["enabled"] or not check_panel_mount(face).is_empty():
+		return false
+	_panel_mount = mount
+	return true
+
+
+func clear_panel_mount() -> void:
+	_panel_mount = PanelMount.NONE
+
+
+## True while the part is drawn on the lid or a wall.
+func is_on_panel() -> bool:
+	return _on_panel
+
+
+## Draws the part at this pose in the world. Like the seat lift it is only a view: get_position_mm() and
+## get_rotation_deg() stay those of the bench. Callers that own wires or probes refresh them, see
+## WorkbenchInteraction.set_panel_poses().
+func set_panel_pose(pose: Transform3D) -> void:
+	if not _on_panel or pose != _panel_pose:
+		_change_drawn_pose(Transform3D.IDENTITY, 0.0, true, pose)
+		_flush_colliders()
+
+
+## Puts the part back exactly where it rests.
+func clear_panel_pose() -> void:
+	if _on_panel:
+		_change_drawn_pose(Transform3D.IDENTITY, 0.0, false, Transform3D.IDENTITY)
+		_flush_colliders()
+
+
+## True while the part cannot be moved or rotated on its own because it, or its board, is flipped, or because it is
+## fixed to the enclosure.
+func is_pose_locked() -> bool:
+	return is_board_flipped() or _host_flipped or _on_panel
+
+
+## Draws the part this much higher than it rests, on the standoffs or the floor of an enclosure. Like the flip of
+## a board it is only a view: get_position_mm() stays the same, so nothing of it is saved. Callers that own wires
+## or probes refresh them, see WorkbenchInteraction.set_seat_lifts_mm().
+func set_seat_lift_mm(lift_mm: float) -> void:
+	if lift_mm != _seat_lift_mm:
+		_set_drawn_offset(_ride, lift_mm)
+		if not is_ghost:
+			_flush_colliders()
+
+
+func get_seat_lift_mm() -> float:
+	return _seat_lift_mm
+
+
+func _set_drawn_offset(ride: Transform3D, seat_lift_mm: float) -> void:
+	if ride != _ride or seat_lift_mm != _seat_lift_mm:
+		_change_drawn_pose(ride, seat_lift_mm, _on_panel, _panel_pose)
+
+
+## The resting position is handed over as it is, without a conversion, so any number of changes leaves no trace.
+func _change_drawn_pose(ride: Transform3D, seat_lift_mm: float, on_panel: bool, panel_pose: Transform3D) -> void:
+	var rest: Vector3 = _rest_position if _riding else position
+	_ride = ride
+	_seat_lift_mm = seat_lift_mm
+	_on_panel = on_panel
+	_panel_pose = panel_pose
+	# The light of an LED must not shine through the walls of its box
+	if get_led_light() != null:
+		get_led_light().shadow_enabled = on_panel or seat_lift_mm != 0.0
+	_riding = on_panel or seat_lift_mm != 0.0 or ride != Transform3D.IDENTITY
+	if _riding:
+		_rest_position = rest
+	else:
+		# Turning a part leaves rounding errors in its scale
+		scale = Vector3.ONE
+		position = rest
+	_apply_rotation()
+
+
+func _get_rest_transform() -> Transform3D:
+	return Transform3D(
+		Basis(Vector3.UP, deg_to_rad(_rotation_y_deg)), _rest_position if _riding else position
+	)
+
+
+## Tells the physics server about the new pose now, so ray queries in this same frame see it.
+func _flush_colliders() -> void:
+	if not is_inside_tree():
+		return
+	(get_node("CollisionBody") as Node3D).force_update_transform()
+	for body: StaticBody3D in get_pin_colliders():
+		body.force_update_transform()
+
+
+## See PerfboardBehavior.set_flipped(). False on every other part.
+func set_board_flipped(flipped: bool, instant: bool = false) -> bool:
+	return is_perfboard() and (_behavior as PerfboardBehavior).set_flipped(flipped, instant)
+
+
 func is_flip_animating() -> bool:
-	return _flip_tween != null and _flip_tween.is_running()
+	return is_perfboard() and (_behavior as PerfboardBehavior).is_flip_animating()
 
 
-## Lets a part that was just placed by hand drop the last few millimeters. Only its visuals move.
+## Lets a part that was just placed by hand drop the last few millimeters, squash and spring back. Only its visuals move.
 func play_place_animation() -> void:
-	if is_ghost or not _can_animate():
+	if is_ghost or not can_animate():
 		return
 	if _place_tween != null:
 		_place_tween.kill()
 	_set_place_progress(0.0)
-	_place_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_place_tween = create_tween()
 	_place_tween.tween_method(_set_place_progress, 0.0, 1.0, PLACE_SEC)
 
 
@@ -282,7 +558,7 @@ func is_place_animating() -> bool:
 	return _place_tween != null and _place_tween.is_running()
 
 
-func _can_animate() -> bool:
+func can_animate() -> bool:
 	return is_inside_tree() and (animate_headless or DisplayServer.get_name() != "headless")
 
 
@@ -291,22 +567,32 @@ func _set_place_progress(progress: float) -> void:
 	_update_visual_root()
 
 
+## Grows to its size on the way down. Then it is flat and wide for a moment, and a little too tall before it rests.
+func _get_place_scale() -> Vector3:
+	if _place_progress < PLACE_TOUCH:
+		return Vector3.ONE * lerpf(PLACE_START_SCALE, 1.0, _place_progress / PLACE_TOUCH)
+	var after: float = (_place_progress - PLACE_TOUCH) / (1.0 - PLACE_TOUCH)
+	var squash: float = PLACE_SQUASH * sin(after * TAU * 0.75) * (1.0 - after)
+	return Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)
+
+
 ## The flip and the placement both move VisualRoot, so its transform is always built from the two.
 func _update_visual_root() -> void:
-	var pose: Transform3D = _get_board_pose()
+	var pose: Transform3D = _behavior.get_visual_pose()
 	if _place_progress < 1.0:
 		pose = Transform3D(
-			Basis.from_scale(Vector3.ONE * lerpf(PLACE_START_SCALE, 1.0, _place_progress)),
-			Units.mm_v3(0.0, PLACE_DROP_MM * (1.0 - _place_progress), 0.0)
+			Basis.from_scale(_get_place_scale()),
+			Units.mm_v3(0.0, PLACE_DROP_MM * (1.0 - pow(minf(_place_progress / PLACE_TOUCH, 1.0), 2.0)), 0.0)
 		) * pose
 	(get_node("VisualRoot") as Node3D).transform = pose
 
 
-func _set_flip_progress(progress: float) -> void:
-	_flip_progress = progress
-	var pose: Transform3D = _get_board_pose()
+## Moves the visuals, body collider and pins to where the behavior wants them. Callers that own wires or
+## probes follow board_pose_changed.
+func refresh_visual_pose() -> void:
+	var pose: Transform3D = _behavior.get_visual_pose()
 	_update_visual_root()
-	(get_node("SelectionOutline") as Node3D).transform = pose
+	_fit_outline()
 	var body: Node3D = get_node("CollisionBody") as Node3D
 	body.transform = pose * Transform3D(
 		Basis.IDENTITY, Units.mm_v3(0.0, component_data.dimensions_mm.y * 0.5, 0.0)
@@ -319,466 +605,278 @@ func _set_flip_progress(progress: float) -> void:
 	board_pose_changed.emit()
 
 
-## Board space (as in the component JSON) to instance space, in Godot units. In the middle of a flip
-## the board rises a little extra, just enough to keep its lower edge off the bench.
-func _get_board_pose() -> Transform3D:
-	var thickness_mm: float = component_data.dimensions_mm.y
-	if _flip_progress <= 0.0:
-		return Transform3D.IDENTITY
-	if _flip_progress >= 1.0:
-		return Transform3D(
-			BOARD_FLIP_BASIS, Units.mm_v3(0.0, BOARD_FLIP_LIFT_MM + thickness_mm, 0.0)
-		)
-	var angle: float = PI * _flip_progress
-	var extra_mm: float = maxf(component_data.dimensions_mm.z * 0.5 - BOARD_FLIP_LIFT_MM / PI, 0.0)
-	var center_mm := Vector3(
-		0.0,
-		thickness_mm * 0.5 + BOARD_FLIP_LIFT_MM * _flip_progress + extra_mm * sin(angle),
-		0.0
-	)
-	var turn := Basis(Vector3.RIGHT, angle)
-	return Transform3D(
-		turn, Units.mm_vec(center_mm - turn * Vector3(0.0, thickness_mm * 0.5, 0.0))
-	)
-
-
 ## Like pick_grid_pin(), but only for perfboards: the Solder tool ignores breadboards.
 func pick_perfboard_pad(ray_origin_units: Vector3, ray_dir: Vector3) -> Dictionary:
 	return pick_grid_pin(ray_origin_units, ray_dir) if is_perfboard() else { "hit": false }
 
 
-## Finds the perfboard pad or breadboard hole under a world-space ray without any physics: the ray is
-## intersected with the board face that currently points up, and the hit point is rounded to the
-## nearest grid cell.
-## Returns { "hit", "pin_id", "pin_type", "distance" (Godot units), "pos_mm" }.
+## The pad or hole under a world-space ray, see PinGridBehavior.pick_pin().
 func pick_grid_pin(ray_origin_units: Vector3, ray_dir: Vector3) -> Dictionary:
-	var face: Dictionary = _intersect_board_face(ray_origin_units, ray_dir)
-	if not bool(face["hit"]):
-		return face
-	var board_mm: Vector3 = face["board_mm"]
-	var pin_id: String = component_data.find_grid_pin_at_mm(board_mm.x, board_mm.z)
-	if pin_id.is_empty():
+	if not has_pin_grid():
 		return { "hit": false }
-	var distance: float = face["distance"]
-	return {
-		"hit": true,
-		"pin_id": pin_id,
-		"pin_type": String(component_data.get_pin(pin_id)["type"]),
-		"distance": distance,
-		"pos_mm": Units.to_mm_v3(ray_origin_units + ray_dir.normalized() * distance),
-	}
+	return (_behavior as PinGridBehavior).pick_pin(ray_origin_units, ray_dir)
 
 
-## Finds the solder bridge under a world-space ray. Bridges are only on the solder side, so nothing
-## is found while the top side is up. Returns { "hit", "pads" ([pad, pad]), "distance" }.
+## The button or jumper on this part under a world-space ray, without any physics: the entry of
+## ComponentBehavior.get_onboard_controls() with "hit" and "distance" (Godot units), or { "hit": false }.
+func pick_onboard_control(ray_origin_units: Vector3, ray_dir: Vector3) -> Dictionary:
+	var best: Dictionary = { "hit": false, "distance": INF }
+	if is_ghost or not is_inside_tree():
+		return best
+	var to_part: Transform3D = global_transform.affine_inverse()
+	var origin: Vector3 = to_part * ray_origin_units
+	var dir: Vector3 = to_part.basis * ray_dir.normalized()
+	for control: Dictionary in _behavior.get_onboard_controls():
+		# The far side of a tall part hides what is on its front
+		if dir.dot(control.get("facing", Vector3.ZERO)) > 0.0:
+			continue
+		var size: Vector3 = Units.mm_vec(control["size_mm"])
+		var point: Variant = AABB(Units.mm_vec(control["center_mm"]) - size * 0.5, size).intersects_ray(origin, dir)
+		if point is Vector3 and origin.distance_to(point) < float(best["distance"]):
+			best = control
+			best["hit"] = true
+			best["distance"] = origin.distance_to(point)
+	return best
+
+
+## The solder bridge under a world-space ray, see PerfboardBehavior.pick_solder_bridge().
 func pick_solder_bridge(ray_origin_units: Vector3, ray_dir: Vector3) -> Dictionary:
-	if not _board_flipped:
+	if not is_perfboard():
 		return { "hit": false }
-	var face: Dictionary = _intersect_board_face(ray_origin_units, ray_dir)
-	if not bool(face["hit"]):
-		return face
-	var board_mm: Vector3 = face["board_mm"]
-	var pads: PackedStringArray = _solder.find_bridge_at_mm(board_mm.x, board_mm.z)
-	return { "hit": not pads.is_empty(), "pads": pads, "distance": face["distance"] }
-
-
-## Where a world-space ray meets the face that points up, as { "hit", "board_mm", "distance" }.
-func _intersect_board_face(ray_origin_units: Vector3, ray_dir: Vector3) -> Dictionary:
-	if not has_pin_grid() or not is_inside_tree():
-		return { "hit": false }
-	var to_board: Transform3D = (global_transform * _get_board_pose()).affine_inverse()
-	var origin: Vector3 = to_board * ray_origin_units
-	var dir: Vector3 = to_board.basis * ray_dir.normalized()
-	var face_sign: float = -1.0 if _board_flipped else 1.0
-	if dir.y * face_sign > -0.0001:
-		return { "hit": false }
-	var face_y: float = 0.0 if _board_flipped else Units.mm(component_data.dimensions_mm.y)
-	var distance: float = (face_y - origin.y) / dir.y
-	if distance < 0.0:
-		return { "hit": false }
-	return {
-		"hit": true, "board_mm": Units.to_mm_v3(origin + dir * distance), "distance": distance,
-	}
+	return (_behavior as PerfboardBehavior).pick_solder_bridge(ray_origin_units, ray_dir)
 
 
 ## Solder on this perfboard, or null for any other part. Call refresh_solder() after changing it.
 func get_solder() -> SolderData:
-	return _solder
+	return (_behavior as PerfboardBehavior).solder if is_perfboard() else null
 
 
-## ID-only copy of the solder for Undo, Duplicate and restore. Empty for any other part.
+## ID-only copy of the solder for Undo. Empty for any other part.
 func get_solder_snapshot() -> Dictionary:
-	return _solder.get_snapshot() if _solder != null else {}
+	return _behavior.get_snapshot() if is_perfboard() else {}
 
 
 func apply_solder_snapshot(snapshot: Dictionary) -> void:
-	if _solder != null:
-		_solder.apply_snapshot(snapshot)
-		refresh_solder()
+	if is_perfboard():
+		_behavior.apply_snapshot(snapshot)
 
 
-## Groups of pins joined with zero resistance inside this part: its declared internal_nets plus the
-## current solder bridges. A chain of bridges is several groups that share pads.
+## Groups of pins joined with zero resistance inside this part, such as its declared internal_nets.
 func get_joined_pin_groups() -> Array[PackedStringArray]:
-	var groups: Array[PackedStringArray] = []
-	if component_data != null:
-		groups.append_array(component_data.internal_nets)
-	if _solder != null:
-		groups.append_array(_solder.get_bridges())
-	return groups
+	return _behavior.get_joined_pin_groups()
 
 
-## True when a wire plugged into this pin touches its metal. Perfboard holes have no spring clips, so
-## a wire only makes contact once the pad is soldered. Every other part always makes contact.
+## True when a wire plugged into this pin touches its metal.
 func has_pin_contact(pin_id: String) -> bool:
-	return _solder == null or _solder.is_pad_soldered(pin_id)
+	return _behavior.has_pin_contact(pin_id)
 
 
-## Redraws the solder meshes. They are created the first time they are needed.
 func refresh_solder() -> void:
-	if _solder != null and (_solder_visuals != null or not _solder.is_empty()):
-		_ensure_solder_visuals().refresh()
+	if is_perfboard():
+		(_behavior as PerfboardBehavior).refresh_solder()
 
 
 func get_solder_visuals() -> SolderVisuals:
-	return _solder_visuals
+	return (_behavior as PerfboardBehavior).solder_visuals if is_perfboard() else null
 
 
-## Solder tool preview on the face that points up, see SolderVisuals.show_preview(). It replaces the
-## pin halo, which would cover the solder.
+## Solder tool preview. It replaces the pin halo, which would cover the solder.
 func show_solder_preview(from_pad: String, to_pad: String) -> void:
-	if _solder == null:
-		return
-	_ensure_solder_visuals().show_preview(from_pad, to_pad, _board_flipped)
-	_pin_highlight.visible = false
+	if is_perfboard():
+		(_behavior as PerfboardBehavior).show_solder_preview(from_pad, to_pad)
+		_pin_highlight.visible = false
 
 
-## Smoke over pads that were just soldered by hand.
 func show_solder_smoke(pads: PackedStringArray) -> void:
-	if _solder != null:
-		_ensure_solder_visuals().spawn_smoke(pads, _board_flipped)
+	if is_perfboard():
+		(_behavior as PerfboardBehavior).show_solder_smoke(pads)
 
 
 func clear_solder_preview() -> void:
-	if _solder_visuals != null:
-		_solder_visuals.clear_preview()
-
-
-func _ensure_solder_visuals() -> SolderVisuals:
-	if _solder_visuals == null:
-		_solder_visuals = SolderVisuals.create(component_data, _solder)
-		# VisualRoot carries the flip, so solder turns over with the board
-		get_node("VisualRoot").add_child(_solder_visuals)
-	return _solder_visuals
-
-
-func get_default_wiper_position() -> float:
-	if component_data == null:
-		return DEFAULT_WIPER_POSITION
-	return clampf(
-		component_data.get_sim_float("default_position", DEFAULT_WIPER_POSITION), 0.0, 1.0
-	)
+	if is_perfboard():
+		(_behavior as PerfboardBehavior).clear_solder_preview()
 
 
 ## Wiper travel from 0.0 (at PIN_1) to 1.0 (at PIN_3).
 func get_wiper_position() -> float:
-	return _wiper_position
+	if is_potentiometer():
+		return (_behavior as PotentiometerBehavior).wiper_position
+	return PotentiometerBehavior.DEFAULT_WIPER_POSITION
 
 
 func set_wiper_position(wiper_position: float) -> void:
-	if not is_potentiometer() or not is_finite(wiper_position):
-		return
-	_wiper_position = clampf(wiper_position, 0.0, 1.0)
-	_apply_knob_rotation()
+	if is_potentiometer():
+		(_behavior as PotentiometerBehavior).set_wiper_position(wiper_position)
 
 
-func get_default_temperature_c() -> float:
-	if component_data == null:
-		return ComponentData.DS18B20_DEFAULT_TEMP_C
-	return component_data.get_sim_float("default_temp_c", ComponentData.DS18B20_DEFAULT_TEMP_C)
+func get_knob_angle_deg() -> float:
+	return (_behavior as PotentiometerBehavior).get_knob_angle_deg() if is_potentiometer() else 0.0
+
+
+func get_pot_knob_mesh() -> MeshInstance3D:
+	return (_behavior as PotentiometerBehavior).knob if is_potentiometer() else null
 
 
 ## x = lowest, y = highest temperature the sensor can be set to, in degrees Celsius.
 func get_temperature_range_c() -> Vector2:
-	if component_data == null:
-		return Vector2(ComponentData.DS18B20_MIN_TEMP_C, ComponentData.DS18B20_MAX_TEMP_C)
-	return Vector2(
-		component_data.get_sim_float("min_temp_c", ComponentData.DS18B20_MIN_TEMP_C),
-		component_data.get_sim_float("max_temp_c", ComponentData.DS18B20_MAX_TEMP_C)
-	)
+	if is_temperature_sensor():
+		return (_behavior as SensorBehavior).get_reading_range()
+	return Vector2(ComponentData.DS18B20_MIN_TEMP_C, ComponentData.DS18B20_MAX_TEMP_C)
 
 
 func get_temperature_c() -> float:
-	return _temperature_c
+	if is_temperature_sensor():
+		return (_behavior as SensorBehavior).reading
+	return ComponentData.DS18B20_DEFAULT_TEMP_C
 
 
-## Limited to the range of the sensor. Ignored on every other part.
+## Limited to the range of the sensor.
 func set_temperature_c(temperature_c: float) -> void:
-	if not is_temperature_sensor() or not is_finite(temperature_c):
-		return
-	var limits: Vector2 = get_temperature_range_c()
-	var limited: float = clampf(temperature_c, limits.x, limits.y)
-	if limited == _temperature_c:
-		return
-	_temperature_c = limited
-	temperature_changed.emit(limited)
+	if is_temperature_sensor():
+		(_behavior as SensorBehavior).set_reading(temperature_c)
 
 
-func get_default_distance_cm() -> float:
-	if component_data == null:
-		return ComponentData.HCSR04_DEFAULT_DISTANCE_CM
-	return component_data.get_sim_float("default_distance_cm", ComponentData.HCSR04_DEFAULT_DISTANCE_CM)
+## Tilts and presses the stick: `x` and `y` from 0.0 to 1.0, both 0.5 at rest. Solve the circuit afterwards. Stop lets it go.
+func set_joystick_state(x: float, y: float, pressed: bool) -> void:
+	if is_joystick():
+		(_behavior as JoystickBehavior).set_state(x, y, pressed)
+
+
+## { "x", "y": 0.0 to 1.0, "sw": true while pressed }.
+func get_joystick_state() -> Dictionary:
+	if not is_joystick():
+		return { "x": JoystickBehavior.CENTER, "y": JoystickBehavior.CENTER, "sw": false }
+	var joystick := _behavior as JoystickBehavior
+	return { "x": joystick.joy_x, "y": joystick.joy_y, "sw": joystick.joy_sw_pressed }
+
+
+## Light on a photoresistor from 0.0 (dark) to 1.0 (bright).
+func set_light_level(light_level: float) -> void:
+	if is_ldr():
+		(_behavior as LdrBehavior).set_light_level(light_level)
+
+
+func get_light_level() -> float:
+	return (_behavior as LdrBehavior).light_level if is_ldr() else LdrBehavior.DEFAULT_LIGHT
+
+
+## What a photoresistor has at its light level, or INF for any other part.
+func get_ldr_resistance_ohm() -> float:
+	return (_behavior as LdrBehavior).get_resistance_ohm() if is_ldr() else INF
+
+
+## Something moves in front of a motion sensor for its hold time. Solve the circuit afterwards. Stop ends it.
+func trigger_motion() -> void:
+	if is_pir():
+		(_behavior as PirBehavior).trigger_motion()
+
+
+## Something goes on moving there until this is off again.
+func set_motion_hold(held: bool) -> void:
+	if is_pir():
+		(_behavior as PirBehavior).set_motion_hold(held)
+
+
+func is_motion_active() -> bool:
+	return is_pir() and (_behavior as PirBehavior).is_motion_active()
 
 
 ## x = nearest, y = farthest distance the sensor can be set to, in centimeters.
 func get_distance_range_cm() -> Vector2:
-	if component_data == null:
-		return Vector2(ComponentData.HCSR04_MIN_DISTANCE_CM, ComponentData.HCSR04_MAX_DISTANCE_CM)
-	return Vector2(
-		component_data.get_sim_float("min_distance_cm", ComponentData.HCSR04_MIN_DISTANCE_CM),
-		component_data.get_sim_float("max_distance_cm", ComponentData.HCSR04_MAX_DISTANCE_CM)
-	)
+	if is_distance_sensor():
+		return (_behavior as SensorBehavior).get_reading_range()
+	return Vector2(ComponentData.HCSR04_MIN_DISTANCE_CM, ComponentData.HCSR04_MAX_DISTANCE_CM)
 
 
 func get_distance_cm() -> float:
-	return _distance_cm
+	if is_distance_sensor():
+		return (_behavior as SensorBehavior).reading
+	return ComponentData.HCSR04_DEFAULT_DISTANCE_CM
 
 
-## Limited to the range of the sensor. Ignored on every other part.
+## Limited to the range of the sensor.
 func set_distance_cm(distance_cm: float) -> void:
-	if not is_distance_sensor() or not is_finite(distance_cm):
-		return
-	var limits: Vector2 = get_distance_range_cm()
-	var limited: float = clampf(distance_cm, limits.x, limits.y)
-	if limited == _distance_cm:
-		return
-	_distance_cm = limited
-	distance_changed.emit(limited)
+	if is_distance_sensor():
+		(_behavior as SensorBehavior).set_reading(distance_cm)
 
 
-## Knob dial angle: -135 deg at position 0.0, 0 deg at 0.5, +135 deg at 1.0 (clockwise from above).
-func get_knob_angle_deg() -> float:
-	return (_wiper_position - 0.5) * POT_KNOB_SWEEP_DEG
-
-
-func get_pot_knob_mesh() -> MeshInstance3D:
-	return _pot_knob
-
-
-func _apply_knob_rotation() -> void:
-	if _pot_knob != null and is_instance_valid(_pot_knob):
-		# Positive Y rotation is counter-clockwise from above, so a clockwise dial angle is negated.
-		_pot_knob.rotation = Vector3(0.0, -deg_to_rad(get_knob_angle_deg()), 0.0)
-
-
-## Drives the RGB LED. Each intensity component (x = R, y = G, z = B) is 0.0-1.0 brightness;
-## active channels are summed into one emissive color and one OmniLight3D color.
+## See RgbLedBehavior.set_state().
 func set_rgb_led_state(intensities: Vector3, overcurrent: bool = false) -> void:
-	_rgb_intensities = (
-		Vector3.ZERO if is_ghost else intensities.clamp(Vector3.ZERO, Vector3.ONE)
-	)
-	var peak: float = maxf(_rgb_intensities.x, maxf(_rgb_intensities.y, _rgb_intensities.z))
-	_led_lit = peak > 0.0
-	_led_overcurrent = _led_lit and overcurrent
-
-	# Hue is carried by the color and overall brightness by the energy multiplier.
-	var hue: Color = get_rgb_mixed_color()
-	if _led_lit:
-		hue = Color(hue.r / peak, hue.g / peak, hue.b / peak)
-
-	if _led_bulb_material != null:
-		_led_bulb_material.emission_enabled = _led_lit
-		if _led_lit:
-			var tint: Color = hue.lightened(0.18)
-			_led_bulb_material.albedo_color = Color(tint.r, tint.g, tint.b, RGB_LED_LIT_ALPHA)
-			_led_bulb_material.emission = hue
-			_led_bulb_material.emission_energy_multiplier = peak * (
-				LED_OVERCURRENT_EMISSION_ENERGY if _led_overcurrent else LED_EMISSION_ENERGY
-			)
-		else:
-			_led_bulb_material.albedo_color = RGB_LED_OFF_COLOR
-			_led_bulb_material.emission = Color.BLACK
-			_led_bulb_material.emission_energy_multiplier = 0.0
-
-	if _led_light != null and is_instance_valid(_led_light):
-		_led_light.visible = _led_lit
-		if _led_lit:
-			_led_light.light_color = hue
-			_led_light.light_energy = peak * (
-				LED_OVERCURRENT_LIGHT_ENERGY if _led_overcurrent else LED_LIGHT_ENERGY
-			)
-			_led_light.omni_range = Units.mm(
-				LED_OVERCURRENT_LIGHT_RANGE_MM if _led_overcurrent else LED_LIGHT_RANGE_MM
-			)
+	if is_rgb_led():
+		(_behavior as RgbLedBehavior).set_state(intensities, overcurrent)
 
 
 func get_rgb_intensities() -> Vector3:
-	return _rgb_intensities
+	return (_behavior as RgbLedBehavior).intensities if is_rgb_led() else Vector3.ZERO
 
 
-## Additive blend of the R, G and B channels at their current intensities.
 func get_rgb_mixed_color() -> Color:
-	var mixed := Color(0.0, 0.0, 0.0)
-	var weights: Dictionary = {
-		"R": _rgb_intensities.x, "G": _rgb_intensities.y, "B": _rgb_intensities.z,
-	}
-	for channel: String in RGB_CHANNEL_COLORS:
-		mixed += (RGB_CHANNEL_COLORS[channel] as Color) * float(weights[channel])
-	return Color(minf(mixed.r, 1.0), minf(mixed.g, 1.0), minf(mixed.b, 1.0))
+	return (_behavior as RgbLedBehavior).get_mixed_color() if is_rgb_led() else Color.BLACK
 
 
-## `brightness` (0.0-1.0) scales glow and light energy of a normally lit LED.
+## See LedBehavior.set_state().
 func set_led_state(
 	lit: bool,
 	overcurrent: bool = false,
 	custom_color: Variant = null,
 	brightness: float = 1.0
 ) -> void:
-	var level: float = clampf(brightness, 0.0, 1.0)
-	var active_lit: bool = lit and not is_ghost
-	_led_lit = active_lit
-	_led_overcurrent = active_lit and overcurrent
-
-	var base_col: Color = _led_base_color
-	if custom_color is Color:
-		base_col = custom_color as Color
-	elif component_data != null:
-		base_col = component_data.get_sim_color("color", _led_base_color)
-
-	if _led_bulb_material != null:
-		if not active_lit:
-			_led_bulb_material.albedo_color = base_col.darkened(0.45)
-			_led_bulb_material.emission_enabled = false
-			_led_bulb_material.emission = Color.BLACK
-			_led_bulb_material.emission_energy_multiplier = 0.0
-		elif _led_overcurrent:
-			var overload_col: Color = base_col.lerp(LED_OVERLOAD_TINT, 0.55)
-			_led_bulb_material.albedo_color = overload_col.lightened(0.25)
-			_led_bulb_material.emission_enabled = true
-			_led_bulb_material.emission = overload_col
-			_led_bulb_material.emission_energy_multiplier = LED_OVERCURRENT_EMISSION_ENERGY
-		else:
-			_led_bulb_material.albedo_color = base_col.lightened(0.18)
-			_led_bulb_material.emission_enabled = true
-			_led_bulb_material.emission = base_col
-			_led_bulb_material.emission_energy_multiplier = LED_EMISSION_ENERGY * level
-
-	if _led_light != null and is_instance_valid(_led_light):
-		if not active_lit:
-			_led_light.visible = false
-		elif _led_overcurrent:
-			var overload_col: Color = base_col.lerp(LED_OVERLOAD_TINT, 0.55)
-			_led_light.light_color = overload_col
-			_led_light.light_energy = LED_OVERCURRENT_LIGHT_ENERGY
-			_led_light.omni_range = Units.mm(LED_OVERCURRENT_LIGHT_RANGE_MM)
-			_led_light.visible = true
-		else:
-			_led_light.light_color = base_col
-			_led_light.light_energy = LED_LIGHT_ENERGY * level
-			_led_light.omni_range = Units.mm(LED_LIGHT_RANGE_MM)
-			_led_light.visible = true
+	if is_led():
+		(_behavior as LedBehavior).set_state(lit, overcurrent, custom_color, brightness)
 
 
 func is_led_lit() -> bool:
-	return _led_lit
+	return _behavior is LightBehavior and (_behavior as LightBehavior).is_lit
 
 
 func is_led_overcurrent() -> bool:
-	return _led_overcurrent
+	return _behavior is LightBehavior and (_behavior as LightBehavior).is_overcurrent
 
 
 func get_led_light() -> OmniLight3D:
-	return _led_light
+	return (_behavior as LightBehavior).light if _behavior is LightBehavior else null
 
 
 func get_led_bulb_material() -> StandardMaterial3D:
-	return _led_bulb_material
+	return (_behavior as LightBehavior).bulb_material if _behavior is LightBehavior else null
 
 
 func set_button_pressed(pressed: bool) -> void:
-	_button_pressed = pressed and not is_ghost
-	if _button_cap != null and is_instance_valid(_button_cap):
-		var target_y_mm: float = (
-			_button_cap_rest_y_mm - BUTTON_PRESS_TRAVEL_MM
-			if _button_pressed
-			else _button_cap_rest_y_mm
-		)
-		_button_cap.position.y = Units.mm(target_y_mm)
-	if _button_cap_material != null:
-		if _button_pressed:
-			_button_cap_material.albedo_color = BUTTON_CAP_PRESSED_COLOR
-			_button_cap_material.emission_enabled = true
-			_button_cap_material.emission = Color(0.18, 0.85, 0.58)
-			_button_cap_material.emission_energy_multiplier = 0.7
-		else:
-			_button_cap_material.albedo_color = BUTTON_CAP_RELEASED_COLOR
-			_button_cap_material.emission_enabled = false
-			_button_cap_material.emission = Color.BLACK
-			_button_cap_material.emission_energy_multiplier = 0.0
+	if is_interactive_button():
+		(_behavior as ButtonBehavior).set_pressed(pressed)
 
 
 func is_button_pressed() -> bool:
-	return _button_pressed
+	return is_interactive_button() and (_behavior as ButtonBehavior).is_pressed
 
 
 func get_button_cap_mesh() -> MeshInstance3D:
-	return _button_cap
+	return (_behavior as ButtonBehavior).cap if _behavior is ButtonBehavior else null
 
 
 func get_button_cap_rest_y_mm() -> float:
-	return _button_cap_rest_y_mm
+	return (_behavior as ButtonBehavior).cap_rest_y_mm if _behavior is ButtonBehavior else 0.0
 
 
 func set_power_indicator_active(active: bool, shorted: bool = false) -> void:
-	if _power_indicator_material == null:
-		return
-	if not active or is_ghost:
-		_power_indicator_material.albedo_color = Color(0.18, 0.28, 0.22)
-		_power_indicator_material.emission_enabled = false
-		_power_indicator_material.emission = Color.BLACK
-		_power_indicator_material.emission_energy_multiplier = 0.0
-	elif shorted:
-		var red_col := Color(1.0, 0.20, 0.18)
-		_power_indicator_material.albedo_color = red_col
-		_power_indicator_material.emission_enabled = true
-		_power_indicator_material.emission = red_col
-		_power_indicator_material.emission_energy_multiplier = 3.5
-	else:
-		var green_col := Color(0.18, 0.92, 0.45)
-		_power_indicator_material.albedo_color = green_col
-		_power_indicator_material.emission_enabled = true
-		_power_indicator_material.emission = green_col
-		_power_indicator_material.emission_energy_multiplier = 2.6
+	if _behavior is PowerSourceBehavior:
+		(_behavior as PowerSourceBehavior).set_indicator(active, shorted)
 
 
-## Sounds or silences the buzzer and lights its ring. When headless only the state changes.
 func set_buzzer_active(active: bool) -> void:
-	_buzzer_active = active and is_buzzer()
-	if _buzzer_ring_material != null:
-		_buzzer_ring_material.albedo_color = (
-			BUZZER_RING_ACTIVE_COLOR if _buzzer_active else BUZZER_RING_IDLE_COLOR
-		)
-		_buzzer_ring_material.emission_enabled = _buzzer_active
-		_buzzer_ring_material.emission = (
-			BUZZER_RING_ACTIVE_COLOR if _buzzer_active else Color.BLACK
-		)
-		_buzzer_ring_material.emission_energy_multiplier = (
-			BUZZER_RING_EMISSION_ENERGY if _buzzer_active else 0.0
-		)
-	if _buzzer_tone != null:
-		_buzzer_tone.set_sounding(_buzzer_active)
+	if is_buzzer():
+		(_behavior as BuzzerBehavior).set_active(active)
 
 
 func is_buzzer_active() -> bool:
-	return _buzzer_active
+	return is_buzzer() and (_behavior as BuzzerBehavior).is_active
 
 
 func get_buzzer_tone_player() -> PiezoTonePlayer:
-	return _buzzer_tone
+	return (_behavior as BuzzerBehavior).tone if is_buzzer() else null
 
 
-## Turns the OLED on, or off (dark panel, no text). It shows `firmware_lines` and the pixels of
-## `firmware_frame` (see OledScreen.set_content()) when a sketch draws on it, else live telemetry.
+## See OledBehavior.set_state().
 func set_oled_state(
 	powered: bool,
 	vcc_v: float = 0.0,
@@ -786,89 +884,84 @@ func set_oled_state(
 	firmware_lines: PackedStringArray = PackedStringArray(),
 	firmware_frame: PackedByteArray = PackedByteArray()
 ) -> void:
-	if _oled_screen == null:
-		return
-	var lines := PackedStringArray()
-	var frame := PackedByteArray()
-	if powered and not firmware_lines.is_empty():
-		lines = firmware_lines
-		frame = firmware_frame
-	elif powered:
-		lines.append(OLED_TITLE_TEXT)
-		lines.append("VCC: %.1fV" % vcc_v)
-		lines.append(OLED_I2C_CONNECTED_TEXT if i2c_connected else OLED_I2C_IDLE_TEXT)
-	_oled_screen.set_content(lines, frame)
+	if is_oled():
+		(_behavior as OledBehavior).set_state(
+			powered, vcc_v, i2c_connected, firmware_lines, firmware_frame
+		)
 
 
 func is_oled_powered() -> bool:
-	return _oled_screen != null and _oled_screen.is_on()
+	return is_oled() and get_oled_screen().is_on()
 
 
 ## Text currently shown on the OLED, top to bottom. Empty while the screen is off.
 func get_oled_display_lines() -> PackedStringArray:
-	return _oled_screen.get_lines() if _oled_screen != null else PackedStringArray()
+	return get_oled_screen().get_lines() if is_oled() else PackedStringArray()
 
 
 func get_oled_screen() -> OledScreen:
-	return _oled_screen
-
-
-func get_default_servo_angle_deg() -> float:
-	if component_data == null:
-		return ComponentData.SERVO_DEFAULT_ANGLE_DEG
-	return component_data.get_sim_float("default_angle_deg", ComponentData.SERVO_DEFAULT_ANGLE_DEG)
+	return (_behavior as OledBehavior).screen if is_oled() else null
 
 
 func get_servo_angle_deg() -> float:
-	return _servo_angle_deg
+	if is_servo():
+		return (_behavior as ServoBehavior).angle_deg
+	return ComponentData.SERVO_DEFAULT_ANGLE_DEG
 
 
-## Turns the horn, limited to 0-180 degrees. Ignored on every other part.
+## Turns the horn, limited to 0-180 degrees.
 func set_servo_angle_deg(angle_deg: float) -> void:
-	if not is_servo() or not is_finite(angle_deg):
-		return
-	_servo_angle_deg = clampf(
-		angle_deg, ComponentData.SERVO_MIN_ANGLE_DEG, ComponentData.SERVO_MAX_ANGLE_DEG
-	)
-	if _servo_horn_pivot != null:
-		# The arm is modeled at 90 degrees, pointing to the rear (-Z). Larger angles turn it
-		# counter-clockwise seen from above: 0 = right (+X), 180 = left (-X).
-		_servo_horn_pivot.rotation = Vector3(
-			0.0, deg_to_rad(_servo_angle_deg - ComponentData.SERVO_DEFAULT_ANGLE_DEG), 0.0
-		)
+	if is_servo():
+		(_behavior as ServoBehavior).set_angle_deg(angle_deg)
 
 
 func get_servo_horn_pivot() -> Node3D:
-	return _servo_horn_pivot
+	return (_behavior as ServoBehavior).horn_pivot if is_servo() else null
 
 
-## Supply of the servo as the simulation sees it. The horn stays where it is when power is lost.
 func set_servo_power(powered: bool, vcc_v: float = 0.0) -> void:
-	_servo_powered = powered and is_servo()
-	_servo_vcc_v = vcc_v if _servo_powered else 0.0
+	if is_servo():
+		(_behavior as ServoBehavior).set_power(powered, vcc_v)
 
 
 func is_servo_powered() -> bool:
-	return _servo_powered
+	return is_servo() and (_behavior as ServoBehavior).is_powered
 
 
 func get_servo_vcc_v() -> float:
-	return _servo_vcc_v
+	return (_behavior as ServoBehavior).vcc_v if is_servo() else 0.0
 
 
-## Returns live visuals to their unpowered look and the servo horn to its resting angle. The
-## potentiometer wiper and what the sensors measure stay.
+## Returns live visuals to their unpowered look. What the user has set, such as a wiper or what a
+## sensor measures, stays.
 func reset_simulation_visuals() -> void:
-	if is_rgb_led():
-		set_rgb_led_state(Vector3.ZERO)
-	else:
-		set_led_state(false, false)
-	set_button_pressed(false)
-	set_power_indicator_active(false, false)
-	set_buzzer_active(false)
-	set_oled_state(false)
-	set_servo_power(false)
-	set_servo_angle_deg(get_default_servo_angle_deg())
+	_behavior.reset_visuals()
+	if _heat != null:
+		_heat.restore()
+		_heat.queue_free()
+		_heat = null
+	_heat_state = {}
+
+
+## Smoke while the part overheats, and burn marks once it is broken. `state` comes from CircuitSimulator.get_thermal_state().
+func show_heat(state: Dictionary) -> void:
+	_heat_state = state if state["stage"] != ThermalModel.Stage.NORMAL else {}
+	if _heat == null:
+		if _heat_state.is_empty():
+			return
+		_heat = HeatEffects.create(self)
+		add_child(_heat)
+	_heat.show_state(state)
+
+
+## The last state of show_heat(), or {} for a part that is neither too hot nor broken.
+func get_heat_state() -> Dictionary:
+	return _heat_state
+
+
+## The smoke and burn marks, or null.
+func get_heat_effects() -> HeatEffects:
+	return _heat
 
 
 func set_selected(selected: bool) -> void:
@@ -914,6 +1007,45 @@ func has_pin(pin_id: String) -> bool:
 	return not is_ghost and get_pin_collider(pin_id) != null
 
 
+## How the connector of a wire sits on a pin: { "mouth_mm": Vector3, "basis": Basis, "is_socket": bool }. The
+## mouth is the open end of the connector in the world, and Y of the basis points from there to where the wire
+## comes out. A socket goes over a "male_pin" of the JSON, down to the header. Anything else is a hole or a flat
+## pad: a plug goes into it and stands on its surface.
+func get_pin_plug(pin_id: String) -> Dictionary:
+	var pin: Dictionary = component_data.get_pin(pin_id)
+	if has_pin_grid() or pin.is_empty():
+		# The holes of a board that is turned over are open on the side that faces up
+		return {
+			"mouth_mm": get_pin_world_position_mm(pin_id),
+			"basis": Basis(Vector3.UP, deg_to_rad(get_rotation_deg())), "is_socket": false,
+		}
+	var pose: Transform3D = global_transform if is_inside_tree() else transform
+	if _on_panel:
+		return _get_panel_plug(pin, pose)
+	var male: Dictionary = pin.get("male_pin", { "length_mm": 0.0, "axis": Vector3.UP })
+	var axis: Vector3 = male["axis"]
+	var mouth_mm: Vector3 = (pin["pos_mm"] as Vector3) - axis * float(male["length_mm"])
+	return {
+		"mouth_mm": Units.to_mm_v3(pose * Units.mm_vec(mouth_mm)),
+		"basis": pose.basis.orthonormalized() * (
+			Basis(Quaternion(Vector3.UP, axis)) if axis.y > -0.999 else Basis(Vector3.RIGHT, PI)
+		),
+		"is_socket": pin.has("male_pin"),
+	}
+
+
+## On the lid or a wall the connector is on the back of the part, where there is room for it, and points into the box.
+func _get_panel_plug(pin: Dictionary, pose: Transform3D) -> Dictionary:
+	var inward: Vector3 = -(PanelMount.NORMALS[component_data.get_panel_cutout()["face"]] as Vector3)
+	var pin_mm: Vector3 = pin["pos_mm"]
+	var back_mm: float = inward.dot(PanelMount.get_body_mm(component_data).get_support(inward))
+	var turn := Basis(Quaternion(Vector3.UP, inward)) if inward.y > -0.999 else Basis(Vector3.RIGHT, PI)
+	return {
+		"mouth_mm": Units.to_mm_v3(pose * Units.mm_vec(pin_mm + inward * (back_mm - inward.dot(pin_mm)))),
+		"basis": pose.basis.orthonormalized() * turn, "is_socket": pin.has("male_pin"),
+	}
+
+
 func get_pin_collider(pin_id: String) -> StaticBody3D:
 	if not _pin_colliders.has(pin_id):
 		return null
@@ -939,12 +1071,23 @@ func get_pin_collider_world_position_mm(pin_id: String) -> Vector3:
 		return Units.to_mm_v3(collider.global_position)
 	var local_mm: Vector3 = Units.to_mm_v3(collider.position)
 	var rotated_mm: Vector3 = local_mm.rotated(Vector3.UP, deg_to_rad(get_rotation_deg()))
-	return get_position_mm() + rotated_mm
+	return _to_drawn_mm(get_position_mm() + rotated_mm)
+
+
+## Where a point of the resting part is while its board is lifted and turned over, or while it is in or on a box.
+func _to_drawn_mm(rest_mm: Vector3) -> Vector3:
+	if not _riding:
+		return rest_mm
+	if _on_panel:
+		return Units.to_mm_v3(_panel_pose * _get_rest_transform().affine_inverse() * Units.mm_vec(rest_mm))
+	return Units.to_mm_v3(_ride * Units.mm_vec(rest_mm)) + Vector3(0.0, _seat_lift_mm, 0.0)
 
 
 func set_ghost_valid(valid: bool) -> void:
 	if _ghost_material != null:
 		_ghost_material.albedo_color = GHOST_COLOR_VALID if valid else GHOST_COLOR_INVALID
+	elif _selection_outline != null:
+		ComponentFactory.tint_selection_outline(_selection_outline, valid)
 
 
 func rotate_90(steps: int = 1) -> void:
@@ -958,7 +1101,7 @@ func rotate_90(steps: int = 1) -> void:
 func set_rotation_step_90(step: int) -> void:
 	rotation_step_90 = posmod(step, 4)
 	_rotation_y_deg = float(rotation_step_90) * 90.0
-	rotation = Vector3(0.0, deg_to_rad(_rotation_y_deg), 0.0)
+	_apply_rotation()
 
 
 func set_rotation_deg(deg: float) -> void:
@@ -967,19 +1110,40 @@ func set_rotation_deg(deg: float) -> void:
 		normalized = 0.0
 	_rotation_y_deg = normalized
 	rotation_step_90 = posmod(int(round(_rotation_y_deg / 90.0)), 4)
-	rotation = Vector3(0.0, deg_to_rad(_rotation_y_deg), 0.0)
+	_apply_rotation()
 
 
 func get_rotation_deg() -> float:
 	return _rotation_y_deg
 
 
+func _apply_rotation() -> void:
+	if _riding:
+		_apply_ride()
+	else:
+		rotation = Vector3(0.0, deg_to_rad(_rotation_y_deg), 0.0)
+
+
+func _apply_ride() -> void:
+	if _on_panel:
+		transform = _panel_pose
+		return
+	transform = _ride * _get_rest_transform()
+	position.y += Units.mm(_seat_lift_mm)
+
+
+## Sets the resting pose on the bench, or on the board the part is mounted on.
 func set_position_mm(pos_mm: Vector3) -> void:
-	position = Units.mm_vec(pos_mm)
+	if _riding:
+		_rest_position = Units.mm_vec(pos_mm)
+		_apply_ride()
+	else:
+		position = Units.mm_vec(pos_mm)
 
 
+## The resting pose, also while the part is turned over with its board or drawn inside of or on an enclosure.
 func get_position_mm() -> Vector3:
-	return Units.to_mm_v3(position)
+	return Units.to_mm_v3(_rest_position if _riding else position)
 
 
 ## Returns the component's horizontal (X, Z) footprint in mm accounting for Y rotation.
@@ -1002,13 +1166,15 @@ func get_footprint_mm() -> Vector2:
 func get_world_aabb() -> AABB:
 	if component_data == null:
 		return AABB(global_position, Vector3.ZERO)
+	if _riding:
+		var size: Vector3 = Units.mm_vec(component_data.dimensions_mm - Vector3(0.0, _bottom_mm, 0.0))
+		return global_transform * AABB(Vector3(size.x * -0.5, Units.mm(_bottom_mm), size.z * -0.5), size)
 	var fp_mm: Vector2 = get_footprint_mm()
-	var height_mm: float = component_data.dimensions_mm.y
+	var height_mm: float = component_data.dimensions_mm.y - _bottom_mm
 	var size_units: Vector3 = Units.mm_v3(fp_mm.x, height_mm, fp_mm.y)
-	var lift_mm: float = BOARD_FLIP_LIFT_MM if _board_flipped else 0.0
 	var origin_units := Vector3(
 		global_position.x - size_units.x * 0.5,
-		global_position.y + Units.mm(lift_mm),
+		global_position.y + Units.mm(_behavior.get_lift_mm() + _bottom_mm),
 		global_position.z - size_units.z * 0.5
 	)
 	return AABB(origin_units, size_units)
@@ -1021,14 +1187,9 @@ func get_pin_world_position_mm(pin_id: String) -> Vector3:
 	var rotated_mm: Vector3 = _get_pin_local_mm(pin_id).rotated(
 		Vector3.UP, deg_to_rad(get_rotation_deg())
 	)
-	return get_position_mm() + rotated_mm
+	return _to_drawn_mm(get_position_mm() + rotated_mm)
 
 
-## Pin position relative to the instance origin in mm. A perfboard pad is a plated through-hole, so
-## it is reported on whichever face points up. During a flip it slides through the hole.
+## Drawn pin position relative to the instance origin in mm.
 func _get_pin_local_mm(pin_id: String) -> Vector3:
-	var local_mm: Vector3 = component_data.get_pin(pin_id)["pos_mm"] as Vector3
-	if _flip_progress <= 0.0:
-		return local_mm
-	local_mm.y *= 1.0 - _flip_progress
-	return Units.to_mm_v3(_get_board_pose() * Units.mm_vec(local_mm))
+	return _behavior.pose_pin_mm(component_data.get_pin(pin_id)["pos_mm"] as Vector3)

@@ -1,0 +1,192 @@
+{
+	"schema_version": 1,
+	"project_name": "Uno_Radar_OLED",
+	"saved_at": "2026-12-25T01:39:09",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Radar - Arduino Uno\n// OLED: SDA and SCL to the Uno. HC-SR04: TRIG to D5, ECHO to D4. SG90 servo: PWM to D3.\n// Buzzer: POS to D8. The rails of the breadboard give 5V and GND to all of them.\n// Select the HC-SR04 while this runs and move its Distance slider in the Inspector:\n// the echo moves on the radar, and closer than 20 cm the buzzer beeps, faster and higher the closer it is.\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n#include <Servo.h>\n\n#define TRIG_PIN 5\n#define ECHO_PIN 4\n#define SERVO_PIN 3\n#define BUZZER_PIN 8\n\n#define RANGE_CM 60\n#define CLOSE_CM 20\n#define STEP_DEG 5\n#define DIRECTIONS 37   // 0 to 180 degrees in steps of 5\n#define TICK_MS 40\n\n// Where the radar is on the display\n#define CENTER_X 64\n#define CENTER_Y 63\n#define RADIUS 50\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\nServo horn;\n\n// 100 * sin() of 0, 5, 10 ... 90 degrees\nconst int SIN_100[] = {0, 9, 17, 26, 34, 42, 50, 57, 64, 71, 77, 82, 87, 91, 94, 97, 98, 100, 100};\n\nint echoes[DIRECTIONS];   // last distance seen in each direction, 0 for none\nint direction = 0;\nint turn = 1;\nint nextBeep = 0;\n\nint sin100(int deg) {\n  if (deg > 90) deg = 180 - deg;\n  return SIN_100[deg / STEP_DEG];\n}\n\nint cos100(int deg) {\n  if (deg > 90) return -SIN_100[(deg - 90) / STEP_DEG];\n  return SIN_100[(90 - deg) / STEP_DEG];\n}\n\nint radarX(int deg, int r) { return CENTER_X + cos100(deg) * r / 100; }\nint radarY(int deg, int r) { return CENTER_Y - sin100(deg) * r / 100; }\n\nvoid drawRadar(int cm) {\n  display.clearDisplay();\n  for (int r = RADIUS; r > 0; r -= 17) {\n    display.drawCircle(CENTER_X, CENTER_Y, r, SSD1306_WHITE);\n  }\n  for (int i = 0; i < DIRECTIONS; i++) {\n    if (echoes[i] > 0) {\n      int r = map(echoes[i], 0, RANGE_CM, 0, RADIUS);\n      display.fillCircle(radarX(i * STEP_DEG, r), radarY(i * STEP_DEG, r), 1, SSD1306_WHITE);\n    }\n  }\n  int angle = direction * STEP_DEG;\n  display.drawLine(CENTER_X, CENTER_Y, radarX(angle, RADIUS), radarY(angle, RADIUS), SSD1306_WHITE);\n\n  display.setCursor(0, 0);\n  if (cm > 0) {\n    display.print(cm);\n    display.print(\"cm\");\n  } else {\n    display.print(\"--\");\n  }\n  if (cm > 0 && cm < CLOSE_CM) {\n    display.setCursor(98, 0);\n    display.print(\"CLOSE\");\n  }\n  display.display();\n}\n\n// tone() stops by itself, so the sweep goes on while it beeps\nvoid beep(int cm) {\n  if (cm == 0 || cm >= CLOSE_CM || millis() < nextBeep) return;\n  tone(BUZZER_PIN, map(cm, 0, CLOSE_CM, 2400, 1200), 40);\n  nextBeep = millis() + constrain(cm * 25, 80, 500);\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  horn.attach(SERVO_PIN);\n  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {\n    Serial.println(\"No display\");\n    for (;;);\n  }\n  display.setTextSize(1);\n  display.setTextColor(SSD1306_WHITE);\n  Serial.println(\"Radar ready\");\n}\n\nvoid loop() {\n  horn.write(direction * STEP_DEG);\n\n  float reading = hcsr04.readCm(TRIG_PIN, ECHO_PIN);  // -1 without a powered sensor\n  int cm = 0;\n  if (reading >= 0 && reading <= RANGE_CM) cm = constrain(int(reading), 1, RANGE_CM);\n  echoes[direction] = cm;\n\n  drawRadar(cm);\n  beep(cm);\n\n  direction += turn;\n  if (direction == 0 || direction == DIRECTIONS - 1) {\n    turn = -turn;\n    Serial.print(\"Sweep done, distance: \");\n    Serial.println(cm);\n  }\n  delay(TICK_MS);\n}\n"
+		},
+		{
+			"instance_id": "oled_ssd1306_096_3",
+			"component_id": "oled_ssd1306_096",
+			"pos_mm": [
+				-60.0,
+				753.0,
+				70.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "servo_sg90_4",
+			"component_id": "servo_sg90",
+			"pos_mm": [
+				84.0,
+				753.0,
+				22.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "sensor_hcsr04_5",
+			"component_id": "sensor_hcsr04",
+			"pos_mm": [
+				36.83,
+				765.0,
+				-55.904
+			],
+			"rot_y_deg": 0.0,
+			"distance_cm": 15.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"ECHO": "H47",
+					"GND": "H48",
+					"TRIG": "H46",
+					"VCC": "H45"
+				}
+			}
+		},
+		{
+			"instance_id": "buzzer_piezo_5v_6",
+			"component_id": "buzzer_piezo_5v",
+			"pos_mm": [
+				11.43,
+				762.5,
+				-35.959
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"NEG": "C38",
+					"POS": "C35"
+				}
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_26",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_23",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_5",
+			"to_instance_id": "oled_ssd1306_096_3",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_6",
+			"to_instance_id": "oled_ssd1306_096_3",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "SCL",
+			"to_instance_id": "oled_ssd1306_096_3",
+			"to_pin_id": "SCL",
+			"color": "#338cf2"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "SDA",
+			"to_instance_id": "oled_ssd1306_096_3",
+			"to_pin_id": "SDA",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D8",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A35",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A38",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_31",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_33",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "F45",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D5",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "F46",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D4",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "F47",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "F48",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_41",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D3",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "PWM",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_37",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_42",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		}
+	]
+}

@@ -2,7 +2,13 @@
   "id": "perfboard_50x70",
   "name": "Perfboard 50x70",
   "category": "Breadboards",
-  "description": "Double-sided FR4 prototyping board, 50 x 70 mm, with 192 plated through-hole pads (A1 to L16) at 2.54 mm pitch for permanent soldered circuits.",
+  "description": "Double-sided FR4 prototyping board, 50 x 70 mm, with 192 plated through-hole pads (A1 to L16) at 2.54 mm pitch for permanent soldered circuits. Boards with pin rows can be soldered in; the Uno R3 stays beside it.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "Passive · Solder",
+    "compatible_boards": "Nano V3, ESP32 family, STM32 Blue Pill (soldered in); Uno R3 (wires only)",
+    "incompatible_with": "Uno R3 does not mount on it: connect it with jumper wires."
+  },
   "dimensions_mm": {
     "x": 50.0,
     "y": 1.6,
@@ -14,5 +20,9 @@
     "rows": 16,
     "pitch_mm": 2.54,
     "origin_offset_mm": [0.0, 0.0]
+  },
+  "mounting_holes": {
+    "diameter_mm": 3.2,
+    "positions_mm": [[-21.5, -31.5], [21.5, -31.5], [-21.5, 31.5], [21.5, 31.5]]
   }
 }

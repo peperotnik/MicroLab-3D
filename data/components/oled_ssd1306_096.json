@@ -2,7 +2,17 @@
   "id": "oled_ssd1306_096",
   "name": "0.96\" I2C OLED (SSD1306)",
   "category": "Displays",
-  "description": "0.96-inch 128x64 monochrome OLED display module with SSD1306 controller and 4-pin I2C header.",
+  "description": "0.96-inch 128x64 monochrome OLED display with an SSD1306 controller and a 4-pin I2C header, for 3.0–5.5 V. Its framebuffer takes 1 KB of the board's SRAM, which is half of an Uno R3 or Nano V3.",
+  "specs": {
+    "vcc_min_v": 3.0,
+    "vcc_max_v": 5.5,
+    "logic_v_max": 5.5,
+    "interface": "I2C",
+    "sram_overhead_bytes": 1024,
+    "badge": "3.3–5V · I2C · 1 KB RAM",
+    "compatible_boards": "All boards (Uno R3/Nano V3, ESP32, STM32)",
+    "incompatible_with": "Uses 1 KB SRAM framebuffer (50% of Uno R3/Nano V3 2 KB RAM); incompatible with direct 9V power."
+  },
   "dimensions_mm": {
     "x": 27.0,
     "y": 4.5,
@@ -11,10 +21,14 @@
   "model_path": "res://assets/models/components/oled_ssd1306_096.glb",
   "blockout_color": "#14243B",
   "pins": [
-    { "id": "GND", "pos_mm": [-3.81, 4.5, -11.5], "type": "gnd" },
-    { "id": "VCC", "pos_mm": [-1.27, 4.5, -11.5], "type": "power" },
-    { "id": "SCL", "pos_mm": [1.27, 4.5, -11.5], "type": "i2c" },
-    { "id": "SDA", "pos_mm": [3.81, 4.5, -11.5], "type": "i2c" }
+    { "id": "GND", "pos_mm": [-3.81, 4.5, -11.5], "type": "gnd", "male_pin": { "length_mm": 0.6 } },
+    { "id": "VCC", "pos_mm": [-1.27, 4.5, -11.5], "type": "power", "male_pin": { "length_mm": 0.6 } },
+    { "id": "SCL", "pos_mm": [1.27, 4.5, -11.5], "type": "i2c", "male_pin": { "length_mm": 0.6 } },
+    { "id": "SDA", "pos_mm": [3.81, 4.5, -11.5], "type": "i2c", "male_pin": { "length_mm": 0.6 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [0.0, 4.5, 2.224], "size_mm": [22.3, 11.3] }
   ],
   "simulation": {
     "type": "oled_ssd1306",

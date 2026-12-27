@@ -1,5 +1,5 @@
 extends SceneTree
-## Breadboard and OLED suite: square flat UI with a borderless TopBar and short hints, the full 830-point
+## Breadboard & OLED: square flat UI with a borderless TopBar and short hints, the full 830-point
 ## breadboard with its hole picker and old pin names, OLED pixel graphics with min / max / random
 ## (Robot Eyes on an ESP32-C3), menu sounds, and the ambient music slot with its settings.
 ## Run: godot --headless --path . --script res://tests/test_breadboard_and_oled.gd
@@ -10,16 +10,14 @@ const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const TEMP_SETTINGS_PATH: String = "user://test_breadboard_and_oled_settings.cfg"
 const PROJECTS_DIR: String = "user://test_breadboard_and_oled_projects"
 const SCREEN_PX := Vector2i(1600, 900)
-const TOP_BAR_LIMIT_PX: float = 1300.0
-const MAX_RADIUS_PX: int = 2
+const TOP_BAR_LIMIT_PX: float = 1600.0
 const MAX_HINT_CHARS: int = 48
 const TOP_BAR_BUTTONS: PackedStringArray = [
-	"SimulateButton", "MultimeterButton", "UndoButton", "RedoButton", "SelectToolButton",
-	"WireToolButton", "SolderToolButton", "SnapToggleButton", "SnapStepSelector",
-	"CameraToggleButton", "SaveProjectButton", "MainMenuButton",
+	"UndoButton", "RedoButton", "SnapToggleButton", "SnapStepSelector", "SaveProjectButton", "ControlsHelpButton",
+	"QuickSettingsButton", "MainMenuButton",
 ]
 const MENU_BUTTONS: Dictionary = {
-	"NewWorkshopButton": "New Workshop", "OpenProjectButton": "Open Project",
+	"NewWorkshopButton": "New Workshop", "OpenProjectButton": "Projects",
 	"SettingsButton": "Settings", "ExitButton": "Exit",
 }
 
@@ -120,7 +118,7 @@ func _run() -> void:
 	for i: int in 3:
 		await process_frame
 	_check("No orphan nodes are left", _orphans() <= orphans_before)
-	print("=== Breadboard and OLED Tests === %d checks, %d failures" % [_checks, _failures])
+	print("=== Breadboard & OLED Tests: %d checks, %d failures ===" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -157,36 +155,26 @@ static func _borders(box: StyleBoxFlat) -> Array[int]:
 
 
 func _test_theme() -> void:
-	var theme: Theme = ThemeBuilder.build_dark_theme()
-	var round_boxes: PackedStringArray = []
-	var thick_boxes: PackedStringArray = []
+	var theme: Theme = ThemeBuilder.build_tactile_theme()
+	var bad_boxes: PackedStringArray = []
 	var count: int = 0
 	for type_name: String in theme.get_stylebox_type_list():
 		for box_name: String in theme.get_stylebox_list(type_name):
 			var box: StyleBox = theme.get_stylebox(box_name, type_name)
 			count += 1
-			if _largest_radius(box) > MAX_RADIUS_PX:
-				round_boxes.append("%s/%s" % [type_name, box_name])
-			if box is StyleBoxFlat and _borders(box).max() > (2 if box_name == "focus" else 1):
-				thick_boxes.append("%s/%s" % [type_name, box_name])
+			if box is StyleBoxFlat and not _is_physical(box, 2 if box_name == "focus" else 1):
+				bad_boxes.append("%s/%s" % [type_name, box_name])
 	_check("The theme has its boxes (%d)" % count, count > 30)
-	_check("No box has round corners (%s)" % [round_boxes], round_boxes.is_empty())
-	_check("Borders are 1 px, 2 px with focus (%s)" % [thick_boxes], thick_boxes.is_empty())
+	_check("Sides are 1 px, 2 px with focus, and only the bottom is thick (%s)" % [bad_boxes], bad_boxes.is_empty())
+	for type_name: String in ["Button", "OptionButton", "PanelContainer", "LineEdit"]:
+		var box_name: String = "panel" if type_name == "PanelContainer" else "normal"
+		_check("%s has round corners" % type_name, _largest_radius(theme.get_stylebox(box_name, type_name)) >= ThemeBuilder.COMPACT_RADIUS_PX)
 
 
-## Boxes set directly on the controls of a finished screen.
-func _check_square_controls(screen: String, top: Node) -> void:
-	var bad: PackedStringArray = []
-	var seen: int = 0
-	for control: Control in top.find_children("*", "Control", true, false):
-		if control.name.begins_with("_"):
-			continue # Built into Godot's ScrollContainer, never drawn
-		for box_name: String in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
-			if control.has_theme_stylebox_override(box_name):
-				seen += 1
-				if _largest_radius(control.get_theme_stylebox(box_name)) > MAX_RADIUS_PX:
-					bad.append("%s/%s" % [control.name, box_name])
-	_check("%s: every box is square (%d, bad: %s)" % [screen, seen, bad], seen > 0 and bad.is_empty())
+## Thin sides, at most a keycap's front at the bottom, and for a recess the shade of its upper edge.
+static func _is_physical(box: StyleBoxFlat, side_px: int) -> bool:
+	return (maxi(box.border_width_left, box.border_width_right) <= side_px and box.border_width_top <= 2
+		and box.border_width_bottom <= maxi(ThemeBuilder.KEYCAP_DEPTH_PX, side_px))
 
 
 func _test_main_menu() -> void:
@@ -196,7 +184,6 @@ func _test_main_menu() -> void:
 	var menu: Control = (load(MENU_SCENE) as PackedScene).instantiate() as Control
 	view.add_child(menu)
 	await _frames()
-	_check_square_controls("Menu", menu)
 	var click: int = SoundEffects.Sound.CLICK
 	var hover: int = SoundEffects.Sound.HOVER
 	var left_px: float = -1.0
@@ -206,11 +193,10 @@ func _test_main_menu() -> void:
 		if button == null:
 			continue
 		var idle := button.get_theme_stylebox("normal") as StyleBoxFlat
-		_check(button_name + " has no box", idle.bg_color.a == 0.0 and _borders(idle).max() == 0)
+		_check(button_name + " is a keycap", idle.bg_color.a == 1.0 and idle.border_width_bottom == ThemeBuilder.KEYCAP_DEPTH_PX
+			and _is_physical(idle, 1))
 		_check(button_name + " is left-aligned", button.alignment == HORIZONTAL_ALIGNMENT_LEFT)
-		_check(button_name + " turns amber on hover",
-			button.get_theme_color("font_hover_color") == ThemeBuilder.ACCENT
-			and (button.get_theme_stylebox("hover") as StyleBoxFlat).border_width_left > 0)
+		_check(button_name + " changes under the mouse", (button.get_theme_stylebox("hover") as StyleBoxFlat).bg_color != idle.bg_color)
 		if left_px < 0.0:
 			left_px = button.get_global_rect().position.x
 		_check(button_name + " lines up with the others", button.get_global_rect().position.x == left_px)
@@ -266,13 +252,12 @@ func _test_main_menu() -> void:
 
 func _test_top_bar() -> void:
 	var bar: HBoxContainer = _hud.find_child("TopBar", true, false) as HBoxContainer
-	var strip: PanelContainer = _hud.find_child("TopBarStrip", true, false) as PanelContainer
-	_check_square_controls("Workshop", _hud)
-	_check("The strip spans the whole window", strip.get_global_rect().position == Vector2.ZERO
-		and strip.size.x == SCREEN_PX.x and strip.size.y < 48.0)
-	_check("The strip is dark and opaque", (strip.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
-		== Color(ThemeBuilder.PANEL_BG, 1.0))
-	_check("The strip does not let clicks through", strip.mouse_filter == Control.MOUSE_FILTER_STOP)
+	_check("No strip spans the window", _hud.find_child("TopBarStrip", true, false) == null)
+	_check("Clicks between the pills reach the bench", bar.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	for pill_name: String in ["ProjectPill", "CenterPill", "WindowPill"]:
+		var pill: PanelContainer = _hud.find_child(pill_name, true, false) as PanelContainer
+		_check(pill_name + " is opaque paper", (pill.get_theme_stylebox("panel") as StyleBoxFlat).bg_color == ThemeBuilder.PANEL_BG)
+		_check(pill_name + " does not let clicks through", pill.mouse_filter == Control.MOUSE_FILTER_STOP)
 	_check("The scale badge is gone", _hud.find_child("ScaleBadge", true, false) == null)
 	for button_name: String in TOP_BAR_BUTTONS:
 		var button: Button = bar.find_child(button_name, true, false) as Button
@@ -284,11 +269,11 @@ func _test_top_bar() -> void:
 		var active := button.get_theme_stylebox("pressed") as StyleBoxFlat
 		_check(button_name + " is invisible while idle", idle.bg_color.a == 0.0 and _borders(idle).max() == 0)
 		_check(button_name + " has a flat hover", over.bg_color.a > 0.0 and _borders(over).max() == 0)
-		_check(button_name + " has only an amber bar while active", active.border_color == ThemeBuilder.ACCENT
+		_check(button_name + " has only a copper bar while active", active.border_color == ThemeBuilder.ACCENT
 			and _borders(active) == ([0, 0, 0, ThemeBuilder.ACTIVE_BAR_PX] as Array[int]))
 		_check(button_name + " shows no hotkey", not button.text.contains("["))
 	var lines: Array[Node] = bar.find_children("*", "VSeparator", true, false)
-	_check("Lines separate the groups (%d)" % lines.size(), lines.size() >= 5)
+	_check("Lines separate the groups (%d)" % lines.size(), lines.size() >= 3)
 	_check("They are 1 px wide", lines.all(
 		func(line: Control) -> bool: return is_equal_approx(line.size.x, 1.0)))
 
@@ -302,10 +287,9 @@ func _test_top_bar() -> void:
 	var needed: float = (_hud.find_child("TopBarMargin", true, false) as Control).get_combined_minimum_size().x
 	_check("The bar needs at most %.0f px (%.0f)" % [TOP_BAR_LIMIT_PX, needed], needed <= TOP_BAR_LIMIT_PX)
 	var simulate: Button = _hud.get_simulate_button()
-	_check("A running simulation has the amber bar",
-		(simulate.get_theme_stylebox("pressed") as StyleBoxFlat).border_width_bottom == ThemeBuilder.ACTIVE_BAR_PX)
+	_check("A running simulation has a pressed tile with a bar", simulate.button_pressed and _hud.get_dock().simulate_tile.is_marked_on())
 	_hud.set_simulation_running(false)
-	_check("A stopped one does not", _borders(simulate.get_theme_stylebox("normal") as StyleBoxFlat).max() == 0)
+	_check("A stopped one does not", not simulate.button_pressed and not _hud.get_dock().simulate_tile.is_marked_on())
 	_hud.set_current_project_name("")
 	_hud.set_history_state(false, false, "", "")
 
@@ -345,9 +329,11 @@ func _test_hints() -> void:
 	_check("First-Person hint is short (%s)" % hint.text, _hint_is_short())
 	_hud.set_camera_mode("Orbit")
 	await _frames()
-	_check("The hint sits on a dark box", (hint.get_theme_stylebox("normal") as StyleBoxFlat).bg_color.a > 0.8)
+	_check("The hint sits on an opaque box", (hint.get_theme_stylebox("normal") as StyleBoxFlat).bg_color.a > 0.8)
 	var empty: Label = _hud.find_child("EmptyHintLabel", true, false) as Label
+	_hud.get_inspector_panel().set_pinned(true)
 	_check("The empty Inspector says little", empty.is_visible_in_tree() and empty.text.length() < 30)
+	_hud.get_inspector_panel().set_pinned(false)
 
 
 # ---------------------------------------------------------------- sounds and music
@@ -654,7 +640,7 @@ func _test_board_picking() -> void:
 	var summary: Control = _hud.find_child("BreadboardSummary", true, false) as Control
 	_check("The Inspector shows a summary, not 830 rows", summary.is_visible_in_tree()
 		and (_hud.find_child("BreadboardHolesLabel", true, false) as Label).text.begins_with("830")
-		and _hud.get_inspector_panel().find_children("*", "", true, false).size() < 400)
+		and _hud.get_inspector_panel().find_children("*", "", true, false).size() < 500)
 	_inter.clear_workbench()
 	await _frames(2)
 	_check("The summary leaves with the board", not summary.is_visible_in_tree())

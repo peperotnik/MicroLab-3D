@@ -1,0 +1,1442 @@
+keys,en,uk
+# is only allowed at the start of a line,# is only allowed at the start of a line,Символ # дозволено лише на початку рядка
+#%s is never closed: missing #endif,#%s is never closed: missing #endif,Директиву #%s не закрито: бракує #endif
+#%s is not supported,#%s is not supported,Директива #%s не підтримується
+#%s is not supported: use #ifdef or #ifndef,#%s is not supported: use #ifdef or #ifndef,Директива #%s не підтримується: використовуйте #ifdef або #ifndef
+#%s needs a name,#%s needs a name,Директива #%s потребує імені
+#%s without a matching #ifdef or #ifndef,#%s without a matching #ifdef or #ifndef,Директива #%s без відповідного #ifdef або #ifndef
+"#include needs a file name, like <Servo.h>","#include needs a file name, like <Servo.h>","#include потребує назви файлу, наприклад <Servo.h>"
+% needs whole numbers,% needs whole numbers,Оператор % потребує цілих чисел
+%.0f mA · %.2f V,%.0f mA · %.2f V,%.0f мА · %.2f В
+"%.0f mW of heat, it takes %.0f mW at most","%.0f mW of heat, it takes %.0f mW at most","розсіює %.0f мВт тепла, максимум %.0f мВт"
+"%.1f A through it, it takes %.0f A at most","%.1f A through it, it takes %.0f A at most","струм %.1f А, максимум %.0f А"
+%.1f mm (%s),%.1f mm (%s),%.1f мм (%s)
+"%.1f V across it, it takes %s at most","%.1f V across it, it takes %s at most","напруга %.1f В, максимум %s"
+"%.1f V on pin %s, it takes %s at most","%.1f V on pin %s, it takes %s at most","%.1f В на піні %s, максимум %s"
+"%.1f V the wrong way round, POS and NEG are swapped","%.1f V the wrong way round, POS and NEG are swapped",зворотна полярність %.1f В: переплутано POS і NEG
+%.1fV on the %s pin of %s: it takes %s at most,%.1fV on the %s pin of %s: it takes %s at most,%.1f В на піні %s компонента %s: максимум %s
+%.1fV signal on %s %s pin %s — use a voltage divider,%.1fV signal on %s %s pin %s — use a voltage divider,Сигнал %.1f В на %s %s (пін %s) — використайте дільник напруги
+%.1fV signal on %s pin %s: it takes %s at most,%.1fV signal on %s pin %s: it takes %s at most,Сигнал %.1f В на %s (пін %s): максимум %s
+%d × %d · %d pads · %.2f mm,%d × %d · %d pads · %.2f mm,%d × %d · %d майд. · %.2f мм
+%d × %d holes,%d × %d holes,%d × %d отворів
+%d KB,%d KB,%d КБ
+%d mA,%d mA,%d мА
+%d mA total,%d mA total,%d мА разом
+%d mA/pin,%d mA/pin,%d мА/пін
+%d MB,%d MB,%d МБ
+%d MHz,%d MHz,%d МГц
+%d mm/s,%d mm/s,%d мм/с
+%d more in the Serial Monitor,%d more in the Serial Monitor,ще %d у моніторі порту
+%d parts · %d wires,%d parts · %d wires,%d дет. · %d дрот.
+%d pins,%d pins,%d пінів
+%d RPM,%d RPM,%d об/хв
+%d saved projects,%d saved projects,Збережених проєктів: %d
+%d-bit ADC,%d-bit ADC,%d-бітний ADC
+%s   V1 %s   V2 %s   ΔV %s,%s   V1 %s   V2 %s   ΔV %s,%s   V1 %s   V2 %s   ΔV %s
+%s %d%% · %s of %s bytes,%s %d%% · %s of %s bytes,%s %d%% · %s із %s байт
+%s (%d nets),%s (%d nets),%s (%d ланцюгів)
+%s (%d pins),%s (%d pins),%s (%d пінів)
+%s (limit %.0f Ω),%s (limit %.0f Ω),%s (поріг %.0f Ом)
+"%s [%s]
+Local: %.2f, %.2f, %.2f mm","%s [%s]
+Local: %.2f, %.2f, %.2f mm","%s [%s]
+Локально: %.2f, %.2f, %.2f мм"
+%s · %s %s mm,%s · %s %s mm,%s · %s %s мм
+%s burned out: %s,%s burned out: %s,%s згорів: %s
+%s bytes,%s bytes,%s байт
+%s cannot be fixed to the enclosure.,%s cannot be fixed to the enclosure.,%s не можна закріпити на корпусі.
+%s cannot be used as a name,%s cannot be used as a name,%s не може бути іменем
+%s cavity,%s cavity,Порожнина %s
+%s Choose Main Menu again to leave without the last changes.,%s Choose Main Menu again to leave without the last changes.,"%s Натисніть «Головне меню» ще раз, щоб вийти без останніх змін."
+%s copy,%s copy,%s (копія)
+%s could be a pin or a binary number: write P%s or 0b%s,%s could be a pin or a binary number: write P%s or 0b%s,%s може бути піном або двійковим числом: напишіть P%s або 0b%s
+%s Flash,%s Flash,%s Flash
+'%s' has more than %d elements,'%s' has more than %d elements,'%s' має понад %d елементів
+%s has no EEPROM: nothing is stored,%s has no EEPROM: nothing is stored,%s не має EEPROM: нічого не збережено
+%s has no LED_BUILTIN,%s has no LED_BUILTIN,%s не має LED_BUILTIN
+'%s' has too many dimensions: %d is the most,'%s' has too many dimensions: %d is the most,'%s' має забагато вимірів: максимум %d
+%s includes itself,%s includes itself,%s підключає сам себе
+'%s' is a constant and cannot be changed,'%s' is a constant and cannot be changed,"'%s' — константа, її не можна змінювати"
+"'%s' is a constant, but %s() could change it: write const before '%s' there","'%s' is a constant, but %s() could change it: write const before '%s' there","'%s' — константа, але %s() може її змінити: додайте const перед '%s'"
+'%s' is a variable: attachInterrupt() needs the name of a function,'%s' is a variable: attachInterrupt() needs the name of a function,'%s' — змінна: attachInterrupt() потребує імені функції
+'%s' is already defined,'%s' is already defined,'%s' вже оголошено
+"'%s' is an array: use one of its elements, like %s[0]","'%s' is an array: use one of its elements, like %s[0]","'%s' — масив: зверніться до елемента, наприклад %s[0]"
+%s is locked. Unlock it first.,%s is locked. Unlock it first.,%s заблоковано. Спочатку розблокуйте.
+'%s' is not an array,'%s' is not an array,'%s' не є масивом
+'%s' is not an ASCII character: use a String,'%s' is not an ASCII character: use a String,'%s' не є ASCII-символом: використовуйте String
+"%s is not parallel to the enclosure, so its side opening is left out.","%s is not parallel to the enclosure, so its side opening is left out.","%s не паралельний корпусу, тому його бічний отвір пропущено."
+%s is not running a sketch: nothing was sent,%s is not running a sketch: nothing was sent,%s не виконує скетч: нічого не надіслано
+'%s' is not supported,'%s' is not supported,'%s' не підтримується
+'%s' is only allowed directly inside a switch,'%s' is only allowed directly inside a switch,'%s' дозволено лише безпосередньо всередині switch
+%s is overheating: %s,%s is overheating: %s,%s перегрівається: %s
+%s is plugged into a board. Pull it out first to fix it to the enclosure.,%s is plugged into a board. Pull it out first to fix it to the enclosure.,"%s вставлено в плату. Спочатку витягніть його, щоб закріпити на корпусі."
+"%s is too large for its side of the enclosure: it needs %.1f × %.1f mm, but only %.1f × %.1f mm are free.","%s is too large for its side of the enclosure: it needs %.1f × %.1f mm, but only %.1f × %.1f mm are free.","%s завеликий для цієї стінки корпусу: потрібно %.1f × %.1f мм, а вільно лише %.1f × %.1f мм."
+%s is too small for walls of %.1f mm.,%s is too small for walls of %.1f mm.,%s замалий для стінок %.1f мм.
+%s is wired to the perfboard but %d mm away from it. Move it within %d mm to put it into the enclosure.,%s is wired to the perfboard but %d mm away from it. Move it within %d mm to put it into the enclosure.,"%s підключено до перфоплати, але на відстані %d мм. Перемістіть у межі %d мм, щоб умістити в корпус."
+'%s' needs #include <%s> at the top of the sketch,'%s' needs #include <%s> at the top of the sketch,'%s' потребує #include <%s> на початку скетчу
+%s needs %s (getting %.1fV),%s needs %s (getting %.1fV),%s потребує %s (отримує %.1f В)
+"%s needs %s (getting %.1fV): too much, it would be damaged","%s needs %s (getting %.1fV): too much, it would be damaged","%s потребує %s (отримує %.1f В): забагато, можливе пошкодження"
+"'%s' needs a number, not a String","'%s' needs a number, not a String","'%s' потребує числа, а не String"
+'%s' needs a size,'%s' needs a size,'%s' потребує розміру
+'%s' needs a size or a list of values,'%s' needs a size or a list of values,'%s' потребує розміру або списку значень
+"'%s' needs the number of LEDs and a pin: %s %s(8, 6, NEO_GRB + NEO_KHZ800);","'%s' needs the number of LEDs and a pin: %s %s(8, 6, NEO_GRB + NEO_KHZ800);","'%s' потребує кількості світлодіодів і піна: %s %s(8, 6, NEO_GRB + NEO_KHZ800);"
+"'%s' needs the size of the display and its bus: %s %s(128, 64, &Wire, -1);","'%s' needs the size of the display and its bus: %s %s(128, 64, &Wire, -1);","'%s' потребує розміру дисплея та шини: %s %s(128, 64, &Wire, -1);"
+%s of bend %d in mm,%s of bend %d in mm,%s згину %d у мм
+%s pin %s,%s pin %s,%s пін %s
+"%s reaches %.1f mm into the enclosure, but only %.1f mm are free there.","%s reaches %.1f mm into the enclosure, but only %.1f mm are free there.","%s заходить на %.1f мм усередину корпусу, але там вільно лише %.1f мм."
+%s SRAM,%s SRAM,%s SRAM
+"%s through all pins together, the board takes %d mA at most","%s through all pins together, the board takes %d mA at most","%s через усі піни разом, плата витримує максимум %d мА"
+"%s through it, it takes %.0f mA at most","%s through it, it takes %.0f mA at most","%s через нього, максимум %.0f мА"
+"%s through pin %s, it takes %d mA at most","%s through pin %s, it takes %d mA at most","%s через пін %s, максимум %d мА"
+%s V/div,%s V/div,%s В/под.
+%s Ω,%s Ω,%s Ом
+%s() ended without returning a value,%s() ended without returning a value,%s() завершилась без повернення значення
+%s() is void and cannot return a value,%s() is void and cannot return a value,%s() має тип void і не може повертати значення
+%s() must be written as void %s(),%s() must be written as void %s(),%s() слід оголосити як void %s()
+%s() must return a value,%s() must return a value,%s() має повертати значення
+%s() needs an array like %s for '%s',%s() needs an array like %s for '%s',%s() потребує масив на зразок %s для '%s'
+"%s() takes %d arguments, not %d","%s() takes %d arguments, not %d","%s() приймає %d аргум., а не %d"
+"%s() takes %d or %d arguments, not %d","%s() takes %d or %d arguments, not %d","%s() приймає %d або %d аргум., а не %d"
+"%s() takes %d to %d arguments, not %d","%s() takes %d to %d arguments, not %d","%s() приймає від %d до %d аргум., а не %d"
+"%s() takes 1 argument, not %d","%s() takes 1 argument, not %d","%s() приймає 1 аргумент, а не %d"
+"%s() takes the number of the LED and one color, or red, green and blue","%s() takes the number of the LED and one color, or red, green and blue","%s() приймає номер світлодіода й один колір або червоний, зелений та синій"
+"%s: another source holds its output at %.1f V, the wrong way round. Check POS and NEG.","%s: another source holds its output at %.1f V, the wrong way round. Check POS and NEG.",%s: інше джерело тримає на виході %.1f В у зворотній полярності. Перевірте POS і NEG.
+%s: its coil made a voltage spike when it was switched off. Put a 1N4007 across COIL1 and COIL2.,%s: its coil made a voltage spike when it was switched off. Put a 1N4007 across COIL1 and COIL2.,%s: котушка створила сплеск напруги при вимкненні. Поставте діод 1N4007 між COIL1 і COIL2.
+"%s: the circuit holds its output at %.1f V, above the %s V that it is set to. It delivers nothing and takes nothing back.","%s: the circuit holds its output at %.1f V, above the %s V that it is set to. It delivers nothing and takes nothing back.","%s: схема тримає вихід на %.1f В, вище заданих %s В. Живлення не подається і струм не поглинається."
+"[BOOT] BOOT0 and BOOT1 are 1: the board starts from RAM, not the sketch. Set BOOT0 to 0 and press RESET.","[BOOT] BOOT0 and BOOT1 are 1: the board starts from RAM, not the sketch. Set BOOT0 to 0 and press RESET.","[BOOT] BOOT0 та BOOT1 = 1: плата запускається з RAM, а не зі скетчу. Переведіть BOOT0 у 0 і натисніть RESET."
+[BOOT] BOOT0 is 1: the bootloader runs instead of the sketch. Set BOOT0 to 0 and press RESET.,[BOOT] BOOT0 is 1: the bootloader runs instead of the sketch. Set BOOT0 to 0 and press RESET.,[BOOT] BOOT0 = 1: замість скетчу запущено завантажувач. Переведіть BOOT0 у 0 і натисніть RESET.
+[ERROR] %s,[ERROR] %s,[ПОМИЛКА] %s
+"[ERROR] %s, Line %d: %s","[ERROR] %s, Line %d: %s","[ПОМИЛКА] %s, рядок %d: %s"
+[ERROR] Line %d: %s,[ERROR] Line %d: %s,[ПОМИЛКА] Рядок %d: %s
+[RST] Reset button pressed,[RST] Reset button pressed,[RST] Натиснуто кнопку RESET
+[WARNING] %s,[WARNING] %s,[ПОПЕРЕДЖЕННЯ] %s
+"[WARNING] Low memory available, stability problems may occur.","[WARNING] Low memory available, stability problems may occur.","[ПОПЕРЕДЖЕННЯ] Мало вільної пам'яті, можлива нестабільна робота."
+'{' is never closed: missing '}','{' is never closed: missing '}','{' не закрито: бракує '}'
+⚠ LED Overcurrent: add a current-limiting resistor,⚠ LED Overcurrent: add a current-limiting resistor,⚠ Перевантаження по струму LED: додайте обмежувальний резистор
+⚠ SHORT CIRCUIT DETECTED: power ↔ gnd,⚠ SHORT CIRCUIT DETECTED: power ↔ gnd,⚠ ВИЯВЛЕНО КОРОТКЕ ЗАМИКАННЯ: живлення ↔ GND
+0 to 30 V (adjustable while simulating),0 to 30 V (adjustable while simulating),Від 0 до 30 В (регулюється під час симуляції)
+"0% = dark, 50% = room light, 100% = bright (adjustable while simulating)","0% = dark, 50% = room light, 100% = bright (adjustable while simulating)","0% = темно, 50% = кімнатне світло, 100% = яскраво (працює під час симуляції)"
+"0% = wiper at PIN_1, 100% = wiper at PIN_3 (adjustable while simulating)","0% = wiper at PIN_1, 100% = wiper at PIN_3 (adjustable while simulating)","0% = повзунок біля PIN_1, 100% = біля PIN_3 (працює під час симуляції)"
+0.01 to 3 A (adjustable while simulating). The supply never gives more than this.,0.01 to 3 A (adjustable while simulating). The supply never gives more than this.,Від 0.01 до 3 А (регулюється під час симуляції). БЖ не видасть більший струм.
+1 saved project,1 saved project,1 збережений проєкт
+1 Ω to 10 MΩ (adjustable while simulating),1 Ω to 10 MΩ (adjustable while simulating),Від 1 Ом до 10 МОм (регулюється під час симуляції)
+1-Wire,1-Wire,1-Wire
+1-Wire Digital (DIN),1-Wire Digital (DIN),1-Wire цифровий (DIN)
+3× PWM,3× PWM,3× ШІМ
+3D Electronics Workshop,3D Electronics Workshop,3D-майстерня електроніки
+3D Print File,3D Print File,Файл для 3D-друку
+7-Seg Common Cathode,7-Seg Common Cathode,7-сегм. спільний катод
+7-Segment,7-Segment,7-сегментний
+7-Segment Counter,7-Segment Counter,7-сегментний лічильник
+9 V battery,9 V battery,Батарея 9 В
+a character,a character,символ
+A floor opening of %s is below a standoff and is left out.,A floor opening of %s is below a standoff and is left out.,"Отвір у дні для %s потрапляє під стійку, тому його пропущено."
+A function cannot start inside another one: is a '}' missing above?,A function cannot start inside another one: is a '}' missing above?,Функція не може починатися всередині іншої: чи не пропущено '}' вище?
+"A number is needed here, not a void function","A number is needed here, not a void function","Тут потрібне число, а не функція void"
+"A number is needed here, not text","A number is needed here, not text","Тут потрібне число, а не текст"
+A parameter cannot be void,A parameter cannot be void,Параметр не може мати тип void
+A sketch can only use one display,A sketch can only use one display,Скетч може використовувати лише один дисплей
+A sketch can use up to %d servos,A sketch can use up to %d servos,Скетч може керувати не більше ніж %d сервоприводами
+A value cannot be converted to void,A value cannot be converted to void,Значення не можна перетворити у void
+A variable cannot be declared directly in a case: put { } around its statements,A variable cannot be declared directly in a case: put { } around its statements,Змінну не можна оголошувати прямо в case: обгорніть блок у { }
+A variable cannot be void,A variable cannot be void,Змінна не може мати тип void
+A void function has no value,A void function has no value,Функція void не повертає значення
+A void function has no value to print,A void function has no value to print,Функція void не має значення для виведення
+A wire already connects these two pins,A wire already connects these two pins,Дріт уже з'єднує ці два піни
+A WS2812B expects NEO_GRB: with another type the colors of the real LEDs are mixed up,A WS2812B expects NEO_GRB: with another type the colors of the real LEDs are mixed up,WS2812B очікує NEO_GRB: з іншим типом кольори реальних світлодіодів переплутаються
+Add a box,Add a box,Додати паралелепіпед
+Add a box with round edges,Add a box with round edges,Додати блок із заокругленими ребрами
+Add a copy 5 mm beside it,Add a copy 5 mm beside it,Додати копію на 5 мм поруч
+Add a cylinder,Add a cylinder,Додати циліндр
+"Add a matching hole inside of the selected solid, open at the top in the base and at the bottom in the lid","Add a matching hole inside of the selected solid, open at the top in the base and at the bottom in the lid",Додати порожнину всередині обраного тіла: відкриту зверху в основі та знизу в кришці
+"Add a slope: high at the back, flat at the front","Add a slope: high at the back, flat at the front","Додати скіс: вищий ззаду, плоский спереду"
+"Add a tab, such as helper.h","Add a tab, such as helper.h","Додати вкладку, наприклад helper.h"
+Add a tube that is open at both ends,Add a tube that is open at both ends,"Додати трубку, відкриту з обох кінців"
+Add Bend,Add Bend,Додати згин
+Add Cutout,Add Cutout,Додати отвір
+Add half a sphere,Add half a sphere,Додати півсферу
+Add Shape,Add Shape,Додати фігуру
+Add Solder Bridge,Add Solder Bridge,Додати перемичку пайки
+Add the four standoffs of the perfboard to the base,Add the four standoffs of the perfboard to the base,Додати чотири стійки під перфоплату в основу
+Add to,Add to,Додати в
+Add Wire,Add Wire,Додати дріт
+Addressable RGB LEDs,Addressable RGB LEDs,Адресні RGB-світлодіоди
+Adds material,Adds material,Додає матеріал
+Adjust Distance,Adjust Distance,Змінити відстань
+Adjust Light Level,Adjust Light Level,Змінити освітленість
+Adjust Potentiometer,Adjust Potentiometer,Повернути потенціометр
+Adjust Temperature,Adjust Temperature,Змінити температуру
+All,All,Усі
+All Cutouts,All Cutouts,Усі отвори
+All settings…,All settings…,Усі налаштування…
+Ambient Music,Ambient Music,Фонова музика
+Ambient Music is off in Settings,Ambient Music is off in Settings,Фонову музику вимкнено в налаштуваннях
+"An enclosure has no side ""%s"" for parts.","An enclosure has no side ""%s"" for parts.","У корпусу немає сторони ""%s"" для деталей."
+An enclosure needs a perfboard with mounting holes.,An enclosure needs a perfboard with mounting holes.,Для корпусу потрібна перфоплата з монтажними отворами.
+An evening at the bench: the lamp and little else,An evening at the bench: the lamp and little else,Вечірня майстерня: тепла настільна лампа
+An interrupt can only call a function without parameters: void %s(),An interrupt can only call a function without parameters: void %s(),Переривання може викликати лише функцію без параметрів: void %s()
+An opening of %s is too close to an edge of the enclosure and is left out.,An opening of %s is too close to an edge of the enclosure and is left out.,"Отвір для %s занадто близько до краю корпусу, тому його пропущено."
+An opening of %s is too close to an edge of the enclosure and was made smaller.,An opening of %s is too close to an edge of the enclosure and was made smaller.,Отвір для %s занадто близько до краю корпусу — його зменшено.
+An opening of %s runs into the lip of the lid and is left out.,An opening of %s runs into the lip of the lid and is left out.,"Отвір для %s зачіпає бортик кришки, тому його пропущено."
+An opening of %s runs into the lip of the lid and was made smaller.,An opening of %s runs into the lip of the lid and was made smaller.,Отвір для %s зачіпає бортик кришки — його зменшено.
+Analog (Variable Ω),Analog (Variable Ω),Аналоговий (змінний опір)
+Analog / ADC,Analog / ADC,Аналоговий / ADC
+Analog X/Y + Digital SW,Analog X/Y + Digital SW,Аналоговий X/Y + цифровий SW
+analogWrite() on %s: this pin of %s has no PWM and only turns fully on or off. PWM pins: %s,analogWrite() on %s: this pin of %s has no PWM and only turns fully on or off. PWM pins: %s,analogWrite() на %s: цей пін %s не має ШІМ і лише вмикається або вимикається. Піни ШІМ: %s
+Animation,Animation,Анімація
+ARMED,ARMED,ОЧІКУВ.
+Arrow: stretch · Cube: both sides,Arrow: stretch · Cube: both sides,Стрілка: розтягнути · Куб: з обох боків
+"attach() needs a shortest pulse below the longest one, not %d and %d","attach() needs a shortest pulse below the longest one, not %d and %d","attach() потребує мінімальний імпульс менший за максимальний, а не %d і %d"
+attachInterrupt() needs only the name of the function: write %s without (),attachInterrupt() needs only the name of the function: write %s without (),attachInterrupt() приймає лише ім'я функції: напишіть %s без ()
+AUTO,AUTO,АВТО
+Auto,Auto,Авто
+Auto GND,Auto GND,Авто GND
+"Auto: also runs without a trigger
+Normal: keeps the last triggered picture
+Single: takes one picture and stops","Auto: also runs without a trigger
+Normal: keeps the last triggered picture
+Single: takes one picture and stops","Авто: працює навіть без тригера
+Норм.: тримає останній захоплений кадр
+Разовий: фіксує один кадр і зупиняється"
+Auto-Cutouts,Auto-Cutouts,Автоотвори
+Auto-Cutouts (Circuit),Auto-Cutouts (Circuit),Автоотвори (схема)
+Auto-Standoffs,Auto-Standoffs,Автостійки
+Back,Back,Задня
+Back to Workbench,Back to Workbench,На стіл
+Back Wall,Back Wall,Задня стінка
+Base,Base,Основа
+Base and lid are closed solids with %d triangles together,Base and lid are closed solids with %d triangles together,Основа й кришка герметичні (разом %d трикутників)
+"Base and lid side by side in one file, ready to print","Base and lid side by side in one file, ready to print","Основа й кришка поруч в одному файлі, готові до друку"
+Base cavity,Base cavity,Порожнина основи
+Base Only,Base Only,Лише основа
+Base Voltage (V_BE),Base Voltage (V_BE),Напруга бази (V_BE)
+Bench (Off),Bench (Off),На столі (вимк.)
+Bend Wire,Bend Wire,Зігнути дріт
+Black,Black,Чорний
+Black (-),Black (-),Чорний (−)
+Black probe is on a floating pin,Black probe is on a floating pin,Чорний щуп на непідключеному піні
+Blink,Blink,Блимання LED
+Blue,Blue,Синій
+Board deleted. Its mounted parts are on the bench: %d,Board deleted. Its mounted parts are on the bench: %d,Плату видалено. Змонтовані деталі перенесено на стіл: %d
+Board SRAM,Board SRAM,SRAM плати
+Boards,Boards,Плати
+BOOT button: hold to connect %s to GND,BOOT button: hold to connect %s to GND,"Кнопка BOOT: утримуйте, щоб замкнути %s на GND"
+BOOT%d jumper is on %d: click to move it to %d,BOOT%d jumper is on %d: click to move it to %d,"Перемичка BOOT%d на %d: клацніть, щоб переставити на %d"
+Both,Both,Обидві
+Bottom (Solder Side),Bottom (Solder Side),Низ (сторона пайки)
+Box,Box,Блок
+Breadboards,Breadboards,Макетні плати
+'break' is only allowed inside a loop or a switch,'break' is only allowed inside a loop or a switch,'break' дозволено лише всередині циклу або switch
+Bridge / straight bus,Bridge / straight bus,Перемичка / пряма шина
+"Bright, even light","Bright, even light",Яскраве рівномірне світло
+Brushed DC Motor,Brushed DC Motor,Колекторний двигун DC
+Built-in examples cannot be overwritten.,Built-in examples cannot be overwritten.,Вбудовані приклади не можна перезаписувати.
+Burned out,Burned out,Згорів
+Button LED,Button LED,Кнопка і LED
+Buzzer,Buzzer,Зумер
+"By the pins: red for power, black for ground, blue for I2C and so on","By the pins: red for power, black for ground, blue for I2C and so on","За типом пінів: червоний — живлення, чорний — GND, синій — I2C тощо"
+Camera,Camera,Камера
+Camera FOV,Camera FOV,Кут огляду (FOV)
+Camera Speed,Camera Speed,Швидкість камери
+Camera: %s,Camera: %s,Камера: %s
+Cancel,Cancel,Скасувати
+Cancel (Esc),Cancel (Esc),Скасувати (Esc)
+Cancel / release mouse / pause menu,Cancel / release mouse / pause menu,Скасувати / звільнити курсор / меню паузи
+Cannot compare text with a number,Cannot compare text with a number,Не можна порівнювати текст із числом
+Cannot connect a pin to itself,Cannot connect a pin to itself,Не можна з'єднати пін сам із собою
+Cannot connect: %s,Cannot connect: %s,Не вдається з'єднати: %s
+Cannot join %s and %s: drag straight along one row or column of the same board,Cannot join %s and %s: drag straight along one row or column of the same board,Не можна з'єднати %s і %s: тягніть прямо по рядку або стовпцю однієї плати
+Cannot shift by %d bits: use 0 to %d,Cannot shift by %d bits: use 0 to %d,Не можна зсувати на %d бітів: допустимо від 0 до %d
+Capacitance,Capacitance,Ємність
+CCW,CCW,Проти год.
+Center,Center,Центр
+CH1 − CH2   Vmin %s   Vmax %s   Vavg %s,CH1 − CH2   Vmin %s   Vmax %s   Vavg %s,CH1 − CH2   Vmin %s   Vmax %s   Vavg %s
+Chamfered,Chamfered,Фаска
+Change Capacitance,Change Capacitance,Змінити ємність
+Change Corner Style,Change Corner Style,Змінити стиль кутів
+Change Enclosure Color,Change Enclosure Color,Змінити колір корпусу
+Change Enclosure Preview,Change Enclosure Preview,Змінити вигляд корпусу
+Change Layer,Change Layer,Змінити шар
+Change Resistance,Change Resistance,Змінити опір
+Change Solid / Hole,Change Solid / Hole,Змінити тіло / отвір
+Channel that triggers. Click for the next one,Channel that triggers. Click for the next one,Канал синхронізації. Клацніть для наступного
+Character is missing its closing quote,Character is missing its closing quote,У символу бракує закриваючої лапки
+Circle,Circle,Коло
+Circuit,Circuit,Схема
+Classic,Classic,Прямі
+Clear,Clear,Очистити
+Clear All Solder,Clear All Solder,Очистити всю пайку
+Clear Bends,Clear Bends,Прибрати згини
+Clear EEPROM,Clear EEPROM,Очистити EEPROM
+Clear EEPROM (%s B),Clear EEPROM (%s B),Очистити EEPROM (%s Б)
+Clear Probes,Clear Probes,Зняти щупи
+Clear Solder,Clear Solder,Очистити пайку
+Clearance,Clearance,Зазор
+Click a part or wire,Click a part or wire,Клацніть на деталь або дріт
+Click a pin to clip %s to it,Click a pin to clip %s to it,"Клацніть на пін, щоб підключити %s"
+Click a pin to place the Black (-) probe,Click a pin to place the Black (-) probe,Клацніть на пін для чорного (−) щупа
+Click a pin to place the Red (+) probe,Click a pin to place the Red (+) probe,Клацніть на пін для червоного (+) щупа
+click a pin…,click a pin…,клацніть пін…
+Click groups of vent slots into the enclosure,Click groups of vent slots into the enclosure,"Клацайте по корпусу, щоб додати вентиляційні прорізи"
+Click on the enclosure to cut,Click on the enclosure to cut,Клацніть по корпусу для вирізу
+Click Parts · P Stop,Click Parts · P Stop,ЛКМ Деталі · P Стоп
+Click rectangular holes into the enclosure,Click rectangular holes into the enclosure,"Клацайте по корпусу, щоб вирізати прямокутні отвори"
+Click round holes into the enclosure,Click round holes into the enclosure,"Клацайте по корпусу, щоб вирізати круглі отвори"
+Click the lens to trigger motion,Click the lens to trigger motion,"Клацніть по лінзі, щоб викликати рух"
+Clip,Clip,Затиск
+Clip %s to the next pin you click. Again: stop,Clip %s to the next pin you click. Again: stop,Підключити %s до наступного обраного піна. Повторно — скасувати
+Clock,Clock,Частота
+Close,Close,Закрити
+Close (Esc),Close (Esc),Закрити (Esc)
+Close the code editor (K / Esc),Close the code editor (K / Esc),Закрити редактор коду (K / Esc)
+Close the enclosure panel,Close the enclosure panel,Закрити панель корпусу
+Close the Inspector,Close the Inspector,Закрити інспектор
+Close the oscilloscope. Its probes stay on their pins (O),Close the oscilloscope. Its probes stay on their pins (O),Закрити осцилограф. Його щупи залишаться на пінах (O)
+Close the Studio. The bench is as you left it,Close the Studio. The bench is as you left it,Закрити Студію корпусів. Стіл залишиться як був
+Code,Code,Код
+Code editor,Code editor,Редактор коду
+Code is nested too deeply,Code is nested too deeply,Занадто глибока вкладеність коду
+Coil,Coil,Котушка
+Coil / Contacts,Coil / Contacts,Котушка / контакти
+Coil Resistance,Coil Resistance,Опір котушки
+Coil Voltage,Coil Voltage,Напруга котушки
+Color,Color,Колір
+Color of new wires,Color of new wires,Колір нових дротів
+Color of the plastic in the preview. The .stl files have no color,Color of the plastic in the preview. The .stl files have no color,Колір пластику у перегляді. Файли .stl не зберігають колір
+Columns,Columns,Стовпці
+Comment is never closed: missing */,Comment is never closed: missing */,Коментар не закрито: бракує */
+Compatible Boards,Compatible Boards,Сумісні плати
+Compatible boards: %s,Compatible boards: %s,Сумісні плати: %s
+Component '%s' %s,Component '%s' %s,Компонент '%s': %s
+Component '%s' has empty 'component_id'.,Component '%s' has empty 'component_id'.,Компонент '%s' має порожній 'component_id'.
+Component '%s' has invalid 'pos_mm'.,Component '%s' has invalid 'pos_mm'.,Компонент '%s' має некоректне 'pos_mm'.
+Component '%s' has non-numeric 'rot_y_deg'.,Component '%s' has non-numeric 'rot_y_deg'.,Компонент '%s' має нечислове 'rot_y_deg'.
+Component entry #%d has empty 'instance_id'.,Component entry #%d has empty 'instance_id'.,Запис компонента #%d має порожній 'instance_id'.
+Component entry #%d must be an object.,Component entry #%d must be an object.,Запис компонента #%d має бути об'єктом.
+'components' must be an array.,'components' must be an array.,'components' має бути масивом.
+Components: %d  |  Wires: %d  |  Nets: %d  |  Warnings: %d,Components: %d  |  Wires: %d  |  Nets: %d  |  Warnings: %d,Деталі: %d  |  Дроти: %d  |  Вузли: %d  |  Попередження: %d
+Constant '%s' needs a value,Constant '%s' needs a value,Константі '%s' потрібне значення
+CONT,CONT,ПРОЗВ.
+Contact,Contact,Контакт
+Continue,Continue,Продовжити
+'continue' is only allowed inside a loop,'continue' is only allowed inside a loop,'continue' дозволено лише всередині циклу
+Continuity: ON at 50 Ω or less,Continuity: ON at 50 Ω or less,Прозвонка: сигнал при опорі 50 Ом або менше
+Controls,Controls,Керування
+Controls & Shortcuts,Controls & Shortcuts,Керування та гарячі клавіші
+Controls & Shortcuts (F1),Controls & Shortcuts (F1),Керування та гарячі клавіші (F1)
+Controls reference,Controls reference,Довідка керування
+Core,Core,Ядро
+Corner Radius,Corner Radius,Радіус кутів
+Corner Style,Corner Style,Стиль кутів
+Could not create projects folder (%s).,Could not create projects folder (%s).,Не вдалося створити теку проєктів (%s).
+Could not save project.,Could not save project.,Не вдалося зберегти проєкт.
+Could not write project file (%s).,Could not write project file (%s).,Не вдалося записати файл проєкту (%s).
+Could not write the file (%s).,Could not write the file (%s).,Не вдалося записати файл (%s).
+CR,CR,CR
+Create,Create,Створити
+CRLF,CRLF,CRLF
+Ctrl+D,Ctrl+D,Ctrl+D
+Ctrl+LMB Drag,Ctrl+LMB Drag,Ctrl+ЛКМ
+Ctrl+S / Ctrl+Shift+S,Ctrl+S / Ctrl+Shift+S,Ctrl+S / Ctrl+Shift+S
+Ctrl+Y / Ctrl+Shift+Z,Ctrl+Y / Ctrl+Shift+Z,Ctrl+Y / Ctrl+Shift+Z
+Ctrl+Z,Ctrl+Z,Ctrl+Z
+Current,Current,Струм
+Current (I_out),Current (I_out),Струм (I_out)
+Current Limit,Current Limit,Обмеження струму
+Current limit (CC/CV),Current limit (CC/CV),Обмеження струму (CC/CV)
+"custom cutout ""%s""","custom cutout ""%s""","власний отвір ""%s"""
+"Cut the openings of your parts into base and lid, after all shapes","Cut the openings of your parts into base and lid, after all shapes",Вирізати отвори під деталі в основі й кришці поверх усіх фігур
+Cut this opening,Cut this opening,Вирізати цей отвір
+"CV: holds the set voltage. CC: holds the current limit, and the voltage drops.","CV: holds the set voltage. CC: holds the current limit, and the voltage drops.","CV: тримає задану напругу. CC: тримає ліміт струму, а напруга знижується."
+CW,CW,За год.
+Cylinder,Cylinder,Циліндр
+Daylight Studio,Daylight Studio,Денне світло
+DC 1.5–6 V (Reversible),DC 1.5–6 V (Reversible),DC 1.5–6 В (реверсивний)
+"DC shows the whole voltage, AC only what moves around its average","DC shows the whole voltage, AC only what moves around its average","DC показує повну напругу, AC — лише змінну складову"
+DC voltage: red minus black (simulation must be running),DC voltage: red minus black (simulation must be running),Постійна напруга: червоний мінус чорний (потрібна симуляція)
+Deep Slate,Deep Slate,Глибокий графіт
+Del Delete · 2 Wire Tool,Del Delete · 2 Wire Tool,Del Видалити · 2 Дріт
+delay() cannot wait inside a function that an interrupt has called,delay() cannot wait inside a function that an interrupt has called,delay() не можна викликати всередині обробника переривання
+"delay() needs 0 ms or more, not %d","delay() needs 0 ms or more, not %d","delay() потребує 0 мс або більше, а не %d"
+Delete,Delete,Видалити
+Delete %s with its code?,Delete %s with its code?,Видалити %s разом із кодом?
+Delete '%s'?,Delete '%s'?,Видалити '%s'?
+Delete (Del),Delete (Del),Видалити (Del)
+Delete Component,Delete Component,Видалити деталь
+Delete Cutout,Delete Cutout,Видалити отвір
+Delete selected component (Del),Delete selected component (Del),Видалити обрану деталь (Del)
+Delete selected wire (Del),Delete selected wire (Del),Видалити обраний дріт (Del)
+Delete Shape,Delete Shape,Видалити фігуру
+Delete the shape,Delete the shape,Видалити фігуру
+Delete this cutout,Delete this cutout,Видалити цей отвір
+Delete this project,Delete this project,Видалити цей проєкт
+Delete Wire,Delete Wire,Видалити дріт
+Delete Wire (Del),Delete Wire (Del),Видалити дріт (Del)
+Desolder Bus,Desolder Bus,Розпаяти шину
+Desolder Pad,Desolder Pad,Розпаяти майданчик
+Desolder pad or bridge,Desolder pad or bridge,Розпаяти майданчик або перемичку
+Desolder whole bus,Desolder whole bus,Розпаяти всю шину
+Detach,Detach,Відкріпити
+Detach from Enclosure,Detach from Enclosure,Відкріпити від корпусу
+Diameter,Diameter,Діаметр
+Diameter or width of the next cutout,Diameter or width of the next cutout,Діаметр або ширина наступного отвору
+Digital 3.3 V OUT,Digital 3.3 V OUT,Цифровий вихід 3.3 В
+Dimensions,Dimensions,Розміри
+Direction,Direction,Напрямок
+Displays,Displays,Дисплеї
+Distance (cm),Distance (cm),Відстань (см)
+Distance to the target in front of the sensor (adjustable while simulating),Distance to the target in front of the sensor (adjustable while simulating),Відстань до перешкоди перед датчиком (працює під час симуляції)
+Division by zero,Division by zero,Ділення на нуль
+Dome,Dome,Купол
+Down / Up (First-Person),Down / Up (First-Person),Вниз / вгору (від першої особи)
+"Drag a cube to move one side by 1 mm steps, with Shift by 0.25 mm. Hold Ctrl to move both sides (S)","Drag a cube to move one side by 1 mm steps, with Shift by 0.25 mm. Hold Ctrl to move both sides (S)","Тягніть куб, щоб змістити грань із кроком 1 мм (Shift — 0.25 мм). Ctrl — обидві грані (S)"
+Drag a handle (Shift: small steps),Drag a handle (Shift: small steps),Тягнути маркер (Shift: малий крок)
+"Drag a ring to turn the shape by 15° steps, with Shift by 1° (R)","Drag a ring to turn the shape by 15° steps, with Shift by 1° (R)","Тягніть кільце, щоб повернути фігуру на 15° (Shift — на 1°) (R)"
+"Drag an arrow to move its trace, the dashed line on the right to move the trigger level, and cursors to measure","Drag an arrow to move its trace, the dashed line on the right to move the trigger level, and cursors to measure","Тягніть стрілку, щоб змістити промінь, пунктир праворуч — для рівня тригера, і курсори для вимірів"
+"Drag an arrow to move the shape by 1 mm steps, with Shift by 0.25 mm. Hold Ctrl to stretch it instead (G)","Drag an arrow to move the shape by 1 mm steps, with Shift by 0.25 mm. Hold Ctrl to stretch it instead (G)","Тягніть стрілку, щоб перемістити фігуру з кроком 1 мм (Shift — 0.25 мм). Ctrl — розтягнути (G)"
+Drag Bus · RMB Remove · Shift+RMB Remove Bus,Drag Bus · RMB Remove · Shift+RMB Remove Bus,Тягніть Шина · ПКМ Зняти · Shift+ПКМ Зняти шину
+Drag Move · R Rotate · Del Delete,Drag Move · R Rotate · Del Delete,Тягніть Рух · R Поворот · Del Видалити
+Drag Move · R Rotate · F Flip,Drag Move · R Rotate · F Flip,Тягніть Рух · R Поворот · F Перевернути
+Drag Resize Enclosure,Drag Resize Enclosure,"Тягніть, щоб змінити розмір корпусу"
+Drag to change the height. Double-click for the usual one,Drag to change the height. Double-click for the usual one,"Потягніть, щоб змінити висоту. Подвійний клік — стандартна висота"
+Drag to share the room between sketch and serial monitor,Drag to share the room between sketch and serial monitor,"Потягніть, щоб змінити пропорцію між кодом і монітором порту"
+Drag to tilt the stick,Drag to tilt the stick,"Потягніть, щоб нахилити стік"
+Duplicate,Duplicate,Дублювати
+Duplicate (Ctrl+D),Duplicate (Ctrl+D),Дублювати (Ctrl+D)
+Duplicate case value %d: already used in line %d,Duplicate case value %d: already used in line %d,Повторне значення case %d: вже використано у рядку %d
+Duplicate Component,Duplicate Component,Дублювати деталь
+Duplicate component instance_id '%s'.,Duplicate component instance_id '%s'.,Дублікат instance_id компонента '%s'.
+Duplicate default: already used in line %d,Duplicate default: already used in line %d,Повторний default: вже використано у рядку %d
+Duplicate selected component (Ctrl+D),Duplicate selected component (Ctrl+D),Дублювати обрану деталь (Ctrl+D)
+Duplicate Shape,Duplicate Shape,Дублювати фігуру
+Duplicate wire between '%s',Duplicate wire between '%s',Повторний дріт між '%s'
+Duty,Duty,Шпарув.
+e.g. esp32_oled_demo,e.g. esp32_oled_demo,"напр., esp32_oled_demo"
+Edit Code [K],Edit Code [K],Редагувати код [K]
+Edit Enclosure,Edit Enclosure,Змінити корпус
+Edit Shape,Edit Shape,Змінити фігуру
+Edit Transform,Edit Transform,Змінити положення
+EEPROM,EEPROM,EEPROM
+EEPROM address %d does not exist: %s has 0 to %d,EEPROM address %d does not exist: %s has 0 to %d,Адреса EEPROM %d не існує: %s має адреси від 0 до %d
+"Electrolytic: 1 µF to 10,000 µF. Ceramic: 10 pF to 10 µF (adjustable while simulating)","Electrolytic: 1 µF to 10,000 µF. Ceramic: 10 pF to 10 µF (adjustable while simulating)",Електроліт.: 1 мкФ – 10 000 мкФ. Керамічний: 10 пФ – 10 мкФ (працює під час симуляції)
+'else' without a matching 'if','else' without a matching 'if','else' без відповідного 'if'
+Enclosure,Enclosure,Корпус
+Enclosure cutout at index %d has an invalid 'kind' (expected: %s).,Enclosure cutout at index %d has an invalid 'kind' (expected: %s).,Отвір корпусу з індексом %d має некоректний 'kind' (очікувалось: %s).
+Enclosure cutout at index %d needs 'through_mm' as a number > 0 mm.,Enclosure cutout at index %d needs 'through_mm' as a number > 0 mm.,Отвір корпусу з індексом %d потребує 'through_mm' > 0 мм.
+Enclosure handle: move wall or lid,Enclosure handle: move wall or lid,Маркер корпусу: пересунути стінку або кришку
+Enclosure Studio,Enclosure Studio,Студія корпусів
+"Enclosure: a box for the perfboard to print, and the way into the Studio","Enclosure: a box for the perfboard to print, and the way into the Studio",Корпус: коробка під перфоплату для 3D-друку та вхід до Студії
+Enclosures are made for soldered circuits. Remove the breadboard and use a perfboard.,Enclosures are made for soldered circuits. Remove the breadboard and use a perfboard.,Корпуси створюються для спаяних схем. Приберіть макетну плату та використайте перфоплату.
+Esc,Esc,Esc
+ESD Mat,ESD Mat,Килимок ESD
+Every change is saved by itself to %s,Every change is saved by itself to %s,Кожна зміна автоматично зберігається у %s
+Every pin must sit on a hole of the board,Every pin must sit on a hole of the board,Кожен пін має стояти на отворі плати
+Example,Example,Приклад
+Example Projects,Example Projects,Приклади проєктів
+Exit,Exit,Вихід
+Expand to the full height,Expand to the full height,Розгорнути на всю висоту
+Expected '%s' before %%s,Expected '%s' before %%s,Очікувалось '%s' перед %%s
+Expected a '.' and a function of '%s' before %%s,Expected a '.' and a function of '%s' before %%s,Очікувалась '.' та функція '%s' перед %%s
+Expected a name before %s,Expected a name before %s,Очікувалось ім'я перед %s
+Expected a parameter type before %s,Expected a parameter type before %s,Очікувався тип параметра перед %s
+Expected a value before %s,Expected a value before %s,Очікувалось значення перед %s
+Expected a variable before %s,Expected a variable before %s,Очікувалась змінна перед %s
+Expected a variable or function before %s,Expected a variable or function before %s,Очікувалась змінна або функція перед %s
+Expected 'case' before %s,Expected 'case' before %s,Очікувалось 'case' перед %s
+Expected the name of a function before %s,Expected the name of a function before %s,Очікувалось ім'я функції перед %s
+Exploded Lid,Exploded Lid,Піднята кришка
+Export Base .stl,Export Base .stl,Експорт основи .stl
+"Export base and lid side by side in one file, ready to print","Export base and lid side by side in one file, ready to print",Експортувати основу й кришку поруч в одному файлі для друку
+Export Lid .stl,Export Lid .stl,Експорт кришки .stl
+Export Print Plate .stl,Export Print Plate .stl,Експорт набору .stl
+Export the base for a 3D printer,Export the base for a 3D printer,Експортувати основу для 3D-принтера
+"Export the lid, turned over so that it lies flat","Export the lid, turned over so that it lies flat","Експортувати кришку, перевернуту для плоского друку"
+F Flip Back · 3 Solder · Del Delete,F Flip Back · 3 Solder · Del Delete,F Перевернути · 3 Пайка · Del Видалити
+F1,F1,F1
+Filament,Filament,Пластик
+File: %s,File: %s,Файл: %s
+First-Person,First-Person,Від першої особи
+First-Person camera,First-Person camera,Камера від першої особи
+Fit the traces and the trigger level to the signals,Fit the traces and the trigger level to the signals,Підібрати масштаб променів і рівень тригера під сигнали
+"Fixes the part to the inside of the lid or a wall, with its own opening","Fixes the part to the inside of the lid or a wall, with its own opening",Кріпить деталь зсередини кришки або стінки з власним отвором
+Flash,Flash,Flash
+Flash %d%% · SRAM %d%%,Flash %d%% · SRAM %d%%,Flash %d%% · SRAM %d%%
+Flash / SRAM,Flash / SRAM,Flash / SRAM
+Flip board,Flip board,Перевернути плату
+Flip Board [F],Flip Board [F],Перевернути плату [F]
+Flip the board back before mounting parts on it,Flip the board back before mounting parts on it,Переверніть плату назад перед встановленням деталей
+Floating,Floating,Висить
+Floating (no GND),Floating (no GND),Плаваючий (без GND)
+Floating (Unsoldered),Floating (Unsoldered),Не припаяно
+Floor,Floor,Дно
+Fold up the window,Fold up the window,Згорнути вікно
+Forward Voltage,Forward Voltage,Пряме падіння напруги
+Free space between the parts and the walls and lid,Free space between the parts and the walls and lid,"Вільний простір між деталями, стінками та кришкою"
+"Freeze the picture, or start a new recording","Freeze the picture, or start a new recording",Заморозити зображення або почати новий запис
+Freq,Freq,Частота
+From %s · LMB Connect · RMB Cancel,From %s · LMB Connect · RMB Cancel,Від %s · ЛКМ З'єднати · ПКМ Скасувати
+From %s · Release Solder/Bus · RMB Cancel,From %s · Release Solder/Bus · RMB Cancel,Від %s · Відпустіть Пайка/Шина · ПКМ Скасувати
+From (A),From (A),Від (A)
+From top to bottom: a hole only cuts the shapes above it,From top to bottom: a hole only cuts the shapes above it,"Згори донизу: отвір вирізає лише фігури, що стоять вище"
+Front,Front,Передня
+Front Wall,Front Wall,Передня стінка
+Fullscreen,Fullscreen,Повний екран
+G / LMB Drag,G / LMB Drag,G / ЛКМ
+G / R / S,G / R / S,G / R / S
+Gain (hFE),Gain (hFE),Підсилення (hFE)
+Gate Threshold,Gate Threshold,Поріг затвора
+General,General,Загальні
+"Global variables use %s bytes (%d%%) of dynamic memory, leaving %s bytes for local variables. Maximum is %s bytes.","Global variables use %s bytes (%d%%) of dynamic memory, leaving %s bytes for local variables. Maximum is %s bytes.","Глобальні змінні займають %s байт (%d%%) динамічної пам'яті, залишаючи %s байт для локальних. Максимум — %s байт."
+Global variables use %s bytes (%d%%) of dynamic memory. Maximum is %s bytes.,Global variables use %s bytes (%d%%) of dynamic memory. Maximum is %s bytes.,Глобальні змінні займають %s байт (%d%%) динамічної пам'яті. Максимум — %s байт.
+GND (0V),GND (0V),GND (0 В)
+GPIO (TRIG/ECHO),GPIO (TRIG/ECHO),GPIO (TRIG/ECHO)
+GPIO / PWM,GPIO / PWM,GPIO / ШІМ
+Green,Green,Зелений
+Grid snap: keep parts on the selected pitch (X),Grid snap: keep parts on the selected pitch (X),Прив'язка до сітки: вирівнювати деталі з обраним кроком (X)
+H,H,О
+Hardware Specs,Hardware Specs,Характеристики
+has '%s' but is not a bench power supply.,has '%s' but is not a bench power supply.,"має '%s', але не є лабораторним БЖ."
+has '%s' but no boot jumpers.,has '%s' but no boot jumpers.,"має '%s', але не має перемичок BOOT."
+has a '%s' that is not 0 or 1.,has a '%s' that is not 0 or 1.,"має '%s', відмінне від 0 або 1."
+has a '%s' that is not a number.,has a '%s' that is not a number.,має нечислове значення '%s'.
+has a '%s' that is not true or false.,has a '%s' that is not true or false.,"має '%s', відмінне від true або false."
+has a 'capacitance_f' that is not from %s to %s.,has a 'capacitance_f' that is not from %s to %s.,має 'capacitance_f' поза межами від %s до %s.
+has a 'light_level' that is not a number from 0.0 to 1.0.,has a 'light_level' that is not a number from 0.0 to 1.0.,має 'light_level' поза межами від 0.0 до 1.0.
+has a 'resistance_ohm' that is not a number from %d to %d.,has a 'resistance_ohm' that is not a number from %d to %d.,має 'resistance_ohm' поза межами від %d до %d.
+has a 'switch_on' that is not true or false.,has a 'switch_on' that is not true or false.,"має 'switch_on', відмінне від true або false."
+has a tab '%s' that cannot be used. %s.,has a tab '%s' that cannot be used. %s.,має непридатну вкладку '%s'. %s.
+has a tab in 'firmware_tabs' without a 'name' and 'code' as text.,has a tab in 'firmware_tabs' without a 'name' and 'code' as text.,має вкладку в 'firmware_tabs' без текстових полів 'name' та 'code'.
+has a 'usb_powered' that is not true or false.,has a 'usb_powered' that is not true or false.,"має 'usb_powered', відмінне від true або false."
+has an 'eeprom' that is not a list of addresses with values from 0 to 255.,has an 'eeprom' that is not a list of addresses with values from 0 to 255.,"має 'eeprom', який не є списком адрес зі значеннями 0–255."
+has 'capacitance_f' but is not a capacitor.,has 'capacitance_f' but is not a capacitor.,"має 'capacitance_f', але не є конденсатором."
+has 'eeprom' but is not a programmable board.,has 'eeprom' but is not a programmable board.,"має 'eeprom', але не є програмованою платою."
+has 'firmware_tabs' but is not a programmable board.,has 'firmware_tabs' but is not a programmable board.,"має 'firmware_tabs', але не є програмованою платою."
+has 'firmware_tabs' that are not a list.,has 'firmware_tabs' that are not a list.,"має 'firmware_tabs', що не є списком."
+has 'light_level' but is not a photoresistor.,has 'light_level' but is not a photoresistor.,"має 'light_level', але не є фоторезистором."
+has 'resistance_ohm' but is not a resistor.,has 'resistance_ohm' but is not a resistor.,"має 'resistance_ohm', але не є резистором."
+has 'switch_on' but is not a toggle switch.,has 'switch_on' but is not a toggle switch.,"має 'switch_on', але не є перемикачем."
+has 'usb_powered' but is not a programmable board.,has 'usb_powered' but is not a programmable board.,"має 'usb_powered', але не є програмованою платою."
+Heating the nozzle…,Heating the nozzle…,Прогрівання сопла…
+Heating up,Heating up,Нагрівається
+Height of the next cutout,Height of the next cutout,Висота наступного отвору
+Hide Cutout,Hide Cutout,Сховати отвір
+Hide. A hidden shape is not printed,Hide. A hidden shape is not printed,Сховати. Схована фігура не друкується
+Hold Motion,Hold Motion,Утримувати рух
+Hole,Hole,Отвір
+Hole %s is already occupied by %s,Hole %s is already occupied by %s,Отвір %s уже зайнято деталлю %s
+Hole: takes material away,Hole: takes material away,Отвір: забирає матеріал
+Holes,Holes,Отвори
+Hollow,Hollow,Порожнина
+Hollow Shape,Hollow Shape,Зробити порожнистим
+Horn Angle,Horn Angle,Кут важеля
+How far the lid reaches into the box,How far the lid reaches into the box,Наскільки глибоко бортик кришки входить у корпус
+How the box is shown on the bench,How the box is shown on the bench,Як корпус відображається на столі
+I2C,I2C,I2C
+IDLE,IDLE,СПОКІЙ
+Incompatible / Restrictions,Incompatible / Restrictions,Несумісність / обмеження
+Index %d is outside of the array '%s': use 0 to %d,Index %d is outside of the array '%s': use 0 to %d,Індекс %d поза межами масиву '%s': допустимо від 0 до %d
+Inspector,Inspector,Інспектор
+Inspector: opens by itself when you select a part or wire,Inspector: opens by itself when you select a part or wire,Інспектор: відкривається автоматично при виборі деталі або дроту
+Interface,Interface,Інтерфейс
+Internal Resistance,Internal Resistance,Внутрішній опір
+Invalid component,Invalid component,Некоректний компонент
+Invalid JSON at line %d: %s,Invalid JSON at line %d: %s,Некоректний JSON у рядку %d: %s
+Invalid project,Invalid project,Некоректний проєкт
+Invalid project schema.,Invalid project schema.,Некоректна схема проєкту.
+Its file and its picture are deleted. This cannot be undone.,Its file and its picture are deleted. This cannot be undone.,Файл проєкту та його мініатюру буде видалено безповоротно.
+Joystick,Joystick,Джойстик
+Joystick + OLED Game,Joystick + OLED Game,Гра: джойстик + OLED
+Jumper Wire,Jumper Wire,З'єднувальний дріт
+Keep,Keep,Залишити
+Keep the Inspector open when nothing is selected,Keep the Inspector open when nothing is selected,"Тримати інспектор відкритим, коли нічого не вибрано"
+Lab White,Lab White,Білий лабораторний
+Language,Language,Мова
+Laying down filament…,Laying down filament…,Укладання філаменту…
+LDR + PIR Alarm,LDR + PIR Alarm,Сигналізація LDR + PIR
+LED,LED,LED
+LED Display,LED Display,Світлодіодний індикатор
+Left,Left,Ліва
+Left Wall,Left Wall,Ліва стінка
+Length,Length,Довжина
+Let go of the stick,Let go of the stick,Відпустити стік у центр
+Lid,Lid,Кришка
+Lid cavity,Lid cavity,Порожнина кришки
+Lid lip,Lid lip,Бортик кришки
+Lid Lip Height,Lid Lip Height,Висота бортика
+Lid Only,Lid Only,Лише кришка
+Lift the board and turn it over to reach the other side (F). Move and Rotate are locked while the solder side is up.,Lift the board and turn it over to reach the other side (F). Move and Rotate are locked while the solder side is up.,"Підняти й перевернути плату на інший бік (F). Переміщення й поворот заблоковані, коли сторона пайки зверху."
+Lift the lid off the base,Lift the lid off the base,Підняти кришку над основою
+Light Level,Light Level,Освітленість
+"Lighting, camera and settings","Lighting, camera and settings","Освітлення, камера та налаштування"
+LMB,LMB,ЛКМ
+LMB / Hold LMB,LMB / Hold LMB,ЛКМ / Утримувати ЛКМ
+LMB / RMB,LMB / RMB,ЛКМ / ПКМ
+LMB Click,LMB Click,Клік ЛКМ
+LMB Clip %s · RMB Done · O Close,LMB Clip %s · RMB Done · O Close,ЛКМ Затиск %s · ПКМ Готово · O Закрити
+LMB Connect · RMB Cancel,LMB Connect · RMB Cancel,ЛКМ З'єднати · ПКМ Скасувати
+LMB Drag,LMB Drag,Тягнути ЛКМ
+LMB Drag / RMB Drag,LMB Drag / RMB Drag,Тягнути ЛКМ / ПКМ
+LMB Drop · R Rotate · RMB Cancel,LMB Drop · R Rotate · RMB Cancel,ЛКМ Поставити · R Поворот · ПКМ Скасувати
+LMB Place · R Rotate · RMB Cancel,LMB Place · R Rotate · RMB Cancel,ЛКМ Розмістити · R Поворот · ПКМ Скасувати
+LMB Probe · RMB Clear · M Exit,LMB Probe · RMB Clear · M Exit,ЛКМ Щуп · ПКМ Зняти · M Вихід
+LMB Select · Drag Move · R Rotate,LMB Select · Drag Move · R Rotate,ЛКМ Вибір · Тягніть Рух · R Поворот
+LMB Select · Drag Orbit · Shift+Drag Pan · Wheel Zoom,LMB Select · Drag Orbit · Shift+Drag Pan · Wheel Zoom,ЛКМ Вибір · Тягніть Орбіта · Shift+ЛКМ Зсув · Колесо Масштаб
+LMB Solder/Bus · RMB Remove · F Flip,LMB Solder/Bus · RMB Remove · F Flip,ЛКМ Пайка/Шина · ПКМ Зняти · F Перевернути
+LMB Stamp Opening · RMB Exit,LMB Stamp Opening · RMB Exit,ЛКМ Вирізати отвір · ПКМ Вихід
+Load Current,Load Current,Струм навантаження
+Load failed: %s,Load failed: %s,Помилка завантаження: %s
+Load preset…,Load preset…,Завантажити шаблон…
+Loaded project '%s',Loaded project '%s',Завантажено проєкт '%s'
+Lock / Unlock Shape,Lock / Unlock Shape,Заблокувати / розблокувати фігуру
+Lock against changes,Lock against changes,Захистити від змін
+Logic,Logic,Логіка
+Look around (First-Person),Look around (First-Person),Озиратися (від першої особи)
+"Macro '%s' has parameters, which is not supported: write a function","Macro '%s' has parameters, which is not supported: write a function","Макрос '%s' має параметри, що не підтримується: напишіть функцію"
+Macro '%s' is defined by itself: %s,Macro '%s' is defined by itself: %s,Макрос '%s' посилається сам на себе: %s
+Macro '%s' needs too many other macros,Macro '%s' needs too many other macros,Макрос '%s' використовує забагато інших макросів
+Main Menu,Main Menu,Головне меню
+map() needs two different input limits,map() needs two different input limits,map() потребує дві різні вхідні межі
+Math,Math,Матем.
+Matte Charcoal,Matte Charcoal,Матовий антрацит
+Max Collector Current,Max Collector Current,Макс. струм колектора
+Max Contact Current,Max Contact Current,Макс. струм контактів
+Max Current,Max Current,Макс. струм
+Max Drain Current,Max Drain Current,Макс. струм стоку
+Max Power,Max Power,Макс. потужність
+Max Reverse Voltage,Max Reverse Voltage,Макс. зворотна напруга
+Max Voltage,Max Voltage,Макс. напруга
+Max Voltage (V_CE),Max Voltage (V_CE),Макс. напруга (V_CE)
+Max Voltage (V_DS),Max Voltage (V_DS),Макс. напруга (V_DS)
+MCU,MCU,МК
+Measure the time between two dashed lines on the screen,Measure the time between two dashed lines on the screen,Виміряти час між двома пунктирними лініями на екрані
+"Measure the voltage between two dashed lines, on the scale of the selected channel","Measure the voltage between two dashed lines, on the scale of the selected channel",Виміряти напругу між двома пунктирами за шкалою обраного каналу
+"Measure voltage, resistance and continuity with two probes (M)","Measure voltage, resistance and continuity with two probes (M)","Вимірювання напруги, опору та прозвонка двома щупами (M)"
+"Menu: save as, settings, main menu (Esc)","Menu: save as, settings, main menu (Esc)","Меню: зберегти як, налаштування, головне меню (Esc)"
+Meter,Meter,Тестер
+"Middle of the shape. Y is up, and 0 is the print bed","Middle of the shape. Y is up, and 0 is the print bed","Центр фігури. Y спрямовано вгору, 0 — поверхня столу принтера"
+Mirror Shape,Mirror Shape,Віддзеркалити фігуру
+Mirror X,Mirror X,Дзеркало X
+Mirror Z,Mirror Z,Дзеркало Z
+Missing 'schema_version'.,Missing 'schema_version'.,Відсутнє поле 'schema_version'.
+MMB Drag / Shift+Drag,MMB Drag / Shift+Drag,СКМ / Shift+ЛКМ
+Mode,Mode,Режим
+Motion,Motion,Рух
+MOTION DETECTED,MOTION DETECTED,ВИЯВЛЕНО РУХ
+Motor,Motor,Двигун
+Mount to Enclosure Face,Mount to Enclosure Face,Монтаж на панель корпусу
+Mounted On,Mounted On,Встановлено на
+Mounted Parts,Mounted Parts,Встановлені деталі
+Mounting hole at index %d does not fit inside 'dimensions_mm'.,Mounting hole at index %d does not fit inside 'dimensions_mm'.,Монтажний отвір #%d не вміщається в 'dimensions_mm'.
+Mounting hole at index %d must be two numbers in mm.,Mounting hole at index %d must be two numbers in mm.,Монтажний отвір #%d має містити два числа в мм.
+Mounting hole at index %d overlaps another one.,Mounting hole at index %d overlaps another one.,Монтажний отвір #%d перекривається з іншим.
+'mounting_holes' must be an object when provided.,'mounting_holes' must be an object when provided.,"'mounting_holes' має бути об'єктом, якщо вказано."
+'mounting_holes.diameter_mm' must be a number > 0 mm.,'mounting_holes.diameter_mm' must be a number > 0 mm.,'mounting_holes.diameter_mm' має бути числом > 0 мм.
+"'mounting_holes.positions_mm' must be a non-empty array of [x, z].","'mounting_holes.positions_mm' must be a non-empty array of [x, z].","'mounting_holes.positions_mm' має бути непорожнім масивом координат [x, z]."
+Mouse,Mouse,Миша
+Mouse Sensitivity,Mouse Sensitivity,Чутливість миші
+Move,Move,Рух
+Move %s %s mm,Move %s %s mm,Зсув %s %s мм
+Move (First-Person),Move (First-Person),Рух (від першої особи)
+Move / rotate / scale a shape,Move / rotate / scale a shape,Перемістити / повернути / масштабувати фігуру
+Move a BOOT0 / BOOT1 jumper (also while editing),Move a BOOT0 / BOOT1 jumper (also while editing),Переставити перемичку BOOT0 / BOOT1 (і під час редагування)
+Move BOOT0 Jumper,Move BOOT0 Jumper,Переставити перемичку BOOT0
+Move BOOT1 Jumper,Move BOOT1 Jumper,Переставити перемичку BOOT1
+Move Component,Move Component,Перемістити деталь
+Move down: a hole then cuts more shapes,Move down: a hole then cuts more shapes,Опустити нижче: отвір вирізатиме більше фігур
+Move on Enclosure,Move on Enclosure,Пересунути по корпусу
+Move part,Move part,Перемістити деталь
+Move Shape,Move Shape,Перемістити фігуру
+"Move the shape to the other side, front to back. For a symmetric pair press Ctrl+D first","Move the shape to the other side, front to back. For a symmetric pair press Ctrl+D first",Перенести фігуру на протилежний бік спереду назад. Для симетричної пари спочатку натисніть Ctrl+D
+"Move the shape to the other side, left to right. For a symmetric pair press Ctrl+D first","Move the shape to the other side, left to right. For a symmetric pair press Ctrl+D first",Перенести фігуру на протилежний бік зліва направо. Для симетричної пари спочатку натисніть Ctrl+D
+Move up: the holes below then cut it,Move up: the holes below then cut it,Підняти вище: отвори нижче вирізатимуть її
+"Move, turn and resize the shapes of the box one by one around your circuit","Move, turn and resize the shapes of the box one by one around your circuit","Переміщуйте, повертайте та масштабуйте фігури корпусу навколо вашої схеми"
+MSAA 3D,MSAA 3D,MSAA 3D
+Multimeter,Multimeter,Мультиметр
+Name,Name,Назва
+Name a new project and open its workshop,Name a new project and open its workshop,Назвати новий проєкт і відкрити майстерню
+Name of the shape in the list,Name of the shape in the list,Назва фігури у списку
+Nano V3,Nano V3,Nano V3
+N-Ch Logic MOSFET,N-Ch Logic MOSFET,N-кан. логічний MOSFET
+New Project,New Project,Новий проєкт
+New shapes go into the base,New shapes go into the base,Нові фігури додаються в основу
+New shapes go into the lid,New shapes go into the lid,Нові фігури додаються в кришку
+New tab:,New tab:,Нова вкладка:
+New Workshop,New Workshop,Нова майстерня
+Next track,Next track,Наступний трек
+NL,NL,NL
+"No board to program.
+Place an AVR board, ESP32 or STM32.","No board to program.
+Place an AVR board, ESP32 or STM32.","Немає плати для програмування.
+Розмістіть плату AVR, ESP32 або STM32."
+No code,No code,Без коду
+"No common GND: %s and %s meet at %s, but no current can come back. Join their GND pins.","No common GND: %s and %s meet at %s, but no current can come back. Join their GND pins.","Немає спільної землі (GND): %s і %s з'єднані через %s, але струм не має зворотного шляху. З'єднайте їхні піни GND."
+No cutouts yet,No cutouts yet,Отворів ще немає
+No enclosure for this project,No enclosure for this project,У цього проєкту немає корпусу
+No matches,No matches,Нічого не знайдено
+No MCU board placed,No MCU board placed,Плату МК не розміщено
+No power,No power,Немає живлення
+NO PROBE,NO PROBE,БЕЗ ЩУПА
+No saved projects,No saved projects,Немає збережених проєктів
+No selection,No selection,Нічого не вибрано
+No shapes yet,No shapes yet,Фігур ще немає
+No wire in progress,No wire in progress,Прокладання дроту не активне
+None,None,Немає
+Normal,Normal,Норм.
+not clipped,not clipped,не підключено
+"Not enough memory: global variables need %s bytes, but %s has %s bytes of SRAM. Use shorter arrays, byte instead of int, or a board with more SRAM","Not enough memory: global variables need %s bytes, but %s has %s bytes of SRAM. Use shorter arrays, byte instead of int, or a board with more SRAM","Недостатньо пам'яті: глобальні змінні потребують %s байт, а %s має %s байт SRAM. Зменште масиви, використайте byte замість int або плату з більшою SRAM"
+not placed,not placed,не встановлено
+Not powered,Not powered,Без живлення
+Not saved,Not saved,Не збережено
+Not simulating,Not simulating,Симуляцію зупинено
+Nothing to redo (Ctrl+Y),Nothing to redo (Ctrl+Y),Немає що повторити (Ctrl+Y)
+Nothing to redo in the Studio (Ctrl+Y),Nothing to redo in the Studio (Ctrl+Y),У Студії немає що повторити (Ctrl+Y)
+Nothing to undo (Ctrl+Z),Nothing to undo (Ctrl+Z),Немає що скасувати (Ctrl+Z)
+Nothing to undo in the Studio (Ctrl+Z),Nothing to undo in the Studio (Ctrl+Z),У Студії немає що скасувати (Ctrl+Z)
+NPN BJT,NPN BJT,NPN біполярний транзистор
+Number %s is too large,Number %s is too large,Число %s занадто велике
+"Number of sides of round parts: 24, 28, 32 or 36","Number of sides of round parts: 24, 28, 32 or 36","Кількість граней круглих деталей: 24, 28, 32 або 36"
+Octal numbers are not supported: remove the leading 0,Octal numbers are not supported: remove the leading 0,Вісімкові числа не підтримуються: приберіть початковий 0
+Off,Off,Вимк.
+OFF,OFF,ВИМК
+OK,OK,OK
+OLED,OLED,OLED
+OLED Hello,OLED Hello,Привітання на OLED
+OLED line %d does not exist: use 0 to %d,OLED line %d does not exist: use 0 to %d,Рядок OLED %d не існує: використовуйте від 0 до %d
+On,On,Увімк.
+ON,ON,УВІМК
+On %s only these pins have an interrupt: %s. Use digitalPinToInterrupt() with one of them,On %s only these pins have an interrupt: %s. Use digitalPinToInterrupt() with one of them,На %s переривання підтримують лише піни: %s. Передайте один із них у digitalPinToInterrupt()
+On (fully),On (fully),Відкритий (повністю)
+On (saturated),On (saturated),Відкритий (насичення)
+On Board,On Board,На платі
+On Resistance,On Resistance,Опір відкритого каналу
+One pin at a time…,One pin at a time…,Пін за піном…
+Only a variable can be assigned a value,Only a variable can be assigned a value,Значення можна присвоїти лише змінній
+Only one perfboard fits into an enclosure. It is built around %s.,Only one perfboard fits into an enclosure. It is built around %s.,У корпус вміщається лише одна перфоплата. Корпус побудовано навколо %s.
+Only the first size of '%s' can be left out,Only the first size of '%s' can be left out,Опустити можна лише перший розмір '%s'
+Open %s,Open %s,Відкрити %s
+Open circuit,Open circuit,Розрив кола
+Open Enclosure Studio,Open Enclosure Studio,Відкрити Студію корпусів
+Open Selected,Open Selected,Відкрити вибране
+Open the code editor and serial monitor (K),Open the code editor and serial monitor (K),Відкрити редактор коду та монітор порту (K)
+Open this board's sketch in the code editor (K),Open this board's sketch in the code editor (K),Відкрити скетч цієї плати в редакторі коду (K)
+Openings of %s and %s overlap and were joined into one.,Openings of %s and %s overlap and were joined into one.,Отвори %s та %s перекриваються — їх об'єднано в один.
+Operating Voltage,Operating Voltage,Робоча напруга
+Operator %s is not supported,Operator %s is not supported,Оператор %s не підтримується
+Operator %s needs whole numbers,Operator %s needs whole numbers,Оператор %s потребує цілих чисел
+Orange,Orange,Помаранчевий
+Orbit,Orbit,Орбіта
+Orbit (on empty space),Orbit (on empty space),Орбіта (по порожньому місцю)
+Orbit ⇄ First-Person,Orbit ⇄ First-Person,Орбіта ⇄ Від першої особи
+Orbit camera,Orbit camera,Орбітальна камера
+Oscilloscope,Oscilloscope,Осцилограф
+Oscilloscope: watch two voltages over time (O),Oscilloscope: watch two voltages over time (O),Осцилограф: спостерігайте сигнали напруги в часі (O)
+OUT is off: click to switch the output on,OUT is off: click to switch the output on,"Вихід OUT вимкнено: клацніть, щоб увімкнути"
+OUT is on: click to switch the output off,OUT is on: click to switch the output off,"Вихід OUT увімкнено: клацніть, щоб вимкнути"
+Outer Size,Outer Size,Зовнішній розмір
+Outer size: width × height × depth with the lid on,Outer size: width × height × depth with the lid on,Зовнішній розмір: ширина × висота × глибина з кришкою
+Output,Output,Вихід
+Overheating,Overheating,Перегрів
+Pad Grid,Pad Grid,Сітка майданчиків
+Padding,Padding,Відступ
+Pan,Pan,Панорамування
+'panel_mountable' must be true or false.,'panel_mountable' must be true or false.,'panel_mountable' має бути true або false.
+'panel_mountable' needs an entry in 'enclosure_cutouts'.,'panel_mountable' needs an entry in 'enclosure_cutouts'.,'panel_mountable' потребує запису в 'enclosure_cutouts'.
+Parametric,Parametric,Параметрич.
+Part of the box,Part of the box,Частина основи корпусу
+Part of the lid,Part of the lid,Частина кришки
+Partly on,Partly on,Частково відкритий
+Partly on (active),Partly on (active),Частково відкритий (активний)
+Parts,Parts,Деталі
+Parts are fixed to the enclosure of this board. Take them off or turn off its preview to flip the board.,Parts are fixed to the enclosure of this board. Take them off or turn off its preview to flip the board.,"На корпусі цієї плати закріплені деталі. Зніміть їх або вимкніть перегляд корпусу, щоб перевернути плату."
+Parts: click or drag one onto the bench,Parts: click or drag one onto the bench,Деталі: клацніть або перетягніть компонент на стіл
+Passive,Passive,Пасивний
+Passives,Passives,Пасивні
+Pause,Pause,Пауза
+Pause music,Pause music,Призупинити музику
+Paused,Paused,Пауза
+Perfboard & Soldering,Perfboard & Soldering,Перфоплата та пайка
+Period,Period,Період
+Pick a standard value,Pick a standard value,Обрати стандартне значення
+Pin %s on %s cannot be used by a sketch,Pin %s on %s cannot be used by a sketch,Пін %s на %s не може використовуватись у скетчі
+"Pin mode must be INPUT, OUTPUT or INPUT_PULLUP, not %d","Pin mode must be INPUT, OUTPUT or INPUT_PULLUP, not %d","Режим піна має бути INPUT, OUTPUT або INPUT_PULLUP, а не %d"
+Pins,Pins,Піни
+Place Component,Place Component,Розмістити деталь
+Play,Play,Грати
+Play music,Play music,Увімкнути музику
+Please enter a valid project name.,Please enter a valid project name.,Введіть коректну назву проєкту.
+Plugging in the jumpers…,Plugging in the jumpers…,Підключення дротів…
+Polarity,Polarity,Полярність
+Polarized,Polarized,Полярний
+Position (mm),Position (mm),Позиція (мм)
+Position of the BOOT%d jumper. The board reads it when it starts or is reset.,Position of the BOOT%d jumper. The board reads it when it starts or is reset.,Положення перемички BOOT%d. Плата зчитує його під час запуску або скидання.
+Potentiometer +10% / −10%,Potentiometer +10% / −10%,Потенціометр +10% / −10%
+Potentiometer ±5%,Potentiometer ±5%,Потенціометр ±5%
+Potentiometer Dimmer,Potentiometer Dimmer,Димер на потенціометрі
+Power,Power,Потужність
+Power (0–30V floating),Power (0–30V floating),Живлення (0–30 В плаваюче)
+Power (1.5V floating),Power (1.5V floating),Живлення (1.5 В плаваюче)
+Power (5V),Power (5V),Живлення (5 В)
+Power (9V),Power (9V),Живлення (9 В)
+Power Rails,Power Rails,Шини живлення
+"Power the board from USB. When off, only a board with a VIN input can run, from a supply on VIN and GND.","Power the board from USB. When off, only a board with a VIN input can run, from a supply on VIN and GND.","Живлення плати від USB. Коли вимкнено, працюватиме лише плата з входом VIN від джерела на VIN і GND."
+Powered (%.1f V),Powered (%.1f V),Живлення (%.1f В)
+Powered By,Powered By,Джерело живлення
+"Press button, flip switch, select part","Press button, flip switch, select part","Натиснути кнопку, перемкнути тумблер, вибрати деталь"
+Press SW,Press SW,Натисн. SW
+"Press the stick down, and click again to release it","Press the stick down, and click again to release it","Натиснути стік; клацніть ще раз, щоб відпустити"
+Pressed,Pressed,Натиснуто
+Preview,Preview,Перегляд
+Previous track,Previous track,Попередній трек
+Print Plate .stl,Print Plate .stl,Набір .stl
+Printing the next layer…,Printing the next layer…,Друк наступного шару…
+Printing tolerance around every opening and around the lip of the lid,Printing tolerance around every opening and around the lip of the lid,Допуск 3D-друку навколо кожного отвору та бортика кришки
+Probes: put on a pin / clear or stop,Probes: put on a pin / clear or stop,Щупи: поставити на пін / зняти або завершити
+Project file not found: %s,Project file not found: %s,Файл проєкту не знайдено: %s
+Project name,Project name,Назва проєкту
+Project Name,Project Name,Назва проєкту
+Project path is empty.,Project path is empty.,Шлях до проєкту порожній.
+Project root JSON value must be an object.,Project root JSON value must be an object.,Кореневе значення JSON проєкту має бути об'єктом.
+Projects,Projects,Проєкти
+Protection,Protection,Захист
+pulled in,pulled in,замкнута
+Purple,Purple,Фіолетовий
+Put the part back on the bench where it was,Put the part back on the bench where it was,Повернути деталь на своє місце на столі
+PWM,PWM,ШІМ
+PWM Pins,PWM Pins,Піни ШІМ
+Q / E,Q / E,Q / E
+Radius,Radius,Радіус
+Radius of all twelve edges,Radius of all twelve edges,Радіус усіх дванадцяти ребер
+Read-only. Your first change goes into a copy of your own.,Read-only. Your first change goes into a copy of your own.,Лише читання. Перша зміна автоматично створить вашу копію.
+Ready,Ready,Готово
+"Ready, please check:","Ready, please check:","Готово, перевірте:"
+Recent projects,Recent projects,Нещодавні проєкти
+Recent projects and examples,Recent projects and examples,Нещодавні проєкти та приклади
+Recolor Wire,Recolor Wire,Змінити колір дроту
+Rect,Rect,Прямокут.
+Red,Red,Червоний
+Red (+),Red (+),Червоний (+)
+Red (+) relative to Black (-),Red (+) relative to Black (-),Червоний (+) відносно чорного (−)
+Red probe is on a floating pin,Red probe is on a floating pin,Червоний щуп на непідключеному піні
+"Red to plus, black to ground…","Red to plus, black to ground…","Червоний на плюс, чорний на землю…"
+Redo,Redo,Повторити
+Redo: %s (Ctrl+Y / Ctrl+Shift+Z),Redo: %s (Ctrl+Y / Ctrl+Shift+Z),Повторити: %s (Ctrl+Y / Ctrl+Shift+Z)
+REF: %s,REF: %s,REF: %s
+REF: Auto GND,REF: Auto GND,REF: Авто GND
+Refresh,Refresh,Оновити
+Relay,Relay,Реле
+Release Drop · R Rotate · RMB Cancel,Release Drop · R Rotate · RMB Cancel,Відпустіть Поставити · R Поворот · ПКМ Скасувати
+Release Set · RMB Cancel,Release Set · RMB Cancel,Відпустіть Задати · ПКМ Скасувати
+Released,Released,Відпущено
+released,released,розімкнута
+"Remove all bends, so that the wire arches freely again","Remove all bends, so that the wire arches freely again","Прибрати всі згини, щоб дріт знову вільно прогинався дугою"
+Remove all serial output,Remove all serial output,Очистити вивід монітора порту
+Remove both probes (right-click or Esc),Remove both probes (right-click or Esc),Зняти обидва щупи (ПКМ або Esc)
+Remove every solder joint and bridge from this board (Ctrl+Z restores them),Remove every solder joint and bridge from this board (Ctrl+Z restores them),Видалити всю пайку й перемички з цієї плати (Ctrl+Z поверне їх)
+Remove part or wire,Remove part or wire,Видалити деталь або дріт
+Remove Solder Bridge,Remove Solder Bridge,Зняти перемичку пайки
+Remove this bend,Remove this bend,Видалити цей згин
+Rename,Rename,Перейменувати
+Rename %s:,Rename %s:,Перейменувати %s:
+Rename Shape,Rename Shape,Перейменувати фігуру
+Rename this tab,Rename this tab,Перейменувати цю вкладку
+Reorder Shapes,Reorder Shapes,Змінити порядок фігур
+Replace all shapes with the plain box of your circuit. Undo brings them back,Replace all shapes with the plain box of your circuit. Undo brings them back,Замінити всі фігури стандартною коробкою для вашої схеми. Скасування поверне їх
+Replace the sketch with an example for this board (Ctrl+Z in the editor restores it),Replace the sketch with an example for this board (Ctrl+Z in the editor restores it),Замінити скетч прикладом для цієї плати (Ctrl+Z у редакторі поверне попередній)
+RESET / BOOT button on a board,RESET / BOOT button on a board,Кнопка RESET / BOOT на платі
+RESET button: click to restart the sketch,RESET button: click to restart the sketch,"Кнопка RESET: клацніть, щоб перезапустити скетч"
+Reset Defaults,Reset Defaults,Скинути за замовч.
+Resistance,Resistance,Опір
+Resistance between probes,Resistance between probes,Опір між щупами
+Resistance between the probes,Resistance between the probes,Опір між щупами
+Resize Enclosure,Resize Enclosure,Змінити розмір корпусу
+Resize Shape,Resize Shape,Змінити розмір фігури
+Restore height,Restore height,Відновити висоту
+Restrictions: %s,Restrictions: %s,Обмеження: %s
+Resume,Resume,Продовжити
+Right,Right,Права
+Right Wall,Right Wall,Права стінка
+RMB,RMB,ПКМ
+RMB Remove Bridge · Shift+RMB Remove Bus,RMB Remove Bridge · Shift+RMB Remove Bus,ПКМ Зняти перемичку · Shift+ПКМ Зняти шину
+Robot Head,Robot Head,Голова робота
+Rotate,Rotate,Поворот
+Rotate %s %s°,Rotate %s %s°,Поворот %s %s°
+Rotate 90°,Rotate 90°,Поворот 90°
+Rotate Component,Rotate Component,Повернути деталь
+Rotate on Enclosure,Rotate on Enclosure,Повернути на корпусі
+Rotate selected component 90° around Y (R),Rotate selected component 90° around Y (R),Повернути обрану деталь на 90° навколо Y (R)
+Rotate Shape,Rotate Shape,Повернути фігуру
+Rotation (°),Rotation (°),Поворот (°)
+Rotation Y,Rotation Y,Поворот Y
+Rounded,Rounded,Заокруглені
+Rounded Box,Rounded Box,Заокруглений блок
+"Route the wire over another point, given as X, Y and Z in mm","Route the wire over another point, given as X, Y and Z in mm","Прокласти дріт через додаткову точку (X, Y, Z у мм)"
+Run,Run,Пуск
+Running,Running,Працює
+S,S,Т
+Saturation (V_CE),Saturation (V_CE),Насичення (V_CE)
+Save,Save,Зберегти
+Save .stl File,Save .stl File,Зберегти файл .stl
+Save / save as a copy,Save / save as a copy,Зберегти / зберегти як копію
+Save As,Save As,Зберегти як
+Save As…,Save As…,Зберегти як…
+Save Project,Save Project,Зберегти проєкт
+Save the project (Ctrl+S),Save the project (Ctrl+S),Зберегти проєкт (Ctrl+S)
+Saved,Saved,Збережено
+Saved %d triangles to %s,Saved %d triangles to %s,Збережено %d трикутників у %s
+Saved '%s',Saved '%s',Збережено '%s'
+Saved '%s%s',Saved '%s%s',Збережено '%s%s'
+Saves to %s/<name>%s,Saves to %s/<name>%s,Збережеться в %s/<name>%s
+Saving…,Saving…,Збереження…
+Scale,Scale,Масштаб
+Scale %s %s mm,Scale %s %s mm,Масштаб %s %s мм
+Scale %s both sides %s mm,Scale %s both sides %s mm,Масштаб %s з обох боків %s мм
+'schema_version' must be a number.,'schema_version' must be a number.,'schema_version' має бути числом.
+Scope,Scope,Осцил.
+Scroll,Scroll,Колесо
+Search components...,Search components...,Пошук деталей…
+Seat Circuit in Box,Seat Circuit in Box,Помістити схему в корпус
+See through base and lid,See through base and lid,Напівпрозора основа й кришка
+Segments,Segments,Сегменти
+Select,Select,Вибір
+"Select a shape to change its place, turn and size, or add one on the left.","Select a shape to change its place, turn and size, or add one on the left.","Виберіть фігуру, щоб змінити позицію, поворот і розмір, або додайте нову ліворуч."
+Select a shape; again: the one behind,Select a shape; again: the one behind,Вибрати фігуру; повторно — наступну за нею
+Select a solid shape to make it hollow.,Select a solid shape to make it hollow.,"Виберіть суцільну фігуру, щоб зробити її порожнистою."
+Select grid snapping pitch (mm),Select grid snapping pitch (mm),Виберіть крок прив'язки до сітки (мм)
+Select tool,Select tool,Інструмент вибору
+"Select tool: select, move and delete parts and wires (1)","Select tool: select, move and delete parts and wires (1)","Вибір: виділення, переміщення та видалення деталей і дротів (1)"
+Send,Send,Надіслати
+Send the text to the board (Enter),Send the text to the board (Enter),Надіслати текст на плату (Enter)
+Send to the board…,Send to the board…,Надіслати на плату…
+Sensors,Sensors,Датчики
+Serial,Serial,Порт
+Serial Monitor,Serial Monitor,Монітор порту
+Series Resistance (ESR),Series Resistance (ESR),Послідовний опір (ESR)
+Servo,Servo,Серво
+Servo Power,Servo Power,Живлення серво
+Servo Sweep,Servo Sweep,Розмах сервопривода
+Set Current Limit,Set Current Limit,Задати ліміт струму
+Set every byte back to 255 (Ctrl+Z restores them),Set every byte back to 255 (Ctrl+Z restores them),Скинути всі байти до 255 (Ctrl+Z відновить їх)
+Set Supply Voltage,Set Supply Voltage,Задати напругу БЖ
+Set to %s,Set to %s,Встановити %s
+Set Voltage,Set Voltage,Напруга
+Settings,Settings,Налаштування
+Shape,Shape,Фігура
+Shape of the four upright corners,Shape of the four upright corners,Форма чотирьох вертикальних кутів
+Shapes,Shapes,Фігури
+Shift,Shift,Shift
+Shift+RMB,Shift+RMB,Shift+ПКМ
+Shift+Scroll,Shift+Scroll,Shift+Колесо
+Short circuit,Short circuit,Коротке замикання
+SHORT CIRCUIT,SHORT CIRCUIT,КОРОТКЕ ЗАМИКАННЯ
+Short circuit: supply is cut off,Short circuit: supply is cut off,Коротке замикання: живлення відключено
+Show,Show,Показати
+Show / Hide Shape,Show / Hide Shape,Показати / сховати фігуру
+Show base and lid as printed,Show base and lid as printed,Показати основу й кришку в зібраному вигляді
+"Show CH1 − CH2 as a trace of its own, on the scale of CH1","Show CH1 − CH2 as a trace of its own, on the scale of CH1",Показати різницю CH1 − CH2 окремим променем у шкалі CH1
+Show Cutout,Show Cutout,Показати отвір
+Show only the base,Show only the base,Показати лише основу
+Show only the lid,Show only the lid,Показати лише кришку
+Show or hide the list of all openings,Show or hide the list of all openings,Показати або сховати список усіх отворів
+Show or hide the trace,Show or hide the trace,Показати або сховати промінь
+Show the circuit on the standoffs of the box. It keeps its place on the bench,Show the circuit on the standoffs of the box. It keeps its place on the bench,Показати схему на стійках корпусу. На столі вона залишається на місці
+Show the enclosure first: choose a Preview other than Off.,Show the enclosure first: choose a Preview other than Off.,"Спочатку увімкніть показ корпусу: оберіть режим перегляду, відмінний від «Вимк.»."
+Show the settings of %s,Show the settings of %s,Показати налаштування %s
+"Show your circuit inside of the box, see-through","Show your circuit inside of the box, see-through",Показати напівпрозору схему всередині корпусу
+show() sends nothing on %s: call begin() in setup() first,show() sends nothing on %s: call begin() in setup() first,show() нічого не надсилає на %s: спочатку викличте begin() у setup()
+Side Up,Side Up,Сторона зверху
+Signal,Signal,Сигнал
+Signal Amber,Signal Amber,Сигнальний бурштин
+Signal Out,Signal Out,Вихід сигналу
+Simulate,Simulate,Запуск
+SIMULATING,SIMULATING,СИМУЛЯЦІЯ
+Simulation & Instruments,Simulation & Instruments,Симуляція та прилади
+'simulation.%s' must be a number > 0.,'simulation.%s' must be a number > 0.,'simulation.%s' має бути числом > 0.
+'simulation.default_light' must be a number from 0.0 to 1.0.,'simulation.default_light' must be a number from 0.0 to 1.0.,'simulation.default_light' має бути числом від 0.0 до 1.0.
+'simulation.led_count' must be a whole number from 1 to %d.,'simulation.led_count' must be a whole number from 1 to %d.,'simulation.led_count' має бути цілим числом від 1 до %d.
+'simulation.max_resistance_ohm' is required for a joystick.,'simulation.max_resistance_ohm' is required for a joystick.,'simulation.max_resistance_ohm' обов'язкове для джойстика.
+'simulation.resistance_bright_ohm' must be below %d and 'resistance_dark_ohm' above it.,'simulation.resistance_bright_ohm' must be below %d and 'resistance_dark_ohm' above it.,"'simulation.resistance_bright_ohm' має бути менше %d, а 'resistance_dark_ohm' — більше."
+Single,Single,Разовий
+Single quotes hold one character: use double quotes for text,Single quotes hold one character: use double quotes for text,Одинарні лапки вміщують один символ: для тексту використовуйте подвійні
+Size (mm),Size (mm),Розмір (мм)
+Size along the axes of the shape itself,Size along the axes of the shape itself,Розмір уздовж власних осей фігури
+Sketch uses %s bytes (%d%%) of program storage space. Maximum is %s bytes.,Sketch uses %s bytes (%d%%) of program storage space. Maximum is %s bytes.,Скетч займає %s байт (%d%%) пам'яті програм. Максимум — %s байт.
+Slots in the lid that let warm air out,Slots in the lid that let warm air out,Прорізи у кришці для відведення теплого повітря
+Slots of %s that run into another opening are left out.,Slots of %s that run into another opening are left out.,"Прорізи %s, що накладаються на інший отвір, пропущено."
+Snap,Snap,Сітка
+Solder,Solder,Пайка
+Solder Bridges,Solder Bridges,Перемички пайки
+Solder Bus,Solder Bus,Пропаяти шину
+Solder pad,Solder pad,Припаяти майданчик
+Solder Pad,Solder Pad,Припаяти майданчик
+Solder tool,Solder tool,Інструмент пайки
+"Solder tool: solder perfboard pads, or drag along a row or column to join them (3)","Solder tool: solder perfboard pads, or drag along a row or column to join them (3)",Пайка: пропаюйте майданчики перфоплати або тягніть по рядку/стовпцю для шини (3)
+Soldered Pads,Soldered Pads,Пропаяні майданчики
+Soldered Pins,Soldered Pins,Припаяні піни
+Soldering,Soldering,Пайка
+Soldering the headers…,Soldering the headers…,Пайка гребінок…
+Solid,Solid,Тіло
+Solid Closed,Solid Closed,Суцільний закритий
+Solid: adds material,Solid: adds material,Тіло: додає матеріал
+Something goes on moving until you switch this off,Something goes on moving until you switch this off,"Рух триває постійно, доки ви не вимкнете перемикач"
+Something moves once. Clicking the lens does the same.,Something moves once. Clicking the lens does the same.,Одноразове спрацьовування руху. Клік по лінзі діє так само.
+Sound Effects,Sound Effects,Звукові ефекти
+Sound Volume,Sound Volume,Гучність звуків
+Space below the perfboard for solder joints and leads,Space below the perfboard for solder joints and leads,Простір під перфоплатою для пайки та виводів
+SPDT Relay,SPDT Relay,Реле SPDT
+Specs & Compatibility,Specs & Compatibility,Характеристики та сумісність
+'specs' must be an object when provided.,'specs' must be an object when provided.,"'specs' має бути об'єктом, якщо вказано."
+"'specs' needs both '%s' and '%s', with the lower one first.","'specs' needs both '%s' and '%s', with the lower one first.","'specs' потребує обидва поля '%s' і '%s', менше першим."
+'specs.%s' must be a non-empty string.,'specs.%s' must be a non-empty string.,'specs.%s' має бути непорожнім рядком.
+'specs.%s' must be a number > 0.,'specs.%s' must be a number > 0.,'specs.%s' має бути числом > 0.
+'specs.%s' must be a pin of the part.,'specs.%s' must be a pin of the part.,'specs.%s' має бути піном деталі.
+'specs.%s' must be a whole number > 0.,'specs.%s' must be a whole number > 0.,'specs.%s' має бути цілим числом > 0.
+'specs.adc_bits' must be 10 or 12.,'specs.adc_bits' must be 10 or 12.,'specs.adc_bits' має бути 10 або 12.
+'specs.polarized' must be true or false.,'specs.polarized' must be true or false.,'specs.polarized' має бути true або false.
+'specs.pwm_pins' must be an array of pin numbers.,'specs.pwm_pins' must be an array of pin numbers.,'specs.pwm_pins' має бути масивом номерів пінів.
+'specs.signal_out_pins' must be an array of pins of the part.,'specs.signal_out_pins' must be an array of pins of the part.,'specs.signal_out_pins' має бути масивом пінів деталі.
+Speed,Speed,Швидкість
+Sprint (First-Person),Sprint (First-Person),Прискорення (від першої особи)
+SRAM,SRAM,SRAM
+Stamp Cutout,Stamp Cutout,Вирізати отвір
+Stamp Mode: cut an opening / exit,Stamp Mode: cut an opening / exit,Режим штампа: вирізати отвір / вийти
+Standard values,Standard values,Стандартні значення
+Standoff Height,Standoff Height,Висота стійок
+Start / stop simulation,Start / stop simulation,Запустити / зупинити симуляцію
+Start from Auto-Box,Start from Auto-Box,Скинути до автокоробки
+Start the live DC circuit simulation (P),Start the live DC circuit simulation (P),Запустити симуляцію схеми в реальному часі (P)
+Start the simulation (P),Start the simulation (P),Запустіть симуляцію (P)
+Start the simulation (P) to measure voltage,Start the simulation (P) to measure voltage,Запустіть симуляцію (P) для вимірювання напруги
+Start the simulation (P) to see a trace,Start the simulation (P) to see a trace,"Запустіть симуляцію (P), щоб бачити сигнал"
+Start the simulation (P) to use this,Start the simulation (P) to use this,"Запустіть симуляцію (P), щоб скористатися"
+State,State,Стан
+Stop,Stop,Стоп
+STOP,STOP,СТОП
+Stop the live circuit simulation (P),Stop the live circuit simulation (P),Зупинити симуляцію схеми (P)
+Stop the simulation (P) to change the sketch,Stop the simulation (P) to change the sketch,"Зупиніть симуляцію (P), щоб змінити скетч"
+Stop the simulation (P) to clear the EEPROM,Stop the simulation (P) to clear the EEPROM,"Зупиніть симуляцію (P), щоб очистити EEPROM"
+Stop the simulation to edit the enclosure.,Stop the simulation to edit the enclosure.,Зупиніть симуляцію для редагування корпусу.
+STOPPED,STOPPED,ЗУПИНЕНО
+STOPPED (TRIG),STOPPED (TRIG),СТОП (ТРИГ.)
+Stopped after %d steps without a delay(): endless loop?,Stopped after %d steps without a delay(): endless loop?,Зупинено після %d кроків без delay(): нескінченний цикл?
+Stretch %s %s mm,Stretch %s %s mm,Розтяг %s %s мм
+Studio,Studio,Студія
+Surface (Y),Surface (Y),Поверхня (Y)
+SW,SW,SW
+Switch,Switch,Перемикач
+Switch Enclosure Mode,Switch Enclosure Mode,Перемкнути режим корпусу
+"switch needs a whole number or a character, not a %s","switch needs a whole number or a character, not a %s","switch потребує ціле число або символ, а не %s"
+Switch Supply Output,Switch Supply Output,Увімк./вимк. вихід БЖ
+Switch the output on or off. The OUT button on the power supply does the same while simulating.,Switch the output on or off. The OUT button on the power supply does the same while simulating.,Увімкнути або вимкнути вихід. Кнопка OUT на лабораторному БЖ робить те саме під час симуляції.
+Switch to the %s camera (Tab),Switch to the %s camera (Tab),Перемкнути на камеру «%s» (Tab)
+Switching Time,Switching Time,Час перемикання
+T1 %s   T2 %s   ΔT %s   1/ΔT %s,T1 %s   T2 %s   ΔT %s   1/ΔT %s,T1 %s   T2 %s   ΔT %s   1/ΔT %s
+T1 T2,T1 T2,T1 T2
+Tab,Tab,Tab
+Tabletop,Tabletop,Стільниця
+Take %s off its pin,Take %s off its pin,Зняти %s із піна
+Takes material away from the shapes above it in the list,Takes material away from the shapes above it in the list,"Вирізає матеріал із фігур, розташованих вище у списку"
+Temperature,Temperature,Температура
+Temperature (°C),Temperature (°C),Температура (°C)
+Temperature at the sensor (adjustable while simulating),Temperature at the sensor (adjustable while simulating),Температура біля датчика (регулюється під час симуляції)
+Temperature Monitor,Temperature Monitor,Монітор температури
+Text can only be joined with +,Text can only be joined with +,Текст можна об'єднувати лише оператором +
+Text for the sketch of %s. Enter sends it,Text for the sketch of %s. Enter sends it,Текст для скетчу %s. Enter надсилає
+Text is longer than %d characters,Text is longer than %d characters,Текст довший за %d символів
+Text is missing its closing quote,Text is missing its closing quote,У тексті бракує закриваючої лапки
+The array '%s' can only be changed element by element,The array '%s' can only be changed element by element,Масив '%s' можна змінювати лише поелементно
+The base has no shapes yet.,The base has no shapes yet.,В основі ще немає фігур.
+The base only has holes. Add a solid shape for them to cut.,The base only has holes. Add a solid shape for them to cut.,В основі є лише отвори. Додайте суцільну фігуру для вирізання.
+The board is in the enclosure. Turn off Seat Circuit in Box to flip it.,The board is in the enclosure. Turn off Seat Circuit in Box to flip it.,"Плата встановлена в корпус. Вимкніть «Помістити схему в корпус», щоб перевернути її."
+The board whose sketch is shown,The board whose sketch is shown,"Плата, скетч якої відкрито"
+The box that follows the circuit and the sizes below,The box that follows the circuit and the sizes below,"Корпус, що автоматично підлаштовується під схему та розміри нижче"
+The box that you built in the Enclosure Studio,The box that you built in the Enclosure Studio,"Корпус, створений вами у Студії корпусів"
+"The box without its lid, standing on its floor","The box without its lid, standing on its floor","Основа корпусу без кришки, дном донизу"
+"The circuit rests on the bench, %.1f mm below its place in the box.","The circuit rests on the bench, %.1f mm below its place in the box.","Схема лежить на столі, на %.1f мм нижче свого місця в корпусі."
+The corners are %.1f mm instead of %.1f mm to keep clear of what is in the enclosure.,The corners are %.1f mm instead of %.1f mm to keep clear of what is in the enclosure.,"Радіус кутів %.1f мм замість %.1f мм, щоб не зачіпати деталі всередині."
+"The display has %d x %d pixels, not %d x %d","The display has %d x %d pixels, not %d x %d","Дисплей має %d × %d пікселів, а не %d × %d"
+The display is not ready: call its begin() function first,The display is not ready: call its begin() function first,Дисплей не готовий: спочатку викличте його функцію begin()
+"The enclosure is not a closed solid, so nothing was exported.","The enclosure is not a closed solid, so nothing was exported.","Корпус не є герметичним тілом, експорт скасовано."
+the end of the sketch,the end of the sketch,кінцем скетчу
+The file is too short for a binary .stl.,The file is too short for a binary .stl.,Файл занадто короткий для двійкового .stl.
+The holes remove the whole base. Make them smaller or move them.,The holes remove the whole base. Make them smaller or move them.,Отвори видаляють всю основу. Зменште або пересуньте їх.
+The holes remove the whole lid. Make them smaller or move them.,The holes remove the whole lid. Make them smaller or move them.,Отвори видаляють всю кришку. Зменште або пересуньте їх.
+The index of '%s' must be a whole number,The index of '%s' must be a whole number,Індекс '%s' має бути цілим числом
+The input buffer of the board is full: the sketch does not read it,The input buffer of the board is full: the sketch does not read it,Вхідний буфер плати заповнений: скетч не зчитує дані
+The lid has no shapes yet.,The lid has no shapes yet.,У кришці ще немає фігур.
+The lid only has holes. Add a solid shape for them to cut.,The lid only has holes. Add a solid shape for them to cut.,У кришці є лише отвори. Додайте суцільну фігуру для вирізання.
+"The lid, lying flat with its lip up. It needs no supports","The lid, lying flat with its lip up. It needs no supports",Кришка лежить плазом бортиком угору — підтримок для друку не потрібно
+The macros and files of this sketch become too long,The macros and files of this sketch become too long,Макроси та підключені файли цього скетчу занадто великі
+"The mode of attachInterrupt() must be RISING, FALLING, CHANGE or LOW, not %d","The mode of attachInterrupt() must be RISING, FALLING, CHANGE or LOW, not %d","Режим attachInterrupt() має бути RISING, FALLING, CHANGE або LOW, а не %d"
+"The number of LEDs of '%s' must be 1 to %d, not %d","The number of LEDs of '%s' must be 1 to %d, not %d","Кількість світлодіодів '%s' має бути від 1 до %d, а не %d"
+The number of LEDs of '%s' must be a whole number that is known in advance,The number of LEDs of '%s' must be a whole number that is known in advance,Кількість світлодіодів '%s' має бути відомою заздалегідь цілою константою
+The opening is too close to an edge of the enclosure.,The opening is too close to an edge of the enclosure.,Отвір занадто близько до краю корпусу.
+The opening is too close to another one.,The opening is too close to another one.,Отвір занадто близько до іншого отвору.
+The opening is too close to the edge of the lid or its lip.,The opening is too close to the edge of the lid or its lip.,Отвір занадто близько до краю кришки або її бортика.
+The part does not fit here,The part does not fit here,Деталь тут не вміщається
+"The power jack of %s is %.1f mm behind the wall of the enclosure, so a plug may not reach it.","The power jack of %s is %.1f mm behind the wall of the enclosure, so a plug may not reach it.",Роз'єм живлення %s на %.1f мм вглибині від стінки корпусу — штекер може не дістати.
+The probes are on two separate circuits: no common GND,The probes are on two separate circuits: no common GND,Щупи на двох окремих схемах: немає спільної землі (GND)
+The project could not be deleted.,The project could not be deleted.,Не вдалося видалити проєкт.
+The row of '%s' before this one is not complete,The row of '%s' before this one is not complete,Попередній рядок '%s' не завершено
+The shapes are those of the auto box already.,The shapes are those of the auto box already.,Фігури вже відповідають автоматичній коробці.
+The shapes of the base do not make a closed body. Move or resize those that only just touch.,The shapes of the base do not make a closed body. Move or resize those that only just touch.,"Фігури основи не утворюють замкнене тіло. Зсуньте або змініть розмір фігур, що ледь торкаються."
+The shapes of the lid do not make a closed body. Move or resize those that only just touch.,The shapes of the lid do not make a closed body. Move or resize those that only just touch.,"Фігури кришки не утворюють замкнене тіло. Зсуньте або змініть розмір фігур, що ледь торкаються."
+The size of '%s' is not known inside the function: pass it as another parameter,The size of '%s' is not known inside the function: pass it as another parameter,Розмір '%s' невідомий усередині функції: передайте його окремим параметром
+"The size of '%s' must be 1 to %d, not %d","The size of '%s' must be 1 to %d, not %d","Розмір '%s' має бути від 1 до %d, а не %d"
+The size of '%s' must be a whole number that is known in advance,The size of '%s' must be a whole number that is known in advance,Розмір '%s' має бути відомою заздалегідь цілою константою
+The size of the file does not match its number of triangles.,The size of the file does not match its number of triangles.,Розмір файлу не відповідає кількості трикутників.
+"The sketch is too big: it needs %s bytes, but %s has %s bytes of Flash","The sketch is too big: it needs %s bytes, but %s has %s bytes of Flash","Скетч завеликий: потрібно %s байт, але %s має лише %s байт Flash"
+The sketch needs a void %s() function,The sketch needs a void %s() function,Скетчу потрібна функція void %s()
+The sketch reads this text with Serial.read() while the simulation runs,The sketch reads this text with Serial.read() while the simulation runs,Скетч зчитує цей текст через Serial.read() під час симуляції
+The solids are calculated when you let go,The solids are calculated when you let go,Тіла перераховуються після відпускання
+The text is too long for '%s': it needs %d elements,The text is too long for '%s': it needs %d elements,Текст задовгий для '%s': потрібно %d елементів
+"The USB port of %s is %.1f mm behind the wall of the enclosure, so a plug may not reach it.","The USB port of %s is %.1f mm behind the wall of the enclosure, so a plug may not reach it.",USB-порт %s на %.1f мм вглибині від стінки корпусу — штекер може не дістати.
+The value of a case must be a whole number or character that is known in advance,The value of a case must be a whole number or character that is known in advance,Значення case має бути відомою заздалегідь цілою константою або символом
+There are no examples for this board,There are no examples for this board,Для цієї плати немає прикладів
+There are too many indexes after '%s',There are too many indexes after '%s',Забагато індексів після '%s'
+There are too many values for '%s',There are too many values for '%s',Забагато значень для '%s'
+There is a second #else for the #%s in line %d,There is a second #else for the #%s in line %d,Повторний #else для #%s у рядку %d
+There is already a project named '%s'.,There is already a project named '%s'.,Проєкт із назвою '%s' уже існує.
+There is already a tab %s,There is already a tab %s,Вкладка %s уже існує
+There is no box for this circuit. It needs a perfboard and no breadboard.,There is no box for this circuit. It needs a perfboard and no breadboard.,Для цієї схеми немає корпусу. Потрібна перфоплата без макетної плати.
+There is no character between the quotes,There is no character between the quotes,Між лапками немає символу
+There is no enclosure to export for this project.,There is no enclosure to export for this project.,У цьому проєкті немає корпусу для експорту.
+There is no free place for %s there: it needs %.0f × %.0f mm. Drag a wall or the lid outward to make room.,There is no free place for %s there: it needs %.0f × %.0f mm. Drag a wall or the lid outward to make room.,Там немає місця для %s: потрібно %.0f × %.0f мм. Відтягніть стінку або кришку назовні.
+There is no interrupt %d on %s: use digitalPinToInterrupt() with a pin of the board,There is no interrupt %d on %s: use digitalPinToInterrupt() with a pin of the board,Переривання %d не існує на %s: використайте digitalPinToInterrupt() із піном плати
+"There is no library %s. Add a tab with this name, or use a built-in library: %s","There is no library %s. Add a tab with this name, or use a built-in library: %s",Бібліотеку %s не знайдено. Додайте вкладку з цією назвою або використайте вбудовану: %s
+There is no library %s. Built-in libraries: %s,There is no library %s. Built-in libraries: %s,Бібліотеку %s не знайдено. Вбудовані бібліотеки: %s
+Thickness of the four walls,Thickness of the four walls,Товщина чотирьох стінок
+Thickness of the wall of the tube,Thickness of the wall of the tube,Товщина стінки трубки
+This is a text .stl.,This is a text .stl.,Це текстовий .stl.
+This shape is locked. Unlock it in the list to change it.,This shape is locked. Unlock it in the list to change it.,"Цю фігуру заблоковано. Розблокуйте її у списку, щоб змінити."
+This tab cannot be renamed,This tab cannot be renamed,Цю вкладку не можна перейменувати
+Tie Points,Tie Points,Гнізда
+Time per division,Time per division,Час на поділку
+Time/div,Time/div,Час/под.
+Tip: Flip board [F] to view & bridge solder side,Tip: Flip board [F] to view & bridge solder side,"Порада: переверніть плату [F], щоб бачити й паяти зворотний бік"
+To (B),To (B),До (B)
+"Today, %s","Today, %s","Сьогодні, %s"
+Toggle grid snap,Toggle grid snap,Увімк./вимк. прив'язку до сітки
+Toggle Select ⇄ Wire,Toggle Select ⇄ Wire,Перемкнути Вибір ⇄ Дріт
+Toggle Switch,Toggle Switch,Перемкнути тумблер
+Toggle USB Power,Toggle USB Power,Перемкнути живлення USB
+Too many nested calls of %s(),Too many nested calls of %s(),Забагато вкладених викликів %s()
+Tools,Tools,Прилади
+Tools & Editing,Tools & Editing,Інструменти та редагування
+"Tools: soldering iron, multimeter and oscilloscope","Tools: soldering iron, multimeter and oscilloscope","Прилади: паяльник, мультиметр та осцилограф"
+Top (Component Side),Top (Component Side),Верх (сторона деталей)
+Top Lid,Top Lid,Верхня кришка
+Translucent,Translucent,Напівпрозор.
+Translucent Preview,Translucent Preview,Напівпрозорий перегляд
+TRIG'D,TRIG'D,ЗАХОП.
+Trigger,Trigger,Тригер
+Trigger level,Trigger level,Рівень тригера
+Trigger Motion,Trigger Motion,Викликати рух
+Trigger on a rising or a falling edge,Trigger on a rising or a falling edge,Синхронізація за переднім або заднім фронтом
+Try an example,Try an example,Спробуйте приклад
+Tube,Tube,Трубка
+Turn the part and its opening on this face (R),Turn the part and its opening on this face (R),Повернути деталь та її отвір на цій грані (R)
+Turn the switch on or off. Clicking it while simulating does the same.,Turn the switch on or off. Clicking it while simulating does the same.,Увімкнути або вимкнути перемикач. Клік під час симуляції робить те саме.
+"Turned around Y first, then X, then Z","Turned around Y first, then X, then Z","Поворот спочатку навколо Y, потім X, потім Z"
+Type,Type,Тип
+Ultrasonic Alert,Ultrasonic Alert,Ультразвукова тривога
+Undo,Undo,Скасувати
+Undo: %s (Ctrl+Z),Undo: %s (Ctrl+Z),Скасувати: %s (Ctrl+Z)
+Unexpected character %s,Unexpected character %s,Неочікуваний символ %s
+Unfold the window,Unfold the window,Розгорнути вікно
+Unit of the number,Unit of the number,Одиниця вимірювання
+Unknown component_id '%s' on instance '%s'.,Unknown component_id '%s' on instance '%s'.,Невідомий component_id '%s' у екземпляра '%s'.
+Unknown escape sequence \%s,Unknown escape sequence \%s,Невідома керівна послідовність \%s
+Unknown function %s(),Unknown function %s(),Невідома функція %s()
+Unknown name '%s',Unknown name '%s',Невідоме ім'я '%s'
+Unknown pin,Unknown pin,Невідомий пін
+Unknown pin %s on %s,Unknown pin %s on %s,Невідомий пін %s на %s
+Unknown type %s,Unknown type %s,Невідомий тип %s
+Unknown variable %s,Unknown variable %s,Невідома змінна %s
+Unlock,Unlock,Розблокувати
+Uno R3,Uno R3,Uno R3
+Unsaved…,Unsaved…,Не збережено…
+Unsupported schema_version %d (expected %d).,Unsupported schema_version %d (expected %d).,Непідтримувана версія схеми %d (очікувалась %d).
+up to %s,up to %s,до %s
+Updating…,Updating…,Оновлення…
+USB,USB,USB
+USB Power,USB Power,Живлення USB
+"Use letters, digits, _ and -, with .h, .hpp or .ino at the end","Use letters, digits, _ and -, with .h, .hpp or .ino at the end","Використовуйте літери, цифри, _ та -, із розширенням .h, .hpp або .ino"
+Use up to %d characters,Use up to %d characters,Не більше %d символів
+V DC,V DC,В пост.
+V1 V2,V1 V2,V1 V2
+Vavg,Vavg,Vсер
+Vent,Vent,Вент.
+Vent Slots,Vent Slots,Вентиляція
+VIN,VIN,VIN
+Vmax,Vmax,Vмакс
+Vmin,Vmin,Vмін
+void has no size,void has no size,void не має розміру
+Voltage,Voltage,Напруга
+Voltage (V_c),Voltage (V_c),Напруга (V_c)
+Voltage (V_out),Voltage (V_out),Напруга (V_out)
+Voltage Drop,Voltage Drop,Падіння напруги
+Volts per division,Volts per division,Вольт на поділку
+Vpp,Vpp,Vpp
+VSync,VSync,VSync
+W / A / S / D,W / A / S / D,W / A / S / D
+W × H,W × H,Ш × В
+WAITING,WAITING,ОЧІКУВАННЯ
+Waiting for a trigger,Waiting for a trigger,Очікування тригера
+Waking up the LED…,Waking up the LED…,Запалюємо світлодіод…
+Wall Thickness,Wall Thickness,Товщина стінок
+Warm Desk Lamp,Warm Desk Lamp,Настільна лампа
+Warming up the iron…,Warming up the iron…,Розігріваємо паяльник…
+WASD Move · Shift Sprint · Tab Orbit,WASD Move · Shift Sprint · Tab Orbit,WASD Рух · Shift Прискорення · Tab Орбіта
+Watertight,Watertight,Герметично
+Wedge,Wedge,Клин
+Wedge / Slope,Wedge / Slope,Клин / Скіс
+"What is sent after the text: a new line (NL), a carriage return (CR), both or nothing","What is sent after the text: a new line (NL), a carriage return (CR), both or nothing","Що додавати після тексту: новий рядок (NL), повернення каретки (CR), обидва або нічого"
+White,White,Білий
+Width × height × depth with the lid on,Width × height × depth with the lid on,Ширина × висота × глибина з кришкою
+Wiper Position,Wiper Position,Положення повзунка
+Wire,Wire,Дріт
+Wire #%d connects pin '%s:%s' to itself.,Wire #%d connects pin '%s:%s' to itself.,Дріт #%d з'єднує пін '%s:%s' сам із собою.
+Wire #%d has invalid 'bends_mm'.,Wire #%d has invalid 'bends_mm'.,Дріт #%d має некоректне 'bends_mm'.
+Wire #%d has invalid 'color'.,Wire #%d has invalid 'color'.,Дріт #%d має некоректний 'color'.
+Wire #%d references unknown from_instance_id '%s'.,Wire #%d references unknown from_instance_id '%s'.,Дріт #%d посилається на невідомий from_instance_id '%s'.
+Wire #%d references unknown pin '%s' on '%s'.,Wire #%d references unknown pin '%s' on '%s'.,Дріт #%d посилається на невідомий пін '%s' на '%s'.
+Wire #%d references unknown to_instance_id '%s'.,Wire #%d references unknown to_instance_id '%s'.,Дріт #%d посилається на невідомий to_instance_id '%s'.
+Wire entry #%d is missing endpoint IDs.,Wire entry #%d is missing endpoint IDs.,Запис дроту #%d не містить ідентифікаторів кінців.
+Wire entry #%d must be an object.,Wire entry #%d must be an object.,Запис дроту #%d має бути об'єктом.
+Wire id already in use,Wire id already in use,Ідентифікатор дроту вже зайнято
+Wire tool,Wire tool,Інструмент дротів
+Wire tool: draw jumper wires between pins (2 / C toggles). Click again for the color,Wire tool: draw jumper wires between pins (2 / C toggles). Click again for the color,Дріт: з'єднуйте піни перемичками (2 / C перемикає). Повторний клік — вибір кольору
+'wires' must be an array.,'wires' must be an array.,'wires' має бути масивом.
+Workshop lighting,Workshop lighting,Освітлення майстерні
+"Write a C/C++ sketch, or load a preset","Write a C/C++ sketch, or load a preset",Напишіть C/C++ скетч або завантажте шаблон
+WS2812B,WS2812B,WS2812B
+WS2812B Rainbow,WS2812B Rainbow,Веселка WS2812B
+X,X,X
+X (mm),X (mm),X (мм)
+Y,Y,Y
+Y (mm),Y (mm),Y (мм)
+Yellow,Yellow,Жовтий
+"Yesterday, %s","Yesterday, %s","Учора, %s"
+Your changes go into a copy of the example: '%s',Your changes go into a copy of the example: '%s',Ваші зміни збережено у копії прикладу: '%s'
+Your first change makes a copy of this example in your projects,Your first change makes a copy of this example in your projects,Перша зміна створить копію цього прикладу у ваших проєктах
+Your projects,Your projects,Ваші проєкти
+Your saved projects and the built-in examples,Your saved projects and the built-in examples,Ваші збережені проєкти та вбудовані приклади
+Z (mm),Z (mm),Z (мм)
+Zoom,Zoom,Масштаб
+%s × %s × %s mm,%s × %s × %s mm,%s × %s × %s мм
+%.1f–%.1fV,%.1f–%.1fV,%.1f–%.1f В
+%s–%sV,%s–%sV,%s–%s В
+%sV,%sV,%s В
+%s V,%s V,%s В
+%s ms,%s ms,%s мс
+%s A,%s A,%s А
+%s mA,%s mA,%s мА
+%s mW,%s mW,%s мВт
+0–30 V,0–30 V,0–30 В
+0.01–3.00 A,0.01–3.00 A,0.01–3.00 А
+Nano V3 (ATmega328P),Nano V3 (ATmega328P),Nano V3 (ATmega328P)
+Uno R3 (ATmega328P),Uno R3 (ATmega328P),Uno R3 (ATmega328P)
+9V Battery,9V Battery,Батарея 9 В
+1.5V AA Battery Holder,1.5V AA Battery Holder,Тримач батарейки AA 1.5 В
+830-Point Breadboard,830-Point Breadboard,Макетна плата на 830 точок
+6mm Tactile Pushbutton,6mm Tactile Pushbutton,Тактова кнопка 6 мм
+5V Piezo Buzzer,5V Piezo Buzzer,П'єзозумер 5 В
+Ceramic Capacitor,Ceramic Capacitor,Керамічний конденсатор
+Electrolytic Capacitor,Electrolytic Capacitor,Електролітичний конденсатор
+1N4007 Diode,1N4007 Diode,Діод 1N4007
+7-Segment Display (1 Digit),7-Segment Display (1 Digit),7-сегментний індикатор (1 розряд)
+ESP32-C3 SuperMini,ESP32-C3 SuperMini,ESP32-C3 SuperMini
+ESP32-S3 DevKitC,ESP32-S3 DevKitC,ESP32-S3 DevKitC
+ESP32-WROOM-32 DevKit,ESP32-WROOM-32 DevKit,ESP32-WROOM-32 DevKit
+KY-023 Thumb Joystick,KY-023 Thumb Joystick,Джойстик KY-023
+5mm Red LED,5mm Red LED,Червоний світлодіод 5 мм
+5mm RGB LED,5mm RGB LED,RGB-світлодіод 5 мм
+IRLZ44N N-MOSFET,IRLZ44N N-MOSFET,N-MOSFET IRLZ44N
+DC Motor 3–6 V with Propeller,DC Motor 3–6 V with Propeller,Двигун DC 3–6 В із пропелером
+"0.96"" I2C OLED (SSD1306)","0.96"" I2C OLED (SSD1306)","OLED-дисплей 0.96"" I2C (SSD1306)"
+Perfboard 50x70,Perfboard 50x70,Перфоплата 50×70 мм
+10kΩ Rotary Potentiometer,10kΩ Rotary Potentiometer,Потенціометр 10 кОм
+5V Power Supply Module,5V Power Supply Module,Модуль живлення 5 В
+Bench Power Supply 30V 3A,Bench Power Supply 30V 3A,Лабораторний БЖ 30 В 3 А
+5V SPDT Relay,5V SPDT Relay,Реле 5 В SPDT
+10kΩ Axial Resistor,10kΩ Axial Resistor,Резистор 10 кОм
+220Ω Axial Resistor,220Ω Axial Resistor,Резистор 220 Ом
+DS18B20 Temp Sensor,DS18B20 Temp Sensor,Датчик температури DS18B20
+HC-SR04 Ultrasonic Sensor,HC-SR04 Ultrasonic Sensor,Ультразвуковий датчик HC-SR04
+Photoresistor (LDR GL5528),Photoresistor (LDR GL5528),Фоторезистор (LDR GL5528)
+HC-SR501 PIR Motion Sensor,HC-SR501 PIR Motion Sensor,PIR-датчик руху HC-SR501
+SG90 Micro Servo,SG90 Micro Servo,Мікросервопривід SG90
+STM32F103C8T6 Blue Pill,STM32F103C8T6 Blue Pill,STM32F103C8T6 Blue Pill
+Toggle Switch (SPST),Toggle Switch (SPST),Тумблер (SPST)
+2N2222 NPN Transistor,2N2222 NPN Transistor,NPN-транзистор 2N2222
+WS2812B 8-LED RGB Strip,WS2812B 8-LED RGB Strip,RGB-стрічка WS2812B (8 LED)
+Compact ATmega328P 8-bit AVR microcontroller board (Nano V3 form factor): 16 MHz · 32 KB Flash · 2 KB SRAM · 1 KB EEPROM · 5 V logic · 10-bit ADC · 40 mA per pin (200 mA total) · PWM on D3/D5/D6/D9/D10/D11 · VIN 6–12 V. Two 15-pin 2.54 mm rows plug into a breadboard or perfboard. LED_BUILTIN is on D13.,Compact ATmega328P 8-bit AVR microcontroller board (Nano V3 form factor): 16 MHz · 32 KB Flash · 2 KB SRAM · 1 KB EEPROM · 5 V logic · 10-bit ADC · 40 mA per pin (200 mA total) · PWM on D3/D5/D6/D9/D10/D11 · VIN 6–12 V. Two 15-pin 2.54 mm rows plug into a breadboard or perfboard. LED_BUILTIN is on D13.,Компактна 8-бітна AVR-плата на ATmega328P (формфактор Nano V3): 16 МГц · 32 КБ Flash · 2 КБ SRAM · 1 КБ EEPROM · логіка 5 В · 10-бітний АЦП · 40 мА на пін (200 мА разом) · ШІМ на D3/D5/D6/D9/D10/D11 · VIN 6–12 В. Два ряди по 15 пінів із кроком 2.54 мм встановлюються у макетну плату чи перфоплату. LED_BUILTIN на D13.
+"ATmega328P 8-bit AVR microcontroller board (Uno R3 form factor): 16 MHz · 32 KB Flash · 2 KB SRAM · 1 KB EEPROM · 5 V logic · 10-bit ADC · 40 mA per pin (200 mA total) · PWM on D3/D5/D6/D9/D10/D11. Runs from USB, or from 6 to 12 V on VIN and GND. LED_BUILTIN is on D13, interrupts are on D2 and D3. Wire-only: it does not mount on a breadboard or perfboard.","ATmega328P 8-bit AVR microcontroller board (Uno R3 form factor): 16 MHz · 32 KB Flash · 2 KB SRAM · 1 KB EEPROM · 5 V logic · 10-bit ADC · 40 mA per pin (200 mA total) · PWM on D3/D5/D6/D9/D10/D11. Runs from USB, or from 6 to 12 V on VIN and GND. LED_BUILTIN is on D13, interrupts are on D2 and D3. Wire-only: it does not mount on a breadboard or perfboard.","8-бітна AVR-плата на ATmega328P (формфактор Uno R3): 16 МГц · 32 КБ Flash · 2 КБ SRAM · 1 КБ EEPROM · логіка 5 В · 10-бітний АЦП · 40 мА на пін (200 мА разом) · ШІМ на D3/D5/D6/D9/D10/D11. Живиться від USB або 6–12 В на VIN і GND. LED_BUILTIN на D13, переривання на D2 і D3. Тільки дротами: не монтується на макетку чи перфоплату."
+"9 V block battery (6F22) lying on its side with a snap connector. It supplies 9.0 V between +9V and GND, for VIN of an Uno R3 or Nano V3. Too much for 3.3 V and 5 V modules, and for boards without a VIN regulator.","9 V block battery (6F22) lying on its side with a snap connector. It supplies 9.0 V between +9V and GND, for VIN of an Uno R3 or Nano V3. Too much for 3.3 V and 5 V modules, and for boards without a VIN regulator.",Батарея 9 В (6F22) із кнопковим роз'ємом. Подає 9.0 В між +9V та GND для живлення VIN плат Uno R3 або Nano V3. Зависока напруга для модулів 3.3 В / 5 В і плат без стабілізатора VIN.
+"Holder with one 1.5 V alkaline AA cell. POS and NEG belong to no ground, so holders can be stacked: wire POS of one to NEG of the next and the voltages add up, such as 3 cells for 4.5 V or 5 cells for 7.5 V on VIN of an Uno R3 or Nano V3.","Holder with one 1.5 V alkaline AA cell. POS and NEG belong to no ground, so holders can be stacked: wire POS of one to NEG of the next and the voltages add up, such as 3 cells for 4.5 V or 5 cells for 7.5 V on VIN of an Uno R3 or Nano V3.","Тримач для одного лужного елемента AA 1.5 В. Виводи POS і NEG ізольовані від землі, тож тримачі можна з'єднувати послідовно (POS до NEG наступного), щоб складати напругу: наприклад, 3 елементи дають 4.5 В, а 5 елементів — 7.5 В для VIN плат Uno R3 чи Nano V3."
+Full-size 830 tie-point solderless prototyping breadboard (MB-102) with dual power rails and 5-hole terminal columns at 2.54 mm pitch. Boards with pin rows plug in; the Uno R3 has none and stays beside it.,Full-size 830 tie-point solderless prototyping breadboard (MB-102) with dual power rails and 5-hole terminal columns at 2.54 mm pitch. Boards with pin rows plug in; the Uno R3 has none and stays beside it.,Повнорозмірна безпайкова макетна плата на 830 точок (MB-102) із двома шинами живлення та 5-контактними стовпцями з кроком 2.54 мм. Плати зі штировими роз'ємами вставляються напряму; Uno R3 розташовується поруч.
+Standard 6 x 6 mm SPST through-hole tactile switch (5 mm height). Pins 1A-1B and 2A-2B are internally connected; clicking while simulating latches side 1 to side 2. Use INPUT_PULLUP and wire it to GND.,Standard 6 x 6 mm SPST through-hole tactile switch (5 mm height). Pins 1A-1B and 2A-2B are internally connected; clicking while simulating latches side 1 to side 2. Use INPUT_PULLUP and wire it to GND.,Стандартна вивідна тактова кнопка 6×6 мм SPST (висота 5 мм). Контакти 1A–1B та 2A–2B з'єднані всередині; клік під час симуляції замикає сторону 1 зі стороною 2. Використовуйте INPUT_PULLUP і підключайте до GND.
+"12 mm active piezo buzzer with a built-in 2 kHz driver, for 2.0–5.5 V. Sounds when POS is at least 2.0 V above NEG; reversed polarity stays silent. It is quieter on 3.3 V, and 9 V is too much.","12 mm active piezo buzzer with a built-in 2 kHz driver, for 2.0–5.5 V. Sounds when POS is at least 2.0 V above NEG; reversed polarity stays silent. It is quieter on 3.3 V, and 9 V is too much.","Активний п'єзозумер 12 мм із вбудованим генератором 2 кГц для живлення 2.0–5.5 В. Звучить, коли на POS щонайменше на 2.0 В більше, ніж на NEG; при зворотній полярності мовчить. На 3.3 В тихіший, а 9 В — забагато."
+"Ceramic disc capacitor, 100 nF / 50 V by default and adjustable from 10 pF to 10 µF. Put 100 nF between the supply pins of a chip to catch short dips, or behind a resistor to filter a signal. It has no polarity.","Ceramic disc capacitor, 100 nF / 50 V by default and adjustable from 10 pF to 10 µF. Put 100 nF between the supply pins of a chip to catch short dips, or behind a resistor to filter a signal. It has no polarity.","Керамічний дисковий конденсатор: типово 100 нФ / 50 В, регулюється від 10 пФ до 10 мкФ. Ставте 100 нФ між виводами живлення мікросхеми для згладжування просідань або після резистора для фільтрації сигналу. Неполярний."
+"Aluminum electrolytic capacitor, 100 µF / 16 V by default and adjustable from 1 µF to 10,000 µF. It smooths supplies and sets slow RC times: 100 µF behind 10 kΩ takes 1 s to reach 63 %. It is polarized: POS goes to the higher voltage, and the light stripe with the minus signs marks NEG.","Aluminum electrolytic capacitor, 100 µF / 16 V by default and adjustable from 1 µF to 10,000 µF. It smooths supplies and sets slow RC times: 100 µF behind 10 kΩ takes 1 s to reach 63 %. It is polarized: POS goes to the higher voltage, and the light stripe with the minus signs marks NEG.","Алюмінієвий електролітичний конденсатор: типово 100 мкФ / 16 В, регулюється від 1 мкФ до 10 000 мкФ. Згладжує живлення й задає повільні RC-затримки (100 мкФ після 10 кОм заряджається до 63 % за 1 с). Полярний: POS підключається до вищого потенціалу, а світла смуга з мінусами позначає NEG."
+"Silicon rectifier diode for up to 1 A and 1000 V, formed to 10.16 mm (0.4 in) lead spacing. It conducts from ANODE to CATHODE, the end with the silver band, and drops about 0.7 V. Use it against a reversed supply, or across a motor or coil with the band toward the plus side.","Silicon rectifier diode for up to 1 A and 1000 V, formed to 10.16 mm (0.4 in) lead spacing. It conducts from ANODE to CATHODE, the end with the silver band, and drops about 0.7 V. Use it against a reversed supply, or across a motor or coil with the band toward the plus side.",Кремнієвий випрямний діод до 1 А / 1000 В із кроком виводів 10.16 мм. Проводить струм від ANODE до CATHODE (сторона зі сріблястою смугою) з падінням близько 0.7 В. Захищає від переполюсовки або гасить ЕРС самоіндукції двигуна чи котушки реле (смугою до плюса).
+"0.56-inch red digit with a decimal point and a common cathode: eight LEDs with the anodes A to G and DP. COM1 and COM2 are joined inside and go to GND. Give every segment a 220 Ohm resistor. One resistor on COM works too, but then a digit gets darker the more segments it lights. On a breadboard it straddles the center trench.","0.56-inch red digit with a decimal point and a common cathode: eight LEDs with the anodes A to G and DP. COM1 and COM2 are joined inside and go to GND. Give every segment a 220 Ohm resistor. One resistor on COM works too, but then a digit gets darker the more segments it lights. On a breadboard it straddles the center trench.","Червоний індикатор 0.56"" із десятковою точкою та спільним катодом: 8 світлодіодів з анодами A–G і DP. COM1 і COM2 з'єднані всередині та підключаються до GND. На кожен сегмент ставте резистор 220 Ом (один спільний на COM зменшить яскравість при більшій кількості сегментів). На макетній платі встановлюється через центральний паз."
+ESP32-C3 SuperMini: ESP32-C3 · 32-bit RISC-V · 160 MHz · 4 MB Flash · 400 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. USB-C and two 8-pin 2.54 mm rows. The on-board LED is on GPIO8 and lights while the pin is LOW.,ESP32-C3 SuperMini: ESP32-C3 · 32-bit RISC-V · 160 MHz · 4 MB Flash · 400 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. USB-C and two 8-pin 2.54 mm rows. The on-board LED is on GPIO8 and lights while the pin is LOW.,ESP32-C3 SuperMini: ESP32-C3 · 32-бітний RISC-V · 160 МГц · 4 МБ Flash · 400 КБ SRAM · 4 КБ емульованої EEPROM · логіка 3.3 В (не толерантна до 5 В) · 12-бітний АЦП · 40 мА на пін · без входу 9 В VIN. USB-C і два 8-пінові ряди 2.54 мм. Вбудований LED на GPIO8 світиться при LOW.
+ESP32-S3-DevKitC-1: ESP32-S3 · 32-bit Xtensa LX7 Dual-Core · 240 MHz · 8 MB Flash · 512 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. Two 2.54 mm header rows.,ESP32-S3-DevKitC-1: ESP32-S3 · 32-bit Xtensa LX7 Dual-Core · 240 MHz · 8 MB Flash · 512 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. Two 2.54 mm header rows.,ESP32-S3-DevKitC-1: ESP32-S3 · 32-бітний двоядерний Xtensa LX7 · 240 МГц · 8 МБ Flash · 512 КБ SRAM · 4 КБ емульованої EEPROM · логіка 3.3 В (не толерантна до 5 В) · 12-бітний АЦП · 40 мА на пін · без входу 9 В VIN. Два ряди штирових виводів 2.54 мм.
+ESP32-DevKitC V4: ESP32-D0WDQ6 · 32-bit Xtensa LX6 Dual-Core · 240 MHz · 4 MB Flash · 520 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. Two 19-pin 2.54 mm rows (38 pins).,ESP32-DevKitC V4: ESP32-D0WDQ6 · 32-bit Xtensa LX6 Dual-Core · 240 MHz · 4 MB Flash · 520 KB SRAM · 4 KB emulated EEPROM · 3.3 V logic (not 5V-tolerant) · 12-bit ADC · 40 mA per pin · No 9 V VIN input. Two 19-pin 2.54 mm rows (38 pins).,ESP32-DevKitC V4: ESP32-D0WDQ6 · 32-бітний двоядерний Xtensa LX6 · 240 МГц · 4 МБ Flash · 520 КБ SRAM · 4 КБ емульованої EEPROM · логіка 3.3 В (не толерантна до 5 В) · 12-бітний АЦП · 40 мА на пін · без входу 9 В VIN. Два 19-пінові ряди 2.54 мм (38 пінів).
+"Two-axis thumb joystick with a push button. VRX and VRY are the wipers of two 10 kOhm potentiometers between VCC and GND, so they rest at half of VCC: read them with analogRead(). SW connects to GND while the stick is pressed: use pinMode(pin, INPUT_PULLUP). Power VCC with the logic voltage of the board.","Two-axis thumb joystick with a push button. VRX and VRY are the wipers of two 10 kOhm potentiometers between VCC and GND, so they rest at half of VCC: read them with analogRead(). SW connects to GND while the stick is pressed: use pinMode(pin, INPUT_PULLUP). Power VCC with the logic voltage of the board.","Двоосьовий аналоговий джойстик із кнопкою. VRX і VRY — повзунки двох потенціометрів 10 кОм між VCC та GND (у центрі — половина VCC), зчитуйте їх через analogRead(). SW замикається на GND при натисканні: використовуйте pinMode(pin, INPUT_PULLUP). Живіть VCC напругою логіки плати."
+"Standard 5 mm T-1 3/4 red light-emitting diode (2.0 V forward voltage, 20 mA max). Connect Anode (A) toward positive supply through a current-limiting resistor and Cathode (K) to GND. Never without the resistor, least of all on 5 V or 9 V.","Standard 5 mm T-1 3/4 red light-emitting diode (2.0 V forward voltage, 20 mA max). Connect Anode (A) toward positive supply through a current-limiting resistor and Cathode (K) to GND. Never without the resistor, least of all on 5 V or 9 V.","Стандартний червоний світлодіод 5 мм (пряме падіння 2.0 В, макс. 20 мА). Підключайте анод (A) до плюса через струмообмежувальний резистор, а катод (K) — до GND. Ніколи не підключайте без резистора, особливо до 5 В чи 9 В."
+"5 mm diffused common-cathode RGB LED (2.0 V forward voltage per channel). Drive R, G and B each through its own current-limiting resistor and connect the shared cathode (GND) to ground. Smooth colors need three PWM pins: on an Uno R3 or Nano V3 those are D3, D5, D6, D9, D10 and D11.","5 mm diffused common-cathode RGB LED (2.0 V forward voltage per channel). Drive R, G and B each through its own current-limiting resistor and connect the shared cathode (GND) to ground. Smooth colors need three PWM pins: on an Uno R3 or Nano V3 those are D3, D5, D6, D9, D10 and D11.","Матовий 5 мм RGB-світлодіод зі спільним катодом (пряме падіння 2.0 В на канал). Підключайте R, G та B через окремі резистори, а спільний катод (GND) — до землі. Для плавних кольорів потрібні 3 ШІМ-піни (на Uno R3 / Nano V3 це D3, D5, D6, D9, D10, D11)."
+"Logic-level N-channel power MOSFET (TO-220). 3.3 V or 5 V on G switches it fully on, and G draws no current. Low-side switch: GPIO to G, load between the supply and D, S to GND. 10 kΩ from G to S keeps it off while the board starts. The GND of the board and of the load supply must be joined.","Logic-level N-channel power MOSFET (TO-220). 3.3 V or 5 V on G switches it fully on, and G draws no current. Low-side switch: GPIO to G, load between the supply and D, S to GND. 10 kΩ from G to S keeps it off while the board starts. The GND of the board and of the load supply must be joined.","Потужний N-канальний MOSFET із логічним керуванням (TO-220). Повністю відкривається від 3.3 В або 5 В на затворі G без споживання струму. Нижній ключ: GPIO на G, навантаження між живленням і D, S на GND. Резистор 10 кОм між G і S тримає ключ закритим під час запуску. Об'єднайте GND плати й живлення навантаження."
+"Brushed 130-size motor with a snap-on propeller, about 3000 RPM at 5 V. More voltage or PWM duty turns it faster, and swapping POS and NEG reverses it. It takes about 220 mA at 5 V, too much for a GPIO pin: switch it with an IRLZ44N MOSFET or a relay, and put a 1N4007 across its terminals.","Brushed 130-size motor with a snap-on propeller, about 3000 RPM at 5 V. More voltage or PWM duty turns it faster, and swapping POS and NEG reverses it. It takes about 220 mA at 5 V, too much for a GPIO pin: switch it with an IRLZ44N MOSFET or a relay, and put a 1N4007 across its terminals.",Колекторний двигун типорозміру 130 із пропелером (~3000 об/хв при 5 В). Вища напруга або заповнення ШІМ прискорюють обертання; зміна полярності POS/NEG вмикає реверс. Споживає ~220 мА при 5 В — забагато для GPIO: керуйте через MOSFET IRLZ44N або реле та ставте діод 1N4007 паралельно клемам.
+"0.96-inch 128x64 monochrome OLED display with an SSD1306 controller and a 4-pin I2C header, for 3.0–5.5 V. Its framebuffer takes 1 KB of the board's SRAM, which is half of an Uno R3 or Nano V3.","0.96-inch 128x64 monochrome OLED display with an SSD1306 controller and a 4-pin I2C header, for 3.0–5.5 V. Its framebuffer takes 1 KB of the board's SRAM, which is half of an Uno R3 or Nano V3.","Монохромний OLED-дисплей 0.96"" 128×64 на контролері SSD1306 із 4-піновим I2C-інтерфейсом для живлення 3.0–5.5 В. Кадровий буфер займає 1 КБ SRAM — половину пам'яті Uno R3 або Nano V3."
+"Double-sided FR4 prototyping board, 50 x 70 mm, with 192 plated through-hole pads (A1 to L16) at 2.54 mm pitch for permanent soldered circuits. Boards with pin rows can be soldered in; the Uno R3 stays beside it.","Double-sided FR4 prototyping board, 50 x 70 mm, with 192 plated through-hole pads (A1 to L16) at 2.54 mm pitch for permanent soldered circuits. Boards with pin rows can be soldered in; the Uno R3 stays beside it.",Двостороння монтажна плата FR4 50×70 мм на 192 металізовані контактні площадки (A1–L16) із кроком 2.54 мм для постійних паяних схем. Плати зі штировими рядами можна впаювати; Uno R3 розташовується поруч.
+"10 kOhm linear-taper rotary potentiometer (270° travel). Wire PIN_1 and PIN_3 across a supply to use WIPER as an adjustable voltage divider, or use one outer pin plus WIPER as a variable resistor. On 3.3 V boards, put it across 3V3 and not 5V.","10 kOhm linear-taper rotary potentiometer (270° travel). Wire PIN_1 and PIN_3 across a supply to use WIPER as an adjustable voltage divider, or use one outer pin plus WIPER as a variable resistor. On 3.3 V boards, put it across 3V3 and not 5V.","Лінійний поворотний потенціометр 10 кОм (хід 270°). Підключіть PIN_1 і PIN_3 до живлення, щоб отримати подільник напруги на WIPER, або один крайній вивід і WIPER як змінний резистор. Для плат 3.3 В живіть від 3V3, а не від 5V."
+Compact regulated 5.0 V DC bench power supply module with a 5V terminal and a GND terminal. It feeds 5 V modules such as the HC-SR04 and SG90; join its GND with the board.,Compact regulated 5.0 V DC bench power supply module with a 5V terminal and a GND terminal. It feeds 5 V modules such as the HC-SR04 and SG90; join its GND with the board.,"Компактний стабілізований модуль живлення 5.0 В DC із клемами 5V та GND. Живить 5-вольтові модулі, як-от HC-SR04 та SG90; обов'язково об'єднайте його GND із землею плати."
+"Adjustable lab power supply with a live display. V-SET holds the voltage (CV) until the circuit wants more than I-LIM. Then the current stays at the limit and the voltage drops (CC), so a wiring mistake or a bare LED at 20 mA does no harm. POS and NEG belong to no ground: wire NEG to the GND of your board. OUT switches the output on and off.","Adjustable lab power supply with a live display. V-SET holds the voltage (CV) until the circuit wants more than I-LIM. Then the current stays at the limit and the voltage drops (CC), so a wiring mistake or a bare LED at 20 mA does no harm. POS and NEG belong to no ground: wire NEG to the GND of your board. OUT switches the output on and off.","Регульований лабораторний БЖ із дисплеєм. V-SET підтримує задану напругу (CV), доки струм не досягне I-LIM — тоді вмикається обмеження струму (CC) зі зниженням напруги, що захищає схему чи світлодіод. Вихід плаваючий: з'єднайте NEG із GND плати. Кнопка OUT вмикає/вимикає вихід."
+"Sugar-cube relay (SRD-05VDC-SL-C). 5 V on COIL1 and COIL2 pulls COM from NC over to NO after about 8 ms, and the contacts are isolated from the coil. The coil takes 71 mA, too much for a GPIO pin: drive it with a transistor, and put a 1N4007 across the coil. On a breadboard it straddles the center trench.","Sugar-cube relay (SRD-05VDC-SL-C). 5 V on COIL1 and COIL2 pulls COM from NC over to NO after about 8 ms, and the contacts are isolated from the coil. The coil takes 71 mA, too much for a GPIO pin: drive it with a transistor, and put a 1N4007 across the coil. On a breadboard it straddles the center trench.",Електромагнітне реле 5 В (SRD-05VDC-SL-C). Подача 5 В на COIL1 і COIL2 за ~8 мс перемикає COM із NC на NO; контакти гальванічно ізольовані від котушки. Котушка споживає 71 мА — забагато для GPIO: керуйте через транзистор і ставте діод 1N4007 паралельно котушці. На макетній платі ставиться через центральний паз.
+"10 kOhm 1/4 W 5% metal-film axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing. Good as a pull-up or pull-down, and with a second one as a voltage divider for 5 V signals on 3.3 V boards.","10 kOhm 1/4 W 5% metal-film axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing. Good as a pull-up or pull-down, and with a second one as a voltage divider for 5 V signals on 3.3 V boards.","Металоплівковий вивідний резистор 10 кОм, 0.25 Вт, 5 % із кроком виводів 10.16 мм. Підходить для підтяжки (pull-up / pull-down), а в парі з другим — як подільник напруги для 5 В сигналів на платах 3.3 В."
+220 Ohm 1/4 W current-limiting axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing. Ideal for protecting 5 mm LEDs on 3.3 V or 5 V rails. Works at any voltage in the workshop.,220 Ohm 1/4 W current-limiting axial through-hole resistor formed to 10.16 mm (0.4 in) lead spacing. Ideal for protecting 5 mm LEDs on 3.3 V or 5 V rails. Works at any voltage in the workshop.,"Струмообмежувальний вивідний резистор 220 Ом, 0.25 Вт із кроком виводів 10.16 мм. Оптимальний для захисту 5 мм світлодіодів на шинах 3.3 В і 5 В. Працює за будь-якої напруги у майстерні."
+"1-Wire digital temperature sensor module (-55 °C to +125 °C) with a 3-pin 2.54 mm header, for 3.0–5.5 V. Power VCC with the logic voltage of the board: 3.3 V or 5 V.","1-Wire digital temperature sensor module (-55 °C to +125 °C) with a 3-pin 2.54 mm header, for 3.0–5.5 V. Power VCC with the logic voltage of the board: 3.3 V or 5 V.",Цифровий датчик температури 1-Wire (від −55 °C до +125 °C) із 3-піновим роз'ємом 2.54 мм для живлення 3.0–5.5 В. Подавайте на VCC напругу логіки вашої плати: 3.3 В або 5 В.
+"Ultrasonic distance sensor for 2 to 400 cm, for a 4.5–5.5 V supply. Power VCC from 5V, join GND with the board and read it with hcsr04.readCm(trigPin, echoPin). ECHO is a 5 V signal: pins of 3.3 V boards need a voltage divider in front of them.","Ultrasonic distance sensor for 2 to 400 cm, for a 4.5–5.5 V supply. Power VCC from 5V, join GND with the board and read it with hcsr04.readCm(trigPin, echoPin). ECHO is a 5 V signal: pins of 3.3 V boards need a voltage divider in front of them.","Ультразвуковий далекомір (2–400 см) для живлення 4.5–5.5 В. Живіть VCC від 5 В, об'єднайте GND із платою та зчитуйте через hcsr04.readCm(trigPin, echoPin). Вихід ECHO має рівень 5 В: для 3.3 В плат потрібен подільник напруги."
+"Light-dependent resistor: about 1 MOhm in the dark, 10 kOhm in room light and 500 Ohm in bright light. Put it in series with a 10 kOhm resistor across the supply and read the middle with analogRead(). It has no polarity. Bright light on more than 7 V overheats it.","Light-dependent resistor: about 1 MOhm in the dark, 10 kOhm in room light and 500 Ohm in bright light. Put it in series with a 10 kOhm resistor across the supply and read the middle with analogRead(). It has no polarity. Bright light on more than 7 V overheats it.","Фоторезистор: близько 1 МОм у темряві, 10 кОм при кімнатному світлі та 500 Ом на яскравому світлі. Увімкніть послідовно з резистором 10 кОм і зчитуйте середню точку через analogRead(). Неполярний. Яскраве світло при напрузі понад 7 В перегріває його."
+"Passive infrared motion sensor with a Fresnel lens, for a 4.5–12 V supply. OUT goes to 3.3 V for 3 seconds when something warm moves, and is at 0 V otherwise: read it with digitalRead(). Its output of 1 kOhm also drives an LED or the base of a transistor.","Passive infrared motion sensor with a Fresnel lens, for a 4.5–12 V supply. OUT goes to 3.3 V for 3 seconds when something warm moves, and is at 0 V otherwise: read it with digitalRead(). Its output of 1 kOhm also drives an LED or the base of a transistor.","Пасивний інфрачервоний датчик руху з лінзою Френеля для живлення 4.5–12 В. Вихід OUT піднімається до 3.3 В на 3 с при виявленні руху, інакше — 0 В (читайте через digitalRead()). Вихідний опір 1 кОм дозволяє напряму підключати LED або базу транзистора."
+"9 g hobby servo with a 180° range, for a 4.8–6.0 V supply. Power VCC from 5V, join GND with the board and drive PWM from a signal pin with servo.write(pin, angle). A 3.3 V rail is too weak for it, and 9 V damages it.","9 g hobby servo with a 180° range, for a 4.8–6.0 V supply. Power VCC from 5V, join GND with the board and drive PWM from a signal pin with servo.write(pin, angle). A 3.3 V rail is too weak for it, and 9 V damages it.","Мікросервопривід 9 г із кутом повороту 180° для живлення 4.8–6.0 В. Живіть VCC від 5 В, об'єднайте GND із платою та керуйте ШІМ-сигналом через servo.write(pin, angle). Шина 3.3 В заслабка, а 9 В пошкодить його."
+"STM32 Blue Pill: STM32F103C8T6 · 32-bit ARM Cortex-M3 · 72 MHz · 64 KB Flash · 20 KB SRAM · 1 KB emulated EEPROM · 3.3 V logic · 12-bit ADC · 25 mA per pin (150 mA total) · No 9 V VIN input. Two 20-pin 2.54 mm rows, a right-angle SWD header and BOOT0 / BOOT1 jumpers.","STM32 Blue Pill: STM32F103C8T6 · 32-bit ARM Cortex-M3 · 72 MHz · 64 KB Flash · 20 KB SRAM · 1 KB emulated EEPROM · 3.3 V logic · 12-bit ADC · 25 mA per pin (150 mA total) · No 9 V VIN input. Two 20-pin 2.54 mm rows, a right-angle SWD header and BOOT0 / BOOT1 jumpers.","STM32 Blue Pill: STM32F103C8T6 · 32-бітний ARM Cortex-M3 · 72 МГц · 64 КБ Flash · 20 КБ SRAM · 1 КБ емульованої EEPROM · логіка 3.3 В · 12-бітний АЦП · 25 мА на пін (150 мА разом) · без входу 9 В VIN. Два 20-пінові ряди 2.54 мм, кутовий SWD-роз'єм і перемички BOOT0 / BOOT1."
+"Miniature panel-mount SPST toggle switch with a 6 mm threaded bushing and 5.08 mm lead spacing. It joins pins 1 and 2 while it is ON and keeps its position. Click it while simulating, or use the Inspector. It can switch a 9 V battery or a signal.","Miniature panel-mount SPST toggle switch with a 6 mm threaded bushing and 5.08 mm lead spacing. It joins pins 1 and 2 while it is ON and keeps its position. Click it while simulating, or use the Inspector. It can switch a 9 V battery or a signal.",Мініатюрний панельний тумблер SPST із різьбою 6 мм і кроком виводів 5.08 мм. Замикає контакти 1 і 2 у положенні ON із фіксацією. Перемикається кліком під час симуляції або в Інспекторі. Може комутувати батарею 9 В або сигнали.
+"NPN bipolar transistor (TO-92) that switches up to 800 mA with a few mA from a GPIO pin. Low-side switch: GPIO through 1 kΩ to B, load between the supply and C, E to GND. It amplifies the base current about 100 times. The GND of the board and of the load supply must be joined.","NPN bipolar transistor (TO-92) that switches up to 800 mA with a few mA from a GPIO pin. Low-side switch: GPIO through 1 kΩ to B, load between the supply and C, E to GND. It amplifies the base current about 100 times. The GND of the board and of the load supply must be joined.","Біполярний NPN-транзистор (TO-92), що комутує до 800 мА від кількох мА з GPIO. Нижній ключ: GPIO через 1 кОм на базу B, навантаження між живленням і колектором C, емітер E на GND. Підсилює струм бази приблизно у 100 разів. Об'єднайте GND плати й живлення навантаження."
+"Stick with 8 addressable RGB LEDs that share one data line. Power VCC with 3.3–5 V, join GND with the board and connect DIN to any signal pin. A sketch sets the colors with the Adafruit_NeoPixel.h library and sends them with show(). Each LED takes up to 60 mA in full white.","Stick with 8 addressable RGB LEDs that share one data line. Power VCC with 3.3–5 V, join GND with the board and connect DIN to any signal pin. A sketch sets the colors with the Adafruit_NeoPixel.h library and sends them with show(). Each LED takes up to 60 mA in full white.","Планка з 8 адресних RGB-світлодіодів на одній лінії даних. Живіть VCC від 3.3–5 В, об'єднайте GND із платою та підключіть DIN до будь-якого сигнального піну. Кольори задаються через бібліотеку Adafruit_NeoPixel.h та show(). Кожен діод споживає до 60 мА на повному білому."
+8-bit AVR,8-bit AVR,8-бітний AVR
+32-bit ARM Cortex-M3,32-bit ARM Cortex-M3,32-бітний ARM Cortex-M3
+32-bit RISC-V,32-bit RISC-V,32-бітний RISC-V
+32-bit Xtensa LX6 Dual-Core,32-bit Xtensa LX6 Dual-Core,32-бітний Xtensa LX6 (2 ядра)
+32-bit Xtensa LX7 Dual-Core,32-bit Xtensa LX7 Dual-Core,32-бітний Xtensa LX7 (2 ядра)
+0.7V · 1A,0.7V · 1A,0.7 В · 1 А
+0–30V · CV/CC,0–30V · CV/CC,0–30 В · CV/CC
+1.5V · Stackable,1.5V · Stackable,1.5 В · Каскадний
+16V · Polarized,16V · Polarized,16 В · Полярний
+2.0 V · 25 mA/seg · DIP-10,2.0 V · 25 mA/seg · DIP-10,2.0 В · 25 мА/сегм. · DIP-10
+2V · 3× PWM · ⚠ resistors,2V · 3× PWM · ⚠ resistors,2 В · 3× ШІМ · ⚠ резистори
+2V · GPIO · ⚠ resistor,2V · GPIO · ⚠ resistor,2 В · GPIO · ⚠ резистор
+3.3–5 V · 2× 10kΩ + SW,3.3–5 V · 2× 10kΩ + SW,3.3–5 В · 2× 10 кОм + SW
+3.3–5 V · 8× RGB LEDs,3.3–5 V · 8× RGB LEDs,3.3–5 В · 8× RGB LED
+3.3–5V · 1-Wire,3.3–5V · 1-Wire,3.3–5 В · 1-Wire
+3.3–5V · ADC,3.3–5V · ADC,3.3–5 В · АЦП
+3.3–5V · GPIO,3.3–5V · GPIO,3.3–5 В · GPIO
+3.3–5V · I2C · 1 KB RAM,3.3–5V · I2C · 1 KB RAM,3.3–5 В · I2C · 1 КБ RAM
+3–6 V · ~220 mA @ 5 V,3–6 V · ~220 mA @ 5 V,3–6 В · ~220 мА при 5 В
+4.5–12 V · 3.3 V OUT,4.5–12 V · 3.3 V OUT,4.5–12 В · 3.3 В OUT
+500 Ω – 1 MΩ · 100 mW,500 Ω – 1 MΩ · 100 mW,500 Ом – 1 МОм · 100 мВт
+50V · Non-polar,50V · Non-polar,50 В · Неполярний
+5V · GPIO · ⚠ 3.3V divider,5V · GPIO · ⚠ 3.3V divider,5 В · GPIO · ⚠ подільник 3.3 В
+5V · Power,5V · Power,5 В · Живлення
+5V · PWM,5V · PWM,5 В · ШІМ
+5V coil · 71mA · ⚠ driver,5V coil · 71mA · ⚠ driver,Котушка 5 В · 71 мА · ⚠ драйвер
+9V · VIN only,9V · VIN only,9 В · Лише VIN
+N-MOSFET · 30A · 3.3V gate,N-MOSFET · 30A · 3.3V gate,N-MOSFET · 30 А · затвор 3.3 В
+NPN · 800mA · ⚠ base resistor,NPN · 800mA · ⚠ base resistor,NPN · 800 мА · ⚠ резистор бази
+Passive · ¼ W,Passive · ¼ W,Пасивний · ¼ Вт
+Passive · GPIO,Passive · GPIO,Пасивний · GPIO
+Passive · Plug-in,Passive · Plug-in,Пасивний · Штекерний
+Passive · Solder,Passive · Solder,Пасивний · Пайка
+Passive · Switch,Passive · Switch,Пасивний · Перемикач
+All boards,All boards,Усі плати
+All boards (3.3V and 5V GPIO switch it fully on),All boards (3.3V and 5V GPIO switch it fully on),Усі плати (GPIO 3.3 В і 5 В повністю відкривають ключ)
+All boards (5V for full volume),All boards (5V for full volume),Усі плати (5 В для повної гучності)
+All boards (5V pin); external supply for 5V modules,All boards (5V pin); external supply for 5V modules,Усі плати (пін 5V); зовнішнє живлення для 5 В модулів
+"All boards (base through a resistor, such as 1 kΩ)","All boards (base through a resistor, such as 1 kΩ)","Усі плати (база через резистор, напр. 1 кОм)"
+All boards (coil through a transistor such as the 2N2222),All boards (coil through a transistor such as the 2N2222),"Усі плати (котушка через транзистор, напр. 2N2222)"
+All boards (INPUT_PULLUP),All boards (INPUT_PULLUP),Усі плати (INPUT_PULLUP)
+All boards (outer pins at the logic voltage of the board),All boards (outer pins at the logic voltage of the board),Усі плати (крайні виводи на напругу логіки плати)
+"All boards (three PWM pins, a resistor for each)","All boards (three PWM pins, a resistor for each)",Усі плати (три ШІМ-піни та резистор на кожен канал)
+All boards (through a 220 Ω resistor per segment),All boards (through a 220 Ω resistor per segment),Усі плати (через резистор 220 Ом на кожен сегмент)
+"All boards (through a resistor, such as 220 Ω)","All boards (through a resistor, such as 220 Ω)","Усі плати (через резистор, напр. 220 Ом)"
+"All boards (through an IRLZ44N MOSFET, a 2N2222 or a 5 V relay)","All boards (through an IRLZ44N MOSFET, a 2N2222 or a 5 V relay)","Усі плати (через MOSFET IRLZ44N, 2N2222 або реле 5 В)"
+"All boards (Uno R3/Nano V3, ESP32, STM32)","All boards (Uno R3/Nano V3, ESP32, STM32)","Усі плати (Uno R3/Nano V3, ESP32, STM32)"
+All boards (VCC from the 5V pin or an external 5V supply; 3.3V PWM signal is fine),All boards (VCC from the 5V pin or an external 5V supply; 3.3V PWM signal is fine),Усі плати (VCC від піну 5V або зовнішніх 5 В; ШІМ-сигнал 3.3 В підходить)
+All boards (VDD at the logic voltage of the board),All boards (VDD at the logic voltage of the board),Усі плати (VDD на напрузі логіки плати)
+All boards and supplies,All boards and supplies,Усі плати та джерела живлення
+"Nano V3, ESP32 family, STM32 Blue Pill (plug in); Uno R3 (wires only)","Nano V3, ESP32 family, STM32 Blue Pill (plug in); Uno R3 (wires only)","Nano V3, сімейство ESP32, STM32 Blue Pill (вставляються); Uno R3 (лише дротами)"
+"Nano V3, ESP32 family, STM32 Blue Pill (soldered in); Uno R3 (wires only)","Nano V3, ESP32 family, STM32 Blue Pill (soldered in); Uno R3 (wires only)","Nano V3, сімейство ESP32, STM32 Blue Pill (впаюються); Uno R3 (лише дротами)"
+"Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3","Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3","Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3"
+"Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3 (with a 10 kΩ resistor as a divider)","Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3 (with a 10 kΩ resistor as a divider)","Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3 (із резистором 10 кОм як подільником)"
+Uno R3/Nano V3 (direct); ESP32/STM32 (needs 5V power + ECHO voltage divider),Uno R3/Nano V3 (direct); ESP32/STM32 (needs 5V power + ECHO voltage divider),Uno R3/Nano V3 (напряму); ESP32/STM32 (потрібні 5 В + подільник на ECHO)
+Uno R3/Nano V3 (VIN and GND),Uno R3/Nano V3 (VIN and GND),Uno R3/Nano V3 (VIN і GND)
+Uno R3/Nano V3: 4–8 cells in series on VIN and GND (6–12V),Uno R3/Nano V3: 4–8 cells in series on VIN and GND (6–12V),Uno R3/Nano V3: 4–8 елементів послідовно на VIN і GND (6–12 В)
+Uno R3/Nano V3: 6–12V on VIN and GND. Breadboard circuits and 5V modules: set the voltage they need,Uno R3/Nano V3: 6–12V on VIN and GND. Breadboard circuits and 5V modules: set the voltage they need,Uno R3/Nano V3: 6–12 В на VIN і GND. Макети й 5 В модулі: виставте потрібну напругу
+3.3V logic only — not 5V-tolerant. No VIN regulator: do not connect a 9 V battery.,3.3V logic only — not 5V-tolerant. No VIN regulator: do not connect a 9 V battery.,Тільки логіка 3.3 В — не толерантна до 5 В. Немає стабілізатора VIN: не підключайте батарею 9 В.
+"A single cell is too weak for LEDs, boards and modules. Do not wire POS and NEG of the same cell together, and do not put a stack above 5.5V on 3.3V/5V modules or on boards without a VIN regulator.","A single cell is too weak for LEDs, boards and modules. Do not wire POS and NEG of the same cell together, and do not put a stack above 5.5V on 3.3V/5V modules or on boards without a VIN regulator.","Одного елемента замало для світлодіодів, плат і модулів. Не замикайте POS і NEG одного елемента й не подавайте збірку понад 5.5 В на 3.3 В / 5 В модулі чи плати без стабілізатора VIN."
+Add a 220 Ω current-limiting resistor on each segment (or shared COM) to prevent LED overcurrent,Add a 220 Ω current-limiting resistor on each segment (or shared COM) to prevent LED overcurrent,"Додайте струмообмежувальний резистор 220 Ом на кожен сегмент (або спільний COM), щоб уникнути перевантаження LED"
+"All 8 LEDs in full white draw 480 mA: feed VCC from a 5 V rail or supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs.","All 8 LEDs in full white draw 480 mA: feed VCC from a 5 V rail or supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs.","Усі 8 LED на повному білому споживають 480 мА: живіть VCC від шини 5 В або БЖ, ніколи від GPIO. Без спільної землі (GND) дані не надходять, а 9 В знищить діоди."
+Cannot mount on breadboard or perfboard (wire-only).,Cannot mount on breadboard or perfboard (wire-only).,Не монтується на макетну плату чи перфоплату (підключення лише дротами).
+"Coils and motors need a flyback diode, such as a 1N4007. More than 2 W needs a heatsink.","Coils and motors need a flyback diode, such as a 1N4007. More than 2 W needs a heatsink.",Котушкам і двигунам потрібен захисний діод (напр. 1N4007). Понад 2 Вт потрібен радіатор.
+Do not connect it to a 3V3 pin or to a GPIO of a 3.3V board.,Do not connect it to a 3V3 pin or to a GPIO of a 3.3V board.,Не підключайте до піну 3V3 або GPIO плати на 3.3 В.
+Draws ~220 mA at 5 V — do not drive directly from an MCU GPIO pin (use IRLZ44N MOSFET or 5 V relay + 1N4007 flyback diode),Draws ~220 mA at 5 V — do not drive directly from an MCU GPIO pin (use IRLZ44N MOSFET or 5 V relay + 1N4007 flyback diode),Споживає ~220 мА при 5 В — не живіть напряму з GPIO мікроконтролера (використовуйте MOSFET IRLZ44N або реле 5 В + захисний діод 1N4007)
+"Incompatible directly with 3.3V/5V modules (OLED, HC-SR04, DS18B20, SG90, Buzzer) and boards without a 6–12V VIN regulator (ESP32 family, STM32 Blue Pill). Use with Uno R3/Nano V3 VIN.","Incompatible directly with 3.3V/5V modules (OLED, HC-SR04, DS18B20, SG90, Buzzer) and boards without a 6–12V VIN regulator (ESP32 family, STM32 Blue Pill). Use with Uno R3/Nano V3 VIN.","Несумісна напряму з 3.3 В / 5 В модулями (OLED, HC-SR04, DS18B20, SG90, зумер) і платами без стабілізатора VIN 6–12 В (сімейство ESP32, STM32 Blue Pill). Використовуйте з VIN Uno R3 / Nano V3."
+Incompatible with 3.3V rail power (needs 4.8–6.0V / 5V rail or external 5V supply) and direct 9V battery.,Incompatible with 3.3V rail power (needs 4.8–6.0V / 5V rail or external 5V supply) and direct 9V battery.,Несумісний із живленням 3.3 В (потрібно 4.8–6.0 В від шини 5 В або зовнішнього БЖ) і прямим підключенням батареї 9 В.
+Incompatible with 3.3V supply; ECHO (5V) is unsafe directly on 3.3V ESP32/STM32 GPIO without a voltage divider; do not power from 9V.,Incompatible with 3.3V supply; ECHO (5V) is unsafe directly on 3.3V ESP32/STM32 GPIO without a voltage divider; do not power from 9V.,Несумісний із живленням 3.3 В; сигнал ECHO (5 В) небезпечний для GPIO 3.3 В ESP32/STM32 без подільника напруги; не живіть від 9 В.
+Incompatible with direct 9V power; match VDD to board logic voltage (3.3V for ESP32/STM32).,Incompatible with direct 9V power; match VDD to board logic voltage (3.3V for ESP32/STM32).,Несумісний із прямим живленням 9 В; узгоджуйте VDD із напругою логіки плати (3.3 В для ESP32/STM32).
+Incompatible with direct 9V power; quieter on 3.3V than nominal 5V.,Incompatible with direct 9V power; quieter on 3.3V than nominal 5V.,"Несумісний із прямим живленням 9 В; на 3.3 В звучить тихіше, ніж на номінальних 5 В."
+Its 5 V outputs need a voltage divider in front of 3.3 V boards.,Its 5 V outputs need a voltage divider in front of 3.3 V boards.,Її виходи 5 В потребують подільника напруги перед входами плат 3.3 В.
+"Many digital pins of the real chip accept 5 V, but the ADC pins (PA0–PA7, PB0, PB1) do not. 3.6 V is the safe limit for all of them.","Many digital pins of the real chip accept 5 V, but the ADC pins (PA0–PA7, PB0, PB1) do not. 3.6 V is the safe limit for all of them.","Багато цифрових пінів реального чипа витримують 5 В, але піни АЦП (PA0–PA7, PB0, PB1) — ні. Безпечна межа для всіх — 3.6 В."
+"Needs a series resistor for analogRead(), and takes 100 mW at most: in bright light do not put it straight across 9 V.","Needs a series resistor for analogRead(), and takes 100 mW at most: in bright light do not put it straight across 9 V.",Потребує послідовного резистора для analogRead() і витримує до 100 мВт: на яскравому світлі не вмикайте напряму на 9 В.
+Never connect the coil to a GPIO pin directly (71 mA). Needs a flyback diode such as a 1N4007 across COIL1 and COIL2.,Never connect the coil to a GPIO pin directly (71 mA). Needs a flyback diode such as a 1N4007 across COIL1 and COIL2.,Ніколи не підключайте котушку напряму до GPIO (71 мА). Потрібен захисний діод (напр. 1N4007) паралельно COIL1 і COIL2.
+"Never drive the base without a resistor. Coils and motors need a flyback diode, such as a 1N4007.","Never drive the base without a resistor. Coils and motors need a flyback diode, such as a 1N4007.",Ніколи не подавайте сигнал на базу без резистора. Котушкам і двигунам потрібен захисний діод (напр. 1N4007).
+"Never reverse POS and NEG, and stay below 16V.","Never reverse POS and NEG, and stay below 16V.",Не плутайте полярність POS і NEG та не перевищуйте 16 В.
+No VIN regulator: do not connect a 9 V battery. Keep analog inputs at 3.3 V or less.,No VIN regulator: do not connect a 9 V battery. Keep analog inputs at 3.3 V or less.,Немає стабілізатора VIN: не підключайте батарею 9 В. Аналогові входи — не вище 3.3 В.
+Requires >= 4.5 V on VCC (use 5 V rail or 9 V battery; 3.3 V rail triggers undervoltage),Requires >= 4.5 V on VCC (use 5 V rail or 9 V battery; 3.3 V rail triggers undervoltage),Потребує >= 4.5 В на VCC (шина 5 В або батарея 9 В; на 3.3 В спрацьовує знижена напруга)
+Requires a current-limiting resistor (especially on 5V/9V rails).,Requires a current-limiting resistor (especially on 5V/9V rails).,Потребує струмообмежувального резистора (особливо на шинах 5 В / 9 В).
+Requires an ADC pin; feeding a 5V wiper into a 3.3V ESP32/STM32 ADC exceeds 3.3V max input.,Requires an ADC pin; feeding a 5V wiper into a 3.3V ESP32/STM32 ADC exceeds 3.3V max input.,Потребує пін АЦП; подача 5 В із повзунка на АЦП 3.3 В ESP32/STM32 перевищує допустимі 3.3 В.
+Runs from USB or 6–12 V on VIN.,Runs from USB or 6–12 V on VIN.,Працює від USB або 6–12 В на вході VIN.
+Runs from USB or 6–12 V on VIN. Plugs into breadboard and perfboard.,Runs from USB or 6–12 V on VIN. Plugs into breadboard and perfboard.,Працює від USB або 6–12 В на вході VIN. Встановлюється у макетну плату та перфоплату.
+Smooth color mixing requires 3 hardware PWM pins (Uno R3/Nano V3 only support PWM on D3/D5/D6/D9/D10/D11); requires current-limiting resistors.,Smooth color mixing requires 3 hardware PWM pins (Uno R3/Nano V3 only support PWM on D3/D5/D6/D9/D10/D11); requires current-limiting resistors.,Плавне змішування кольорів потребує 3 апаратних ШІМ-піни (на Uno R3 / Nano V3 це D3/D5/D6/D9/D10/D11) та струмообмежувальні резистори.
+The current limit does not protect against too much voltage: check V-SET before you connect a board or module.,The current limit does not protect against too much voltage: check V-SET before you connect a board or module.,Обмеження струму не захищає від завищеної напруги: перевіряйте V-SET перед підключенням плати чи модуля.
+Uno R3 does not mount on it: connect it with jumper wires.,Uno R3 does not mount on it: connect it with jumper wires.,Uno R3 не монтується на неї: підключайте перемичками.
+Uno R3 does not plug in: connect it with jumper wires.,Uno R3 does not plug in: connect it with jumper wires.,Uno R3 не вставляється у неї: підключайте перемичками.
+Uses 1 KB SRAM framebuffer (50% of Uno R3/Nano V3 2 KB RAM); incompatible with direct 9V power.,Uses 1 KB SRAM framebuffer (50% of Uno R3/Nano V3 2 KB RAM); incompatible with direct 9V power.,Використовує 1 КБ SRAM під кадровий буфер (50% із 2 КБ RAM на Uno R3 / Nano V3); несумісний із прямим живленням 9 В.
+"VRX and VRY reach VCC: on ESP32 and Blue Pill use 3.3 V, never 5 V. SW needs INPUT_PULLUP.","VRX and VRY reach VCC: on ESP32 and Blue Pill use 3.3 V, never 5 V. SW needs INPUT_PULLUP.","Напруга на VRX і VRY сягає VCC: для ESP32 та Blue Pill живіть від 3.3 В, ніколи не від 5 В. Для SW потрібен INPUT_PULLUP."
+Wi-Fi/BLE not emulated yet.,Wi-Fi/BLE not emulated yet.,Wi-Fi та BLE поки не емулюються.
+ESP32-C3 Robot Eyes,ESP32-C3 Robot Eyes,Очі робота на ESP32-C3
+PWM Dimmer,PWM Dimmer,ШІМ-димер
+Perfboard Soldered LED,Perfboard Soldered LED,Світлодіод на перфоплаті
+ESP32-C3 Sensor Station,ESP32-C3 Sensor Station,Станція датчиків ESP32-C3
+Nano 9V Breadboard,Nano 9V Breadboard,Nano V3 + 9 В на макетній платі
+Nano Soldered Perfboard,Nano Soldered Perfboard,Nano V3 на перфоплаті
+Uno Radar OLED,Uno Radar OLED,Радар Uno R3 + OLED
+Uno Serial Interrupt Synth,Uno Serial Interrupt Synth,Синтезатор Uno R3 (порт + переривання)
+Perfboard OLED Enclosure Gadget,Perfboard OLED Enclosure Gadget,Гаджет з OLED у корпусі
+Studio Robo Head,Studio Robo Head,Голова робота (Студія)
+Mini Console Joystick OLED,Mini Console Joystick OLED,Мініконсоль (джойстик + OLED)
+Smart Fan Thermostat,Smart Fan Thermostat,Розумний вентилятор-термостат
+Night Motion Alarm,Night Motion Alarm,Нічна сигналізація руху
+WS2812B 7 Segment Indicator,WS2812B 7 Segment Indicator,Індикатор WS2812B + 7-сегментний
+ESP32-C3 driving animated robot eyes on a 128×64 I2C OLED display.,ESP32-C3 driving animated robot eyes on a 128×64 I2C OLED display.,ESP32-C3 виводить анімовані очі робота на I2C OLED-дисплей 128×64.
+ESP32-WROOM-32 reading a 10 kΩ potentiometer to dim a red LED via PWM.,ESP32-WROOM-32 reading a 10 kΩ potentiometer to dim a red LED via PWM.,ESP32-WROOM-32 зчитує потенціометр 10 кОм і плавно регулює яскравість червоного LED через ШІМ.
+Pure hardware LED circuit soldered on a 50×70 mm perfboard with a tactile button.,Pure hardware LED circuit soldered on a 50×70 mm perfboard with a tactile button.,"Апаратна схема зі світлодіодом і тактовою кнопкою, спаяна на перфоплаті 50×70 мм без коду."
+ESP32-C3 reading DS18B20 temperature and HC-SR04 distance to steer an SG90 servo.,ESP32-C3 reading DS18B20 temperature and HC-SR04 distance to steer an SG90 servo.,ESP32-C3 зчитує температуру DS18B20 й відстань HC-SR04 та керує сервоприводом SG90.
+Nano V3 powered by a 9 V battery through a toggle switch on an 830-point breadboard.,Nano V3 powered by a 9 V battery through a toggle switch on an 830-point breadboard.,Nano V3 із живленням від батареї 9 В через тумблер на макетній платі на 830 точок.
+"Nano V3 soldered onto a 50×70 mm perfboard with a 9 V battery, switch, and LED.","Nano V3 soldered onto a 50×70 mm perfboard with a 9 V battery, switch, and LED.","Nano V3, впаяна на перфоплату 50×70 мм разом із батареєю 9 В, тумблером і світлодіодом."
+Uno R3 ultrasonic radar sweeping an HC-SR04 on an SG90 servo with OLED plot and buzzer.,Uno R3 ultrasonic radar sweeping an HC-SR04 on an SG90 servo with OLED plot and buzzer.,Ультразвуковий радар на Uno R3: сканування HC-SR04 на серво SG90 з виводом на OLED і зумером.
+Uno R3 piezo synthesizer controlled by serial commands and a hardware button interrupt.,Uno R3 piezo synthesizer controlled by serial commands and a hardware button interrupt.,П'єзосинтезатор на Uno R3 із керуванням командами через послідовний порт і перериванням кнопки.
+"Soldered ESP32-C3 perfboard gadget with panel-mounted OLED, button, LED, and printable enclosure.","Soldered ESP32-C3 perfboard gadget with panel-mounted OLED, button, LED, and printable enclosure.","Спаяний гаджет на ESP32-C3 із панельним OLED, кнопкою, світлодіодом та корпусом для 3D-друку."
+ESP32-C3 ultrasonic robot head built in Enclosure Studio with OLED eyes and custom CSG shell.,ESP32-C3 ultrasonic robot head built in Enclosure Studio with OLED eyes and custom CSG shell.,Ультразвукова голова робота на ESP32-C3 з очима OLED та авторським CSG-корпусом зі Студії.
+"Handheld ESP32-C3 mini console with KY-023 thumb joystick, OLED display, buzzer, and enclosure.","Handheld ESP32-C3 mini console with KY-023 thumb joystick, OLED display, buzzer, and enclosure.","Кишенькова мініконсоль на ESP32-C3 із джойстиком KY-023, OLED-дисплеєм, зумером і корпусом."
+Uno R3 smart fan thermostat: DS18B20 drives a DC motor via IRLZ44N MOSFET PWM and 1N4007 flyback diode.,Uno R3 smart fan thermostat: DS18B20 drives a DC motor via IRLZ44N MOSFET PWM and 1N4007 flyback diode.,Термостат вентилятора на Uno R3: DS18B20 керує двигуном DC через ШІМ на MOSFET IRLZ44N із діодом 1N4007.
+Uno R3 night motion alarm: LDR light threshold and HC-SR501 PIR trigger a 5 V relay via 2N2222.,Uno R3 night motion alarm: LDR light threshold and HC-SR501 PIR trigger a 5 V relay via 2N2222.,Нічна сигналізація на Uno R3: фоторезистор LDR і PIR-датчик HC-SR501 вмикають реле 5 В через 2N2222.
+Uno R3 interactive indicator combining an 8-LED WS2812B RGB strip and a 7-segment digit.,Uno R3 interactive indicator combining an 8-LED WS2812B RGB strip and a 7-segment digit.,"Інтерактивний індикатор на Uno R3, що поєднує 8-діодну RGB-стрічку WS2812B і 7-сегментну цифру."
+RMB Drag,RMB Drag,Тягнути ПКМ
+MMB Drag,MMB Drag,Тягнути СКМ
+Shift+Drag,Shift+Drag,Shift+тягнути
+Hold LMB,Hold LMB,Утримувати ЛКМ
+Rotate 90° (bench or panel-mount),Rotate 90° (bench or panel-mount),Повернути на 90° (стіл або панель)
+Multimeter (V / Ω / CONT),Multimeter (V / Ω / CONT),Мультиметр (В / Ом / прозвін)
+Probes: clip to pin / clear or stop,Probes: clip to pin / clear or stop,Щупи: на пін / зняти або стоп
+Code editor & Serial Monitor,Code editor & Serial Monitor,Редактор коду та монітор порту
+"Button, switch, PSU OUT, select part","Button, switch, PSU OUT, select part","Кнопка, тумблер, OUT БЖ, вибір деталі"
+BOOT0 / BOOT1 jumper (also while editing),BOOT0 / BOOT1 jumper (also while editing),Перемичка BOOT0 / BOOT1 (і при правці)
+Move / rotate / scale (Solid & Hole),Move / rotate / scale (Solid & Hole),Рух / поворот / масштаб (Тіло й Отвір)
+Select shape; again: the one behind,Select shape; again: the one behind,"Вибрати фігуру; ще раз — ту, що позаду"
+Drag handle (Shift: small steps),Drag handle (Shift: small steps),Тягнути маркер (Shift: малий крок)
+Stretch / scale both · .stl in bar,Stretch / scale both · .stl in bar,Тягнути / обидва боки · .stl у панелі
+Save / Save As (autosave on),Save / Save As (autosave on),Зберегти / Як копію (автозбереження)
+Cancel / pause menu & Settings,Cancel / pause menu & Settings,Скасувати / пауза та Налаштування

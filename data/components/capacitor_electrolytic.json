@@ -1,0 +1,35 @@
+{
+  "id": "capacitor_electrolytic",
+  "name": "Electrolytic Capacitor",
+  "category": "Passives",
+  "description": "Aluminum electrolytic capacitor, 100 µF / 16 V by default and adjustable from 1 µF to 10,000 µF. It smooths supplies and sets slow RC times: 100 µF behind 10 kΩ takes 1 s to reach 63 %. It is polarized: POS goes to the higher voltage, and the light stripe with the minus signs marks NEG.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "16V · Polarized",
+    "polarized": true,
+    "v_max_v": 16.0,
+    "esr_ohm": 0.5,
+    "capacitance_default_uf": 100,
+    "compatible_boards": "All boards",
+    "incompatible_with": "Never reverse POS and NEG, and stay below 16V."
+  },
+  "dimensions_mm": {
+    "x": 6.6,
+    "y": 22.4,
+    "z": 6.6
+  },
+  "model_path": "res://assets/models/components/capacitor_electrolytic.glb",
+  "blockout_color": "#1B2240",
+  "pins": [
+    { "id": "POS", "pos_mm": [-1.27, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "NEG", "pos_mm": [1.27, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 1.5 },
+  "enclosure_cutouts": [
+    { "kind": "mounting", "shape": "circle", "face": "bottom", "pos_mm": [0.0, 0.5, 0.0], "diameter_mm": 2.0 }
+  ],
+  "simulation": {
+    "type": "capacitor_electrolytic",
+    "capacitance_f": 100e-6
+  }
+}

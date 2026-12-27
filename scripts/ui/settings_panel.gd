@@ -5,13 +5,21 @@ extends Control
 
 signal closed
 
-const BACKDROP_COLOR := Color(0.0, 0.0, 0.0, 0.65)
+const BACKDROP_COLOR := Color(ThemeBuilder.TEXT_PRIMARY, 0.45)
 const PANEL_MIN_WIDTH_PX: float = 520.0
 const LABEL_MIN_WIDTH_PX: float = 170.0
 const VALUE_MIN_WIDTH_PX: float = 92.0
 const TITLE_FONT_PX: int = 26
 const ROW_SEPARATION_PX: int = 11
 
+const LANGUAGE_OPTIONS: Array[Array] = [
+	["en", "English"],
+	["uk", "Українська"],
+]
+
+var _heading_label: Label
+var _row_labels: Array[Array] = []
+var _language_option: OptionButton
 var _fullscreen_check: CheckButton
 var _vsync_check: CheckButton
 var _msaa_option: OptionButton
@@ -41,6 +49,26 @@ func _ready() -> void:
 	SoundEffects.connect_buttons(self)
 	_sync_from_settings()
 	visible = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _heading_label != null:
+		retranslate()
+
+
+func retranslate() -> void:
+	if _heading_label != null:
+		_heading_label.text = tr("Settings")
+	for pair: Array in _row_labels:
+		(pair[0] as Label).text = tr(String(pair[1]))
+	if _msaa_option != null and _msaa_option.item_count > 0:
+		_msaa_option.set_item_text(0, tr("Off"))
+	if _reset_button != null:
+		_reset_button.text = tr("Reset Defaults")
+	if _close_button != null:
+		_close_button.text = tr("Close")
+	if _speed_slider != null:
+		_speed_value_label.text = tr("%d mm/s") % int(round(_speed_slider.value))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -81,7 +109,7 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(PANEL_MIN_WIDTH_PX, 0.0)
 	# Same box as in the theme, but opaque, so that the pause overlay does not shine through
 	panel.add_theme_stylebox_override(
-		"panel", ThemeBuilder._make_box(Color(ThemeBuilder.PANEL_BG, 1.0), ThemeBuilder.BORDER, 1, 28, 24)
+		"panel", ThemeBuilder.make_card_box(28, 24)
 	)
 	center.add_child(panel)
 
@@ -92,12 +120,14 @@ func _build_ui() -> void:
 
 	var heading := Label.new()
 	heading.name = "Heading"
-	heading.text = "Settings"
+	heading.text = tr("Settings")
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", TITLE_FONT_PX)
+	_heading_label = heading
 	root_col.add_child(heading)
 
 	root_col.add_child(HSeparator.new())
+	root_col.add_child(_build_language_row())
 	root_col.add_child(_build_fullscreen_row())
 	root_col.add_child(_build_vsync_row())
 	root_col.add_child(_build_msaa_row())
@@ -117,10 +147,24 @@ func _make_row(row_name: String, label_text: String) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 12)
 
 	var lbl := Label.new()
-	lbl.text = label_text
+	lbl.text = tr(label_text)
 	lbl.custom_minimum_size = Vector2(LABEL_MIN_WIDTH_PX, 0.0)
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_row_labels.append([lbl, label_text])
 	row.add_child(lbl)
+	return row
+
+
+func _build_language_row() -> HBoxContainer:
+	var row: HBoxContainer = _make_row("LanguageRow", "Language")
+	_language_option = OptionButton.new()
+	_language_option.name = "LanguageOption"
+	_language_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i: int in LANGUAGE_OPTIONS.size():
+		_language_option.add_item(String(LANGUAGE_OPTIONS[i][1]), i)
+		_language_option.set_item_metadata(i, String(LANGUAGE_OPTIONS[i][0]))
+	_language_option.item_selected.connect(_on_language_selected)
+	row.add_child(_language_option)
 	return row
 
 
@@ -147,7 +191,7 @@ func _build_msaa_row() -> HBoxContainer:
 	_msaa_option = OptionButton.new()
 	_msaa_option.name = "MsaaOption"
 	_msaa_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_msaa_option.add_item("Off", 0)
+	_msaa_option.add_item(tr("Off"), 0)
 	_msaa_option.add_item("2×", 1)
 	_msaa_option.add_item("4×", 2)
 	_msaa_option.item_selected.connect(_on_msaa_selected)
@@ -282,7 +326,7 @@ func _build_action_row() -> HBoxContainer:
 
 	_reset_button = Button.new()
 	_reset_button.name = "ResetDefaultsButton"
-	_reset_button.text = "Reset Defaults"
+	_reset_button.text = tr("Reset Defaults")
 	_reset_button.pressed.connect(_on_reset_pressed)
 	row.add_child(_reset_button)
 
@@ -292,7 +336,7 @@ func _build_action_row() -> HBoxContainer:
 
 	_close_button = Button.new()
 	_close_button.name = "CloseButton"
-	_close_button.text = "Close"
+	_close_button.text = tr("Close")
 	_close_button.pressed.connect(close)
 	row.add_child(_close_button)
 	return row
@@ -305,6 +349,7 @@ func _get_settings() -> Node:
 func _sync_from_settings() -> void:
 	_syncing_ui = true
 	var settings: Node = _get_settings()
+	var language_val: String = "en"
 	var fullscreen_val: bool = false
 	var vsync_val: bool = true
 	var msaa_val: int = 1
@@ -317,6 +362,8 @@ func _sync_from_settings() -> void:
 	var ambient_volume_val: float = 0.35
 
 	if settings != null:
+		if "language" in settings:
+			language_val = str(settings.get("language"))
 		fullscreen_val = bool(settings.get("fullscreen"))
 		vsync_val = bool(settings.get("vsync"))
 		msaa_val = int(settings.get("msaa_3d"))
@@ -329,6 +376,7 @@ func _sync_from_settings() -> void:
 		ambient_val = bool(settings.get("ambient_enabled"))
 		ambient_volume_val = float(settings.get("ambient_volume"))
 
+	_select_language_code(language_val)
 	_fullscreen_check.button_pressed = fullscreen_val
 	_vsync_check.button_pressed = vsync_val
 	_msaa_option.select(clampi(msaa_val, 0, _msaa_option.item_count - 1))
@@ -337,7 +385,7 @@ func _sync_from_settings() -> void:
 	_fov_slider.value = fov_val
 	_fov_value_label.text = "%d°" % int(round(fov_val))
 	_speed_slider.value = speed_val
-	_speed_value_label.text = "%d mm/s" % int(round(speed_val))
+	_speed_value_label.text = tr("%d mm/s") % int(round(speed_val))
 	_sfx_check.button_pressed = sfx_val
 	_sfx_volume_slider.value = sfx_volume_val
 	_sfx_volume_slider.editable = sfx_val
@@ -356,6 +404,23 @@ func _apply_and_save(property_name: String, value: Variant) -> void:
 	settings.set(property_name, value)
 	settings.call("apply_settings")
 	settings.call("save_settings")
+
+
+func _select_language_code(locale: String) -> void:
+	if _language_option == null:
+		return
+	for i: int in _language_option.item_count:
+		if str(_language_option.get_item_metadata(i)) == locale:
+			_language_option.select(i)
+			return
+	_language_option.select(0)
+
+
+func _on_language_selected(index: int) -> void:
+	if _syncing_ui or _language_option == null:
+		return
+	var locale: String = str(_language_option.get_item_metadata(index))
+	_apply_and_save("language", locale)
 
 
 func _on_fullscreen_toggled(pressed: bool) -> void:
@@ -391,7 +456,7 @@ func _on_fov_changed(value: float) -> void:
 
 
 func _on_speed_changed(value: float) -> void:
-	_speed_value_label.text = "%d mm/s" % int(round(value))
+	_speed_value_label.text = tr("%d mm/s") % int(round(value))
 	if _syncing_ui:
 		return
 	_apply_and_save("camera_speed", value)

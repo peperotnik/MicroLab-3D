@@ -2,7 +2,16 @@
   "id": "power_supply_5v",
   "name": "5V Power Supply Module",
   "category": "Boards",
-  "description": "Compact regulated 5.0 V DC bench power supply module with dedicated 5V positive rail and GND reference terminals.",
+  "description": "Compact regulated 5.0 V DC bench power supply module with a 5V terminal and a GND terminal. It feeds 5 V modules such as the HC-SR04 and SG90; join its GND with the board.",
+  "specs": {
+    "interface": "Power (5V)",
+    "badge": "5V · Power",
+    "voltage_v": 5.0,
+    "r_int_ohm": 0.05,
+    "max_current_ma": 1500,
+    "compatible_boards": "All boards (5V pin); external supply for 5V modules",
+    "incompatible_with": "Do not connect it to a 3V3 pin or to a GPIO of a 3.3V board."
+  },
   "dimensions_mm": {
     "x": 32.0,
     "y": 14.0,
@@ -13,6 +22,10 @@
   "pins": [
     { "id": "5V", "pos_mm": [-5.08, 14.0, 8.0], "type": "power" },
     { "id": "GND", "pos_mm": [5.08, 14.0, 8.0], "type": "gnd" }
+  ],
+  "enclosure_cutouts": [
+    { "kind": "power_jack", "shape": "rect", "face": "left", "pos_mm": [-15.8, 9.1, -6.3], "size_mm": [10.0, 9.8] },
+    { "kind": "usb", "shape": "rect", "face": "left", "pos_mm": [-15.4, 5.95, 5.7], "size_mm": [8.8, 3.9] }
   ],
   "simulation": {
     "type": "power_source",

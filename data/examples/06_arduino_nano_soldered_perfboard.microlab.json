@@ -1,0 +1,353 @@
+{
+	"schema_version": 1,
+	"project_name": "Nano_Soldered_Perfboard",
+	"saved_at": "2026-12-24T14:01:28",
+	"components": [
+		{
+			"instance_id": "perfboard_50x70_1",
+			"component_id": "perfboard_50x70",
+			"pos_mm": [
+				-40.0,
+				753.0,
+				20.0
+			],
+			"rot_y_deg": 0.0,
+			"solder_pads": [
+				"A1",
+				"G1",
+				"H1",
+				"I1",
+				"J1",
+				"A2",
+				"G2",
+				"H2",
+				"J2",
+				"A3",
+				"G3",
+				"H3",
+				"J3",
+				"L3",
+				"A4",
+				"G4",
+				"H4",
+				"I4",
+				"J4",
+				"K4",
+				"L4",
+				"A5",
+				"G5",
+				"H5",
+				"J5",
+				"K5",
+				"L5",
+				"A6",
+				"G6",
+				"H6",
+				"L6",
+				"A7",
+				"G7",
+				"H7",
+				"L7",
+				"A8",
+				"G8",
+				"H8",
+				"A9",
+				"G9",
+				"H9",
+				"I9",
+				"J9",
+				"K9",
+				"A10",
+				"G10",
+				"K10",
+				"A11",
+				"G11",
+				"K11",
+				"A12",
+				"G12",
+				"A13",
+				"G13",
+				"A14",
+				"G14",
+				"A15",
+				"G15",
+				"H15",
+				"I15",
+				"J15",
+				"K15"
+			],
+			"solder_bridges": [
+				[
+					"G1",
+					"H1"
+				],
+				[
+					"H1",
+					"I1"
+				],
+				[
+					"I1",
+					"J1"
+				],
+				[
+					"J1",
+					"J2"
+				],
+				[
+					"G2",
+					"H2"
+				],
+				[
+					"H2",
+					"H3"
+				],
+				[
+					"J2",
+					"J3"
+				],
+				[
+					"H3",
+					"H4"
+				],
+				[
+					"L3",
+					"L4"
+				],
+				[
+					"H4",
+					"I4"
+				],
+				[
+					"H4",
+					"H5"
+				],
+				[
+					"I4",
+					"J4"
+				],
+				[
+					"J4",
+					"K4"
+				],
+				[
+					"K4",
+					"L4"
+				],
+				[
+					"H5",
+					"H6"
+				],
+				[
+					"J5",
+					"K5"
+				],
+				[
+					"K5",
+					"L5"
+				],
+				[
+					"L5",
+					"L6"
+				],
+				[
+					"H6",
+					"H7"
+				],
+				[
+					"L6",
+					"L7"
+				],
+				[
+					"H7",
+					"H8"
+				],
+				[
+					"H8",
+					"H9"
+				],
+				[
+					"H9",
+					"I9"
+				],
+				[
+					"I9",
+					"J9"
+				],
+				[
+					"K9",
+					"K10"
+				],
+				[
+					"K10",
+					"K11"
+				],
+				[
+					"G15",
+					"H15"
+				],
+				[
+					"H15",
+					"I15"
+				],
+				[
+					"I15",
+					"J15"
+				],
+				[
+					"J15",
+					"K15"
+				]
+			]
+		},
+		{
+			"instance_id": "arduino_nano_2",
+			"component_id": "arduino_nano",
+			"pos_mm": [
+				-46.35,
+				757.1,
+				18.73
+			],
+			"rot_y_deg": 90.0,
+			"firmware_code": "// Soldered Nano V3 on a 9 V battery: a heartbeat on D13.\n// Select the board and press F to see the solder side.\n\nvoid beat(int ms) {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(ms);\n  digitalWrite(LED_BUILTIN, LOW);\n}\n\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n  Serial.begin(9600);\n  Serial.println(\"Heartbeat started\");\n}\n\nvoid loop() {\n  beat(120);\n  delay(150);\n  beat(120);\n  delay(700);\n}\n",
+			"usb_powered": false,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"D13": "G15",
+					"3V3": "G14",
+					"AREF": "G13",
+					"A0": "G12",
+					"A1": "G11",
+					"A2": "G10",
+					"A3": "G9",
+					"A4_SDA": "G8",
+					"A5_SCL": "G7",
+					"A6": "G6",
+					"A7": "G5",
+					"5V": "G4",
+					"RST": "G3",
+					"GND": "G2",
+					"VIN": "G1",
+					"D12": "A15",
+					"D11": "A14",
+					"D10": "A13",
+					"D9": "A12",
+					"D8": "A11",
+					"D7": "A10",
+					"D6": "A9",
+					"D5": "A8",
+					"D4": "A7",
+					"D3": "A6",
+					"D2": "A5",
+					"GND_2": "A4",
+					"RST_2": "A3",
+					"D0_RX": "A2",
+					"D1_TX": "A1"
+				}
+			}
+		},
+		{
+			"instance_id": "switch_toggle_3",
+			"component_id": "switch_toggle",
+			"pos_mm": [
+				-31.11,
+				754.6,
+				8.57
+			],
+			"rot_y_deg": 90.0,
+			"switch_on": true,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"1": "J5",
+					"2": "J3"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_4",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-28.57,
+				754.6,
+				31.43
+			],
+			"rot_y_deg": 90.0,
+			"resistance_ohm": 470.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"LEAD_A": "K15",
+					"LEAD_B": "K11"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_5",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				-29.84,
+				756.1,
+				21.27
+			],
+			"rot_y_deg": 180.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"A": "K9",
+					"K": "J9"
+				}
+			}
+		},
+		{
+			"instance_id": "battery_9v_6",
+			"component_id": "battery_9v",
+			"pos_mm": [
+				25.4,
+				753.0,
+				35.56
+			],
+			"rot_y_deg": 90.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "battery_9v_6",
+			"from_pin_id": "+9V",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "L7",
+			"color": "#db1f1f",
+			"bends_mm": [
+				[
+					19.0,
+					790.0,
+					16.2
+				],
+				[
+					-7.0,
+					790.0,
+					16.2
+				]
+			]
+		},
+		{
+			"from_instance_id": "battery_9v_6",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "L3",
+			"color": "#1f1f24",
+			"bends_mm": [
+				[
+					31.7,
+					790.0,
+					6.0
+				],
+				[
+					-7.0,
+					790.0,
+					6.0
+				]
+			]
+		}
+	]
+}

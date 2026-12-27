@@ -2,7 +2,17 @@
   "id": "buzzer_piezo_5v",
   "name": "5V Piezo Buzzer",
   "category": "Passives",
-  "description": "12 mm active piezo buzzer with a built-in 2 kHz driver. Sounds when POS is at least 2.0 V above NEG; reversed polarity stays silent.",
+  "description": "12 mm active piezo buzzer with a built-in 2 kHz driver, for 2.0–5.5 V. Sounds when POS is at least 2.0 V above NEG; reversed polarity stays silent. It is quieter on 3.3 V, and 9 V is too much.",
+  "specs": {
+    "vcc_min_v": 2.0,
+    "vcc_max_v": 5.5,
+    "supply_pin": "POS",
+    "return_pin": "NEG",
+    "interface": "GPIO / PWM",
+    "badge": "3.3–5V · GPIO",
+    "compatible_boards": "All boards (5V for full volume)",
+    "incompatible_with": "Incompatible with direct 9V power; quieter on 3.3V than nominal 5V."
+  },
   "dimensions_mm": {
     "x": 12.0,
     "y": 9.5,
@@ -10,8 +20,12 @@
   },
   "blockout_color": "#1B1D22",
   "pins": [
-    { "id": "POS", "pos_mm": [-3.81, 0.7, 5.08], "type": "analog" },
-    { "id": "NEG", "pos_mm": [3.81, 0.7, 5.08], "type": "analog" }
+    { "id": "POS", "pos_mm": [-3.81, 0.7, 5.08], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "NEG", "pos_mm": [3.81, 0.7, 5.08], "type": "analog", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 0.0 },
+  "enclosure_cutouts": [
+    { "kind": "sound", "shape": "circle", "face": "top", "pos_mm": [0.0, 9.2, 0.0], "diameter_mm": 3.0 }
   ],
   "simulation": {
     "type": "buzzer",

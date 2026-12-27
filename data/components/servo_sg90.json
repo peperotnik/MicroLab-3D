@@ -2,7 +2,16 @@
   "id": "servo_sg90",
   "name": "SG90 Micro Servo",
   "category": "Passives",
-  "description": "9 g hobby servo with a 180° range. Power VCC from 5V, join GND with the board and drive PWM from a signal pin with servo.write(pin, angle).",
+  "description": "9 g hobby servo with a 180° range, for a 4.8–6.0 V supply. Power VCC from 5V, join GND with the board and drive PWM from a signal pin with servo.write(pin, angle). A 3.3 V rail is too weak for it, and 9 V damages it.",
+  "specs": {
+    "vcc_min_v": 4.8,
+    "vcc_max_v": 6.0,
+    "logic_v_max": 6.0,
+    "interface": "PWM",
+    "badge": "5V · PWM",
+    "compatible_boards": "All boards (VCC from the 5V pin or an external 5V supply; 3.3V PWM signal is fine)",
+    "incompatible_with": "Incompatible with 3.3V rail power (needs 4.8–6.0V / 5V rail or external 5V supply) and direct 9V battery."
+  },
   "dimensions_mm": {
     "x": 32.2,
     "y": 31.0,
@@ -10,9 +19,12 @@
   },
   "blockout_color": "#1F6FC4",
   "pins": [
-    { "id": "GND", "pos_mm": [-13.9, 21.0, -2.54], "type": "gnd" },
-    { "id": "VCC", "pos_mm": [-13.9, 21.0, 0.0], "type": "power" },
-    { "id": "PWM", "pos_mm": [-13.9, 21.0, 2.54], "type": "gpio" }
+    { "id": "GND", "pos_mm": [-13.9, 21.0, -2.54], "type": "gnd", "male_pin": { "length_mm": 0.1 } },
+    { "id": "VCC", "pos_mm": [-13.9, 21.0, 0.0], "type": "power", "male_pin": { "length_mm": 0.1 } },
+    { "id": "PWM", "pos_mm": [-13.9, 21.0, 2.54], "type": "gpio", "male_pin": { "length_mm": 0.1 } }
+  ],
+  "enclosure_cutouts": [
+    { "kind": "servo", "shape": "rect", "face": "top", "pos_mm": [0.0, 22.2, 0.0], "size_mm": [22.8, 11.6] }
   ],
   "simulation": {
     "type": "servo",

@@ -2,7 +2,13 @@
   "id": "breadboard_830",
   "name": "830-Point Breadboard",
   "category": "Breadboards",
-  "description": "Full-size 830 tie-point solderless prototyping breadboard (MB-102) with dual power rails and 5-hole terminal columns at 2.54 mm pitch.",
+  "description": "Full-size 830 tie-point solderless prototyping breadboard (MB-102) with dual power rails and 5-hole terminal columns at 2.54 mm pitch. Boards with pin rows plug in; the Uno R3 has none and stays beside it.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "Passive · Plug-in",
+    "compatible_boards": "Nano V3, ESP32 family, STM32 Blue Pill (plug in); Uno R3 (wires only)",
+    "incompatible_with": "Uno R3 does not plug in: connect it with jumper wires."
+  },
   "dimensions_mm": {
     "x": 165.0,
     "y": 9.5,

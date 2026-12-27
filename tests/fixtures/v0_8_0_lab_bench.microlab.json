@@ -1,0 +1,197 @@
+{
+	"schema_version": 1,
+	"project_name": "v0_8_0_lab_bench",
+	"saved_at": "2026-12-27T19:57:26",
+	"components": [
+		{
+			"instance_id": "power_supply_bench_1",
+			"component_id": "power_supply_bench",
+			"pos_mm": [
+				-170.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"psu_voltage_v": 9.0,
+			"psu_current_limit_a": 0.5,
+			"psu_output_enabled": true
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				-40.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "void setup() { analogWrite(9, 128); }\nvoid loop() { delay(10); }",
+			"usb_powered": false
+		},
+		{
+			"instance_id": "resistor_10k_3",
+			"component_id": "resistor_10k",
+			"pos_mm": [
+				60.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "capacitor_ceramic_4",
+			"component_id": "capacitor_ceramic",
+			"pos_mm": [
+				100.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "diode_1n4007_5",
+			"component_id": "diode_1n4007",
+			"pos_mm": [
+				60.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "resistor_220_6",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				100.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "led_5mm_red_7",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				140.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "power_supply_bench_1",
+			"from_pin_id": "POS",
+			"to_instance_id": "arduino_uno_2",
+			"to_pin_id": "VIN",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "power_supply_bench_1",
+			"from_pin_id": "NEG",
+			"to_instance_id": "arduino_uno_2",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D9",
+			"to_instance_id": "resistor_10k_3",
+			"to_pin_id": "LEAD_A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "resistor_10k_3",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "capacitor_ceramic_4",
+			"to_pin_id": "PIN1",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "capacitor_ceramic_4",
+			"from_pin_id": "PIN2",
+			"to_instance_id": "arduino_uno_2",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D9",
+			"to_instance_id": "diode_1n4007_5",
+			"to_pin_id": "ANODE",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "diode_1n4007_5",
+			"from_pin_id": "CATHODE",
+			"to_instance_id": "resistor_220_6",
+			"to_pin_id": "LEAD_A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "resistor_220_6",
+			"from_pin_id": "LEAD_B",
+			"to_instance_id": "led_5mm_red_7",
+			"to_pin_id": "A",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "led_5mm_red_7",
+			"from_pin_id": "K",
+			"to_instance_id": "arduino_uno_2",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		}
+	],
+	"oscilloscope": {
+		"probes": {
+			"CH1": {
+				"instance_id": "arduino_uno_2",
+				"pin_id": "D9"
+			},
+			"CH2": {
+				"instance_id": "resistor_10k_3",
+				"pin_id": "LEAD_B"
+			},
+			"REF": {
+				"instance_id": "arduino_uno_2",
+				"pin_id": "GND"
+			}
+		},
+		"channels": {
+			"CH1": {
+				"enabled": true,
+				"volts_per_div": 2.0,
+				"offset_div": 0.0,
+				"coupling": "DC"
+			},
+			"CH2": {
+				"enabled": true,
+				"volts_per_div": 2.0,
+				"offset_div": 0.0,
+				"coupling": "DC"
+			},
+			"CH3": {
+				"enabled": true,
+				"volts_per_div": 2.0,
+				"offset_div": 0.0,
+				"coupling": "DC"
+			},
+			"CH4": {
+				"enabled": true,
+				"volts_per_div": 2.0,
+				"offset_div": 0.0,
+				"coupling": "DC"
+			}
+		},
+		"time_per_div_sec": 0.0005,
+		"math": false,
+		"trigger": {
+			"source": "CH1",
+			"edge": "rising",
+			"level_v": 2.5,
+			"mode": "auto"
+		}
+	}
+}

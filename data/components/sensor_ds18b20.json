@@ -2,7 +2,18 @@
   "id": "sensor_ds18b20",
   "name": "DS18B20 Temp Sensor",
   "category": "Sensors",
-  "description": "1-Wire digital temperature sensor breakout module (-55 C to +125 C) with 3-pin 2.54 mm header.",
+  "description": "1-Wire digital temperature sensor module (-55 °C to +125 °C) with a 3-pin 2.54 mm header, for 3.0–5.5 V. Power VCC with the logic voltage of the board: 3.3 V or 5 V.",
+  "specs": {
+    "vcc_min_v": 3.0,
+    "vcc_max_v": 5.5,
+    "signal_out_v": 5.0,
+    "signal_out_pins": ["DQ"],
+    "logic_v_max": 5.5,
+    "interface": "1-Wire",
+    "badge": "3.3–5V · 1-Wire",
+    "compatible_boards": "All boards (VDD at the logic voltage of the board)",
+    "incompatible_with": "Incompatible with direct 9V power; match VDD to board logic voltage (3.3V for ESP32/STM32)."
+  },
   "dimensions_mm": {
     "x": 28.0,
     "y": 8.5,
@@ -11,9 +22,13 @@
   "model_path": "res://assets/models/components/sensor_ds18b20.glb",
   "blockout_color": "#1F3B4D",
   "pins": [
-    { "id": "GND", "pos_mm": [-11.5, 8.5, -2.54], "type": "gnd" },
-    { "id": "VCC", "pos_mm": [-11.5, 8.5, 0.0], "type": "power" },
-    { "id": "DQ", "pos_mm": [-11.5, 8.5, 2.54], "type": "gpio" }
+    { "id": "GND", "pos_mm": [-11.5, 8.5, -2.54], "type": "gnd", "male_pin": { "length_mm": 4.4 } },
+    { "id": "VCC", "pos_mm": [-11.5, 8.5, 0.0], "type": "power", "male_pin": { "length_mm": 4.4 } },
+    { "id": "DQ", "pos_mm": [-11.5, 8.5, 2.54], "type": "gpio", "male_pin": { "length_mm": 4.4 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "enclosure_cutouts": [
+    { "kind": "sensor", "shape": "circle", "face": "top", "pos_mm": [2.0, 8.3, 0.0], "diameter_mm": 6.0 }
   ],
   "simulation": {
     "type": "ds18b20",

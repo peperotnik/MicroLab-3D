@@ -28,7 +28,7 @@ static func create() -> SolderSmoke:
 	smoke.name = "SolderSmoke"
 	# World space: smoke always rises, also from a board that is turned over
 	smoke.top_level = true
-	smoke.mesh = _get_wisp_mesh()
+	smoke.mesh = get_wisp_mesh()
 	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smoke.amount = WISP_COUNT
 	smoke.lifetime = WISP_SEC
@@ -59,7 +59,7 @@ static func create() -> SolderSmoke:
 
 
 ## Camera-facing quad with a soft round spot, shared by all puffs.
-static func _get_wisp_mesh() -> QuadMesh:
+static func get_wisp_mesh() -> QuadMesh:
 	if _wisp_mesh != null:
 		return _wisp_mesh
 	var image := Image.create_empty(TEXTURE_SIZE_PX, TEXTURE_SIZE_PX, false, Image.FORMAT_RGBA8)

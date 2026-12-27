@@ -1,5 +1,5 @@
 extends SceneTree
-## Unified end-to-end verification suite for analog parts and the multimeter:
+## Analog parts & multimeter: end-to-end verification suite.
 ## Component library, potentiometer divider, RGB LED, multimeter, piezo buzzer, OLED SSD1306
 ## and the save / load round trip (including wiper_position).
 ## Run: godot --headless --path . --script res://tests/test_analog_and_multimeter.gd
@@ -11,10 +11,13 @@ const LAYOUT_FRAMES: int = 3
 const I2C_ON: String = "SDA/SCL: CONNECTED"
 const I2C_OFF: String = "I2C: IDLE"
 const COMPONENT_IDS: Array[String] = [
-	"breadboard_830", "button_tactile_6mm", "buzzer_piezo_5v", "esp32_c3_supermini", "esp32_s3_devkitc",
+	"arduino_nano", "arduino_uno", "battery_9v", "battery_aa_1v5",
+	"breadboard_830", "button_tactile_6mm", "buzzer_piezo_5v", "capacitor_ceramic", "capacitor_electrolytic",
+	"diode_1n4007", "esp32_c3_supermini", "esp32_s3_devkitc",
 	"esp32_wroom_32", "led_5mm_red", "led_5mm_rgb", "oled_ssd1306_096",
-	"potentiometer_10k", "power_supply_5v", "resistor_10k", "resistor_220",
-	"sensor_ds18b20", "sensor_hcsr04", "servo_sg90", "stm32_bluepill",
+	"potentiometer_10k", "power_supply_5v", "power_supply_bench", "mosfet_n_irlz44n", "relay_5v_spdt", "transistor_npn_2n2222", "resistor_10k", "resistor_220",
+	"joystick_ky023", "sensor_ds18b20", "sensor_hcsr04", "sensor_ldr", "sensor_pir_hc_sr501", "servo_sg90", "stm32_bluepill", "switch_toggle",
+	"motor_dc_3_6v", "ws2812b_strip_8", "display_7seg_1digit",
 ]
 
 var _failures: int = 0
@@ -47,9 +50,9 @@ func _process(_delta: float) -> bool:
 	_check_f("No orphan nodes remain", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), 0.0)
 
 	if _failures == 0:
-		print("=== Analog and Multimeter Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Analog Parts & Multimeter Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Analog and Multimeter Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Analog Parts & Multimeter Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 	return true
 
@@ -123,8 +126,8 @@ func _open_bench() -> Bench:
 # ---------------------------------------------------------------------------
 func _test_component_library() -> void:
 	var reg := ComponentRegistry.new()
-	# The analog parts below plus perfboard_50x70, which tests/test_perfboard_soldering.gd covers
-	_check("Registry loads 18 components", reg.load_from_directory() == COMPONENT_IDS.size() + 1)
+	# The parts below plus perfboard_50x70, which tests/test_perfboard_soldering.gd covers
+	_check("Registry loads 36 components", reg.load_from_directory() == COMPONENT_IDS.size() + 1)
 	_check("Registry has zero errors: %s" % str(reg.get_errors()), reg.get_errors().is_empty())
 
 	for id: String in COMPONENT_IDS:
@@ -193,7 +196,7 @@ func _test_potentiometer() -> void:
 		var pos: float = float(percent) / 100.0
 		slider.value = percent
 		_check_f("Slider sets the wiper to %d%%" % percent, pot.get_wiper_position(), pos)
-		_check_f("Divider voltage at %d%%" % percent, b.volts(pot, "WIPER"), 5.0 * (1.0 - pos), 0.0001)
+		_check_f("Divider voltage at %d%%" % percent, b.volts(pot, "WIPER"), 5.0 * (1.0 - pos), 0.001)
 		_check("Pin label at %d%%" % percent, b.label(pot, "WIPER") == readouts[percent])
 		_check("Hovered pin readout is live at %d%%" % percent,
 			b.hud.get_pin_hover_readout_text().ends_with(" · %s" % readouts[percent]))

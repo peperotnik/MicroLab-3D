@@ -6,6 +6,7 @@ extends Node3D
 signal wire_added(wire: WireInstance)
 signal wire_removed(wire_id: String)
 signal wire_color_changed(wire: WireInstance)
+signal wire_bends_changed(wire: WireInstance)
 signal preview_changed(active: bool)
 
 const PREVIEW_ALPHA: float = 0.75
@@ -23,6 +24,8 @@ var _preview_pin_type: String = ""
 var _preview_end_mm: Vector3 = Vector3.ZERO
 var _preview_target_error: String = ""
 var _preview_snapped: bool = false
+## Color for the wires that are drawn by hand, or null for the colors of their pins.
+var _default_color: Variant = null
 
 
 func _process(_delta: float) -> void:
@@ -134,17 +137,17 @@ func validate_connection(
 	comp_a: ComponentInstance, pin_a: String, comp_b: ComponentInstance, pin_b: String
 ) -> String:
 	if not _comp_alive(comp_a) or not _comp_alive(comp_b):
-		return "Invalid component"
+		return tr("Invalid component")
 	if comp_a.is_ghost or comp_b.is_ghost:
-		return "Invalid component"
+		return tr("Invalid component")
 	if comp_a.component_data == null or comp_b.component_data == null:
-		return "Invalid component"
+		return tr("Invalid component")
 	if comp_a.component_data.get_pin(pin_a).is_empty() or comp_b.component_data.get_pin(pin_b).is_empty():
-		return "Unknown pin"
+		return tr("Unknown pin")
 	if comp_a == comp_b and pin_a == pin_b:
-		return "Cannot connect a pin to itself"
+		return tr("Cannot connect a pin to itself")
 	if has_wire_between(comp_a, pin_a, comp_b, pin_b):
-		return "A wire already connects these two pins"
+		return tr("A wire already connects these two pins")
 	return ""
 
 
@@ -163,7 +166,7 @@ func add_wire(
 		_last_error = err
 		return null
 	if not explicit_wire_id.is_empty() and find_wire(explicit_wire_id) != null:
-		_last_error = "Wire id already in use"
+		_last_error = tr("Wire id already in use")
 		return null
 
 	var type_a: String = _pin_type(comp_a, pin_a)
@@ -243,6 +246,13 @@ func set_wire_color(wire: WireInstance, color: Color) -> void:
 	wire_color_changed.emit(wire)
 
 
+func set_wire_bends_mm(wire: WireInstance, bends_mm: PackedVector3Array) -> void:
+	if wire == null or not is_instance_valid(wire):
+		return
+	wire.set_bends_mm(bends_mm)
+	wire_bends_changed.emit(wire)
+
+
 ## Removes and frees all committed wires and cancels any active preview immediately.
 func clear_all_wires() -> void:
 	cancel_preview()
@@ -294,6 +304,17 @@ func get_preview_target_error() -> String:
 	return _preview_target_error
 
 
+## null: by the types of the pins.
+func set_default_color(color: Variant) -> void:
+	_default_color = color
+	if is_previewing():
+		update_preview(_preview_end_mm)
+
+
+func get_default_color() -> Variant:
+	return _default_color
+
+
 func get_preview_color() -> Color:
 	return _preview_material.albedo_color if _preview_material != null else Color.WHITE
 
@@ -343,12 +364,18 @@ func update_preview(
 			color = WireData.auto_color(_preview_pin_type, _pin_type(target_comp, target_pin))
 		else:
 			color = PREVIEW_INVALID_COLOR
+	if _default_color is Color and _preview_target_error.is_empty():
+		color = _default_color
 	color.a = PREVIEW_ALPHA
 	_preview_material.albedo_color = color
 
-	var start_mm: Vector3 = _preview_comp.get_pin_collider_world_position_mm(_preview_pin_id)
-	var path: PackedVector3Array = WireInstance.compute_path_mm(start_mm, end_mm)
-	_preview_mesh.mesh = WireInstance.build_tube_mesh(path, WireData.DEFAULT_RADIUS_MM)
+	var ends: Array[WireInstance.End] = WireInstance.make_ends(
+		_preview_comp, _preview_pin_id, target_comp if _preview_snapped else null, target_pin, end_mm
+	)
+	_preview_mesh.mesh = WireInstance.build_tube_mesh(
+		WireInstance.compute_path_between_mm(ends[0], ends[1], PackedVector3Array()),
+		WireData.DEFAULT_RADIUS_MM
+	)
 
 
 func cancel_preview() -> void:
@@ -368,9 +395,9 @@ func cancel_preview() -> void:
 ## Commits the preview to Pin B. Returns null (preview kept) if the connection is invalid.
 func commit_preview(target_comp: ComponentInstance, target_pin: String) -> WireInstance:
 	if not is_previewing():
-		_last_error = "No wire in progress"
+		_last_error = tr("No wire in progress")
 		return null
-	var wire: WireInstance = add_wire(_preview_comp, _preview_pin_id, target_comp, target_pin)
+	var wire: WireInstance = add_wire(_preview_comp, _preview_pin_id, target_comp, target_pin, _default_color)
 	if wire == null:
 		return null
 	cancel_preview()

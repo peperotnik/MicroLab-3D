@@ -1,104 +1,122 @@
-<p align="center"><img src="docs/banner.svg" width="100%" alt="MicroLab 3D: 3D electronics workshop and microcontroller simulator"></p>
+<p align="center"><img src="docs/banner.svg" alt="MicroLab 3D"></p>
 
 # MicroLab 3D
 
-A 3D electronics workbench where you wire things up, write a sketch, and watch the circuit run.
+A 3D electronics workshop for Windows. Place boards and parts on a workbench, wire or solder them, write a C/C++ microcontroller sketch, and watch the circuit run. Built with Godot 4.8.
 
-**Version 0.3.0** · [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
+**Version 0.8.5** · [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
 
-<p align="center"><img src="docs/media/robot_eyes_demo.gif" width="100%" alt="Wiring an ESP32-C3 SuperMini to an OLED in MicroLab 3D, then running a sketch that draws animated robot eyes"></p>
-<p align="center"><em>Wiring an ESP32-C3 SuperMini to an SSD1306 OLED and running the built-in Robot Eyes sketch, with the Serial Monitor open and every pixel of the eyes drawn by the code.</em></p>
+<p align="center">
+  <img src="docs/media/demo_console.gif" width="880" alt="A joystick game on the OLED of a handheld console in a printed case"><br>
+  <em>A joystick game running on the OLED inside its printed case, then the case is hidden to show the perfboard and wiring.</em>
+</p>
 
-## Why I built this
+## Features
 
-You know the itch. You have an idea for a little gadget, and you want to try it right now. But the ESP32 is in a drawer somewhere, you are out of female-to-female DuPont wires, and the circuit tool you found draws everything as flat symbols that look nothing like the parts on your desk.
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/shot_bench_psu.jpg" alt="Bench power supply lighting an LED"><br>Bench supply in constant current: set to 5 V and 20 mA, it holds the LED at 2.00 V.</td>
+    <td width="50%" valign="top"><img src="docs/media/shot_gadgets_ide.jpg" alt="Uno R3 with code editor and serial monitor"><br>Uno R3 driving a 7-segment digit and a WS2812B strip, with the code editor and serial monitor open.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/shot_perfboard_solder.jpg" alt="Solder side of a perfboard next to a 9 V battery"><br>The solder side of a perfboard, with joints and buses, powered by a 9 V battery.</td>
+    <td width="50%" valign="top"><img src="docs/media/shot_enclosure_studio.jpg" alt="Robot head case in the Enclosure Studio"><br>The robot head example in the Enclosure Studio, with its list of shapes and .stl export buttons.</td>
+  </tr>
+</table>
 
-I wanted one bench, in 3D, where I could drop an ESP32 or an STM32 next to a breadboard, plug real-looking wires into real pins, write Arduino-style code, and see what happens. Flip a perfboard over and run solder bridges underneath. Poke at a node with a multimeter when something is off. Look at an OLED and see my own text on it.
+<p align="center">
+  <img src="docs/media/demo_scope_fan.gif" width="880" alt="Oscilloscope and temperature slider on the fan thermostat example"><br>
+  <em>Fan thermostat example: the DS18B20 temperature is changed in the Inspector while the oscilloscope watches Uno pin D9.</em>
+</p>
 
-That last part still gets me. You type `oled.print(0, "hello")`, press `P`, and a tiny screen on a tiny 3D board says hello. Or the SG90 servo swings round because you moved a slider on the ultrasonic sensor. Or you skip the resistor on an LED and the workshop tells you off about overcurrent, which is a lot cheaper than finding out with a real one.
+- **Real scale:** every part, hole and pin is placed in millimeters, on a 2.54 mm grid.
+- **A cozy workbench:** paper cards and chunky keycaps, a dock at the bottom for parts and tools, and an Inspector that only shows up when you select something. There is a daylight look and a warm desk lamp.
+- **English and Ukrainian:** switch languages live in **Settings** without restarting. The entire interface, diagnostics, all 36 parts (with bilingual search in the Parts drawer), all 14 built-in examples, and the `F1` controls guide are localized and set in Fira Sans and JetBrains Mono.
+- **A main menu that is already at work:** your last project runs on the bench behind it. Press **Continue**, or pick a project by its picture.
+- **No Save button to remember:** name your project once, and it saves itself.
+- **Room for your code:** drag the code editor taller, or widen the serial monitor. The music has a pause button.
+- **36 parts:** a 30 V bench power supply, ESP32-WROOM-32, ESP32-S3, ESP32-C3 SuperMini, STM32 Blue Pill, Uno R3 and Nano V3, 9 V battery, 1.5 V AA holder, 5 V supply, 830-point breadboard, perfboard, OLED, HC-SR04, DS18B20, thumb joystick, photoresistor, PIR motion sensor, SG90 servo, DC motor with propeller, WS2812B LED strip, 7-segment display, LEDs, buzzer, resistors, potentiometer, button, toggle switch, electrolytic and ceramic capacitors, 1N4007 diode, 2N2222 transistor, IRLZ44N MOSFET and a 5 V relay.
+- **Gadgets that react:** steer with a thumb joystick, shade a photoresistor or wave at the motion sensor, and let a propeller, a WS2812B strip or a 7-segment digit answer. Starter sketches for a tiny game, a rainbow, a night alarm and a counter run on all six boards.
+- **Parts that plug in:** push boards and parts with legs into the breadboard, across its center trench too, or into the perfboard and solder them from below. They move, turn and flip together with their board.
+- **Wiring and soldering:** jumper wires between any two pins, with bends where you need them, solder joints and buses on the perfboard, and short circuit warnings while you build.
+- **Live simulation:** a real circuit solver that works out every voltage and current, with capacitors that charge and discharge over time, LED brightness, PWM, voltage dividers and a multimeter with two probes. See [below](#the-circuit-solver).
+- **A four-channel oscilloscope:** clip CH1–CH4 and REF onto any pin and watch PWM edges, ripple behind an RC filter, servo pulses or the echo of the HC-SR04. Drag cursors to read ΔT and ΔV, or show `CH1 − CH2`. Your probes are saved with the project.
+- **A bench power supply you can turn up:** 0–30 V with a current limit from 10 mA to 3 A. Dial in 20 mA and even an LED without a resistor survives; it folds back into constant current and the display tells you so.
+- **One tile for your tools:** soldering iron, meter and scope pop out of **Tools** in the dock.
+- **Battery power:** stack AA cells in series for 3 V, 4.5 V or more, or switch USB Power off and run the Uno R3 or Nano V3 from 6–12 V on `VIN`, from the 9 V battery or a row of five AA cells.
+- **Any resistor value:** from 1 Ω to 10 MΩ, and the color bands change with it.
+- **Sketches that run:** a code editor with tabs, starter sketches and a serial monitor you can type into. Arrays, `switch`, bit operators, `#define`, interrupts and `tone()` work, and a mistake is marked in the line where it is.
+- **Built-in libraries:** `Servo.h`, `Adafruit_SSD1306.h`, `Adafruit_NeoPixel.h` and `EEPROM.h`, plus short calls for the OLED, DS18B20, HC-SR04 and SG90.
+- **Boards with real limits:** Flash, SRAM and PWM pins are those of the real chips, and the workshop tells you when a 5 V part meets a 3.3 V board. See [below](#supported-boards).
+- **Printed enclosures:** design a case around your perfboard, with standoffs, a snap-on lid and openings for ports, displays, buttons and LEDs. Run the circuit inside of it, then export the base, the lid or both as `.stl` files in millimeters.
+- **Shape the case by hand:** pull walls and lid with 3D handles, fix displays, buttons and LEDs to any face, choose chamfered or rounded corners, and stamp your own openings and vents.
+- **Enclosure Studio:** when a plain box is not enough, build your own case around a see-through copy of your circuit, in a warm dark room of its own. Add boxes, ramps, cylinders, tubes and domes, or use them to cut holes, and hold `Ctrl` while dragging to stretch just one side. Standoffs and openings for your parts are put in for you, and the result is a closed solid, ready for `.stl` export.
+- **14 example projects**, ready to run from **Projects**:
+  - *ESP32-C3 Robot Eyes*, *PWM Dimmer*, *Perfboard Soldered LED* and *ESP32-C3 Sensor Station*
+  - *Nano 9V Breadboard* and *Nano Soldered Perfboard*: a Nano V3 on a 9 V battery
+  - *Uno Radar OLED*: a sweeping servo, a live radar on the display, and a beep when something gets close
+  - *Uno Serial Interrupt Synth*: melodies on the buzzer, a pause button, and commands from the serial monitor
+  - *Perfboard OLED Enclosure Gadget*: a focus timer with an ESP32-C3 in a rounded case, with its display and controls on the lid, ready for `.stl` export
+  - *Studio Robo Head*: a robot head made in the Enclosure Studio. It sees you with an ultrasonic sensor, smiles wider the closer you get, and says "Oh!" when you are too close
+  - *Mini Console Joystick OLED*: a handheld game in a printed case, flown with a thumb joystick
+  - *Smart Fan Thermostat*: the warmer it gets, the faster the propeller turns
+  - *Night Motion Alarm*: a relay, a lamp and a siren that only go off when it is dark and something moves
+  - *WS2812B 7 Segment Indicator*: six light effects on an LED strip, picked with a button and numbered on a digit
 
-So I built it. Publishing it makes me a bit nervous, to be honest. It is an early version, there are rough edges, and there are whole areas of electronics it knows nothing about yet. But it is far enough along that I would rather hear from other people than keep polishing it alone.
+## Supported boards
 
-## What works right now (v0.3.0)
+| Board | MCU | Clock | Flash | SRAM | EEPROM | Logic | ADC |
+|---|---|---|---|---|---|---|---|
+| Uno R3 (ATmega328P) | ATmega328P | 16 MHz | 32 KB | 2 KB | 1 KB | 5 V | 10-bit |
+| Nano V3 (ATmega328P) | ATmega328P | 16 MHz | 32 KB | 2 KB | 1 KB | 5 V | 10-bit |
+| ESP32-WROOM-32 DevKit | ESP32-D0WDQ6 | 240 MHz | 4 MB | 520 KB | 4 KB, emulated | 3.3 V | 12-bit |
+| ESP32-S3 DevKitC | ESP32-S3 | 240 MHz | 8 MB | 512 KB | 4 KB, emulated | 3.3 V | 12-bit |
+| ESP32-C3 SuperMini | ESP32-C3 | 160 MHz | 4 MB | 400 KB | 4 KB, emulated | 3.3 V | 12-bit |
+| STM32 Blue Pill | STM32F103C8T6 | 72 MHz | 64 KB | 20 KB | 1 KB, emulated | 3.3 V | 12-bit |
 
-The workshop is made with Godot 4.8 and built to millimeter scale, so pin spacing is the real 2.54 mm and parts are the size they should be.
+### What the real parts would say
 
-There are 18 parts:
+It is easy to wire a 5 V sensor to an ESP32 first and read the data sheet later. So the workshop reads it for you:
 
-- **Boards:** ESP32-WROOM-32, ESP32-S3, ESP32-C3 SuperMini, STM32 Blue Pill
-- **Building surfaces:** 830-point breadboard, 50 × 70 mm perfboard
-- **Outputs:** SSD1306 OLED, SG90 servo, red LED, RGB LED, piezo buzzer
-- **Inputs and sensors:** HC-SR04 ultrasonic, DS18B20 temperature, potentiometer, tactile button
-- **The rest:** 220 Ω and 10k resistors, 5 V supply
+- **Memory:** after compiling you see how full Flash and SRAM are, as a microcontroller IDE would show it. The OLED library alone keeps 1 KB in SRAM, which is half of an Uno or Nano. A sketch that does not fit does not start, and the message says by how much. SRAM follows the types of your variables; Flash is an estimate, because the sketch is not compiled for the real chip here.
+- **PWM pins:** on the Uno and Nano, `analogWrite()` only dims on 3, 5, 6, 9, 10 and 11. Other pins turn fully on or off, and the serial monitor tells you once.
+- **`EEPROM.h`:** what your sketch writes is still there after a reset, a restart and the next time you open the project. **Clear EEPROM** is in the Inspector.
+- **3.3 V, 5 V and 9 V:** while the circuit runs, a yellow note appears when parts do not go together: an SG90 or HC-SR04 on the 3.3 V pin, or the 5 V `ECHO` of an HC-SR04 straight on an ESP32. Add a voltage divider and the note goes away. Push it too far and something burns, see below.
 
-What you can do with them:
+## The circuit solver
 
-- Run jumper wires between pins, or solder joints and buses on the perfboard. Press `F` to flip it and see the solder side.
-- Start a live DC simulation. Voltages, LED brightness, PWM dimming and voltage dividers are calculated as you go, with warnings for short circuits and overcurrent.
-- Write sketches in the built-in code editor and read the output in the Serial Monitor.
-- Measure voltage, resistance and continuity with a 3D multimeter and its two probes.
-- Open one of four example projects: Robot Eyes, PWM Dimmer, Perfboard Soldered LED and Sensor Station.
-- Work with ambient music by Scott Buckley and small workshop clicks and solder sizzles. All of it can be turned down or off.
+Press `P` and the whole bench is solved as one circuit, the way the real one would behave:
 
-Here is what that looks like:
+- **Batteries are just batteries.** Nothing is ground until you make it so, so cells stack up, a cell the wrong way round takes its voltage away, and the multimeter reads between any two points of the same circuit.
+- **Time passes.** Capacitors charge and discharge along the curve, so you can build an RC delay, smooth a PWM pin into a steady voltage, or keep a board alive for a moment.
+- **Switching parts.** A 1N4007 only conducts one way, a 2N2222 or IRLZ44N switches a bigger load from a GPIO pin, and the relay clicks over its contacts 8 ms after its coil has enough voltage.
+- **Common GND.** A board and a second supply need their `GND` pins joined. If they are not, the load stays off and the workshop says **No common GND**. Two circuits that never touch are fine.
+- **Magic smoke.** An LED without a resistor, too much current from one pin, 9 V on a 5 V module, 5 V into an ESP32 input, a resistor over its quarter watt or a capacitor the wrong way round: the part heats up, smokes and burns out. Stop the simulation and it is new again.
 
-| | |
-|---|---|
-| <img src="docs/media/sensor_station_ide.jpg" alt="Sensor Station project with the code editor and Serial Monitor open"><br>*ESP32-C3 Sensor Station: DS18B20 + HC-SR04 + SG90 servo driven by live Arduino code and Serial Monitor.* | <img src="docs/media/oled_and_buzzer.jpg" alt="ESP32 with an OLED next to a power supply, buzzer and button"><br>*Live I2C OLED status readout alongside a 5 V piezo buzzer and tactile button circuit.* |
-| <img src="docs/media/multimeter_esp32_3v3.jpg" alt="Multimeter probes on an ESP32 board, reading 3.30 V"><br>*3D multimeter probing 3.30 V directly across ESP32-WROOM-32 pins during simulation.* | <img src="docs/media/multimeter_psu_5v.jpg" alt="Multimeter probes on the 5 V supply, reading 5.00 V"><br>*Probing 5.00 V on the regulated supply module with live probe tracking.* |
+What it does not do:
 
-And the limits, so nothing surprises you. The simulation is DC only, with no capacitors, inductors or signal timing. Sketches use a subset of Arduino C++: no `#include`, arrays, `switch` or bit operators yet.
+- A relay coil without a flyback diode gets a warning, but the voltage spike itself is not simulated. There are no inductors, and the DC motor is a plain load: no back-EMF, and the same current at rest and at full speed.
+- The circuit moves in steps of 1 ms, so anything faster than that is averaged or missed. PWM pins give the right brightness and average voltage; only the oscilloscope draws the individual pulses.
+- A board draws no current, so the bench supply does not show what your board takes through `VIN`.
+- Heat is a simple model for teaching, not a thermal simulation: it says what would burn and roughly how fast.
+- A crowded bench with a capacitor on a PWM pin can run slower than real time. The view stays smooth, the circuit just takes a little longer.
 
-## Under the hood
-
-A nice-looking bench is not much use if the numbers on it are made up. So here is how the parts you can't see work.
-
-- **Real millimeters.** One Godot unit is 10 mm everywhere, and all conversions go through one small file, [`units.gd`](scripts/core/units.gd). Breadboard columns and perfboard pads sit on a 2.54 mm pitch. The 830 breadboard holes and 192 perfboard pads have no physics colliders of their own: the app works out which hole you are pointing at from the grid. The perfboard's pad rings are drawn with one `MultiMeshInstance3D` per side.
-- **A real DC solver.** Wires, breadboard strips and solder bridges are merged into nets with Union-Find, and that is also where a `power ↔ gnd` short shows up. Then [`circuit_simulator.gd`](scripts/simulation/circuit_simulator.gd) solves the nodal equations for the voltages. Voltage dividers, LED current, overcurrent warnings and PWM dimming come out of that solution, not out of an "if connected, turn on" flag. LEDs are simplified to a fixed forward drop.
-- **Sketches that can't freeze the app.** Your code is compiled to bytecode and runs in a small VM I wrote in GDScript. `millis()` reads a virtual clock, and `delay()` parks the sketch instead of blocking. The same sketch with the same inputs gives the same result every time. Sketches get a fixed slice of each frame, and an accidental `while (true) {}` stops after 2,000 steps with an error that names the line.
-- **Tests.** There are 10 headless test suites with 3,526 checks. They cover units, components, wiring and save files, undo/redo, analog parts and the multimeter, perfboard soldering, the MCU runtime, sensors and actuators, the breadboard and OLED, and the UI and release files.
-
-To run all of them in PowerShell, after importing the project once:
-
-```powershell
-Get-ChildItem tests\test_*.gd | ForEach-Object { & "<path to Godot console exe>" --headless --path . --script "res://tests/$($_.Name)" }
-```
-
-## Where I want to take it
-
-This is the daydream part. None of it is in the app yet, and I am not promising dates.
-
-I want more boards, more sensors and better models. I want the simulation to go deeper, and I want you to be able to put together a whole device instead of only its circuit.
-
-The thing I think about most is an enclosure generator. You finish your messy breadboard idea, and the app wraps a box around it, with holes for the USB port, the screen and the buttons. You export an `.stl`, print it, and now you have a real gadget in your hand.
-
-And the big one: someday I would love to bring MicroLab 3D to Steam, with a proper campaign that teaches electronics and Arduino code by having you build things. Real code, no made-up toy language. The core workshop stays source-available.
-
-## How to download and run
-
-### Windows
-
-1. Go to [Releases](https://github.com/peperotnik/MicroLab-3D/releases/tag/v0.3.0) and download `MicroLab3D-v0.3.0-windows-x64.zip`.
-2. Unzip it and run the `.exe`.
-
-The build is not code-signed, so Windows may show a SmartScreen warning the first time.
-
-### From source (Windows, Linux, macOS)
-
-I only build and test on Windows. Running from source on Linux or macOS should work, and if it doesn't, please tell me.
+## Run it
 
 1. Install [Godot 4.8 stable](https://godotengine.org/download) (standard build).
 2. Clone this repository.
 3. In Godot's Project Manager, choose **Import**, select `project.godot`, and press `F5`.
 
-Or from a terminal:
+From a terminal:
 
 ```powershell
 & "<path to Godot exe>" --path . --import   # once, after cloning
 & "<path to Godot exe>" --path .
 ```
 
-### Build the Windows app yourself
+**First steps:** **Projects** → *ESP32-C3 Robot Eyes*, then press `P`.
+
+### Build the Windows app
 
 Install the export templates in Godot (**Editor → Manage Export Templates**), then:
 
@@ -106,10 +124,6 @@ Install the export templates in Godot (**Editor → Manage Export Templates**), 
 New-Item -ItemType Directory -Force exports
 & "<path to Godot console exe>" --headless --path . --export-release "Windows Desktop" exports/MicroLab3D.exe
 ```
-
-## Quick start
-
-Choose **Open Project** → *ESP32-C3 Robot Eyes* → **Load**, then press `P`. Press `K` to read the code that draws the eyes, stop the simulation with `P`, change something, and run it again.
 
 ## Controls
 
@@ -123,27 +137,39 @@ Choose **Open Project** → *ESP32-C3 Robot Eyes* → **Load**, then press `P`. 
 | Left click / drag | Select / move a part, connect a wire, solder a pad or bus |
 | Right click | Cancel; with the Solder tool: remove solder (`Shift`: the whole bus) |
 | `G` / `R` / `F` | Move / rotate by 90° / flip the perfboard |
+| Drag a 3D handle on the enclosure (Select tool) | Move that wall or the lid |
+| Drag, `G` or `R` on a part of the lid or a wall | Move it along that face, or rotate it by 90° |
+| **Circle**, **Rect** or **Vent** in the enclosure panel, then click a face | Stamp Mode: cut an opening (`Esc` or right click: exit) |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save / save as |
 | `Ctrl+D` / `Delete` | Duplicate / delete |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `X` | Grid snap on / off |
 | `P` | Start / stop the simulation |
 | `M` | Multimeter |
+| `O` | Oscilloscope: then click pins to clip the probes (`Esc` or right click: stop clipping) |
 | `K` | Code editor |
 | `F1` | Controls reference |
 | `Esc` | Cancel, close, or open the pause menu |
 
-While the simulation runs, click a button to press it. A potentiometer turns with left / right click or `Shift` + wheel. Select a sensor to change its temperature or distance in the Inspector.
+In the **Enclosure Studio** (enclosure panel → **Open Enclosure Studio**):
 
-Projects are saved as `.microlab.json` files, on Windows in `%APPDATA%\Godot\app_userdata\MicroLab 3D\projects\`. The built-in examples are never overwritten: saving one creates your own copy.
+| Input | Action |
+|---|---|
+| Drag on empty space, middle drag or `Shift` + drag, wheel | Turn, pan and zoom. The camera needs only the mouse, no keys |
+| Click a shape, click again | Select it, or the one behind it |
+| `G` / `R` / `S`, then drag a handle | Move / rotate / scale the shape (`Shift`: small steps) |
+| `Ctrl` + drag a Move handle | Stretch only that side of the shape |
+| `Ctrl` + drag a Scale handle | Scale both sides around the middle |
+| `Ctrl+D` / `Delete` | Duplicate / delete the shape |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo, back to the last change on the workbench |
+| `Esc` | Take back a drag or typed text, then deselect |
 
-## Come break it
+While the simulation runs, click a button to press it or a toggle switch to flip it. A potentiometer turns with left / right click or `Shift` + wheel. The `OUT` button of the bench supply switches its output. Select a sensor, resistor or board to change its temperature or distance, resistance, or USB power in the Inspector.
 
-Download it, load the examples, then do something I did not expect. Wire it wrong. Short the supply. Write a weird sketch. When something breaks, or just feels clumsy, [open an issue](https://github.com/peperotnik/MicroLab-3D/issues). Blunt feedback is welcome, and it helps me more than polite feedback does. If you want to add a part or fix something yourself, [CONTRIBUTING.md](CONTRIBUTING.md) explains how.
+## Projects
 
-Thanks for reading this far.
-
-Olexander (`peperotnik`)
+Projects are saved as `.microlab.json` files in `%APPDATA%\Godot\app_userdata\MicroLab 3D\projects\`. **New Workshop** asks for a name, and from then on your project is saved by itself about two seconds after each change, and when you leave. The built-in examples are never overwritten: the first change to one creates your own copy there.
 
 ## License
 
-MicroLab 3D is **source-available, not open source**. You may use, change and share it for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use needs permission from the maintainer. Models, music, fonts and the engine have their own licenses, listed in [CREDITS.md](CREDITS.md).
+MicroLab 3D is **source-available, not open source**. You may use, change and share it for noncommercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use needs permission from the maintainer. Models, fonts and the engine have their own licenses, listed in [CREDITS.md](CREDITS.md).

@@ -1,5 +1,5 @@
 extends SceneTree
-## Unified end-to-end verification suite for the MCU runtime and IDE: code editor, sketches running in the circuit
+## MCU runtime & code editor, end to end: code editor, sketches running in the circuit
 ## on ESP32 and STM32, 4-line OLED, serial monitor, shorts, error safety, the multimeter on live
 ## pins, and the save / load round trip through load_project() and the Main Menu.
 ## Keys, typing and clicks are pushed through the viewport, so the HUD, camera, interaction and
@@ -102,9 +102,9 @@ func _run() -> void:
 	await _frames()
 	_check_eq("No orphan nodes remain", int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), 0)
 	if _failures == 0:
-		print("=== MCU Runtime and IDE Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== MCU Runtime & Code Editor Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== MCU Runtime and IDE Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== MCU Runtime & Code Editor Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -284,16 +284,16 @@ func _test_open_and_close() -> void:
 	var b: Bench = _open_bench()
 	var esp: ComponentInstance = b.add(WROOM, -60.0)
 	var stm: ComponentInstance = b.add(STM32, 60.0)
-	var handle: Button = b.panel.get_handle_button()
+	var tile: Button = b.hud.get_code_button()
 	await _frames()
-	_check("Closed at start with a visible handle", not b.panel.is_open() and handle.is_visible_in_tree())
+	_check("Closed at start with a visible tile", not b.panel.is_open() and tile.is_visible_in_tree())
 	b.key(KEY_K)
 	_check("K opens", b.panel.is_open() and b.panel.get_dock().is_visible_in_tree())
 	b.key(KEY_K)
 	_check("K closes", not b.panel.is_open())
 	await _frames()
-	b.click(handle)
-	_check("The bottom handle opens", b.panel.is_open())
+	b.click(tile)
+	_check("The tile in the dock opens", b.panel.is_open())
 	b.key(KEY_ESCAPE)
 	_check("Esc closes without opening Pause", not b.panel.is_open() and not b.hud.is_pause_open())
 
@@ -402,6 +402,9 @@ func _test_presets() -> void:
 				"oled_hello": ["sda", "scl"], "temp_monitor": ["temp", "sda", "scl"],
 				"servo_sweep": ["servo"],
 				"ultrasonic_alert": ["trig", "echo", "dimmer_led", "sda", "scl"],
+				"joystick_game": ["joy_x", "joy_y", "joy_sw", "sda", "scl"], "strip_rainbow": ["strip"],
+				"night_alarm": ["light", "motion", "alarm"],
+				"digit_counter": ["seg_a", "seg_b", "seg_c", "seg_d", "seg_e", "seg_f", "seg_g"],
 			}[preset_id]
 			_check("%s / %s names the board" % [board_id, preset_id], code.contains(board.component_data.name))
 			for role: String in roles:
@@ -463,7 +466,7 @@ func _test_layout(size: Vector2i) -> void:
 		b.simulating() and meter_panel.is_visible_in_tree() and b.panel.get_dock().is_visible_in_tree())
 	_check(tag + "the multimeter does not overlap the editor", not lifted.intersects(dock))
 	_check(tag + "both are on screen", screen.encloses(lifted) and screen.encloses(dock))
-	for side: Control in [b.hud.get_component_library(), b.hud.get_inspector_panel()]:
+	for side: Control in [b.hud.get_dock(), b.hud.get_inspector_panel()]:
 		_check(tag + "the editor is clear of " + side.name, not dock.intersects(side.get_global_rect()))
 
 	var margin: Control = b.hud.find_child("TopBarMargin", true, false)

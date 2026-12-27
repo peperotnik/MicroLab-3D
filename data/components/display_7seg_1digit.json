@@ -1,0 +1,52 @@
+{
+  "id": "display_7seg_1digit",
+  "name": "7-Segment Display (1 Digit)",
+  "category": "Displays",
+  "description": "0.56-inch red digit with a decimal point and a common cathode: eight LEDs with the anodes A to G and DP. COM1 and COM2 are joined inside and go to GND. Give every segment a 220 Ohm resistor. One resistor on COM works too, but then a digit gets darker the more segments it lights. On a breadboard it straddles the center trench.",
+  "specs": {
+    "type": "LED Display",
+    "forward_v": 2.0,
+    "max_current_ma": 25,
+    "interface": "7-Seg Common Cathode",
+    "badge": "2.0 V · 25 mA/seg · DIP-10",
+    "compatible_boards": "All boards (through a 220 Ω resistor per segment)",
+    "incompatible_with": "Add a 220 Ω current-limiting resistor on each segment (or shared COM) to prevent LED overcurrent"
+  },
+  "dimensions_mm": {
+    "x": 12.6,
+    "y": 8.0,
+    "z": 22.7
+  },
+  "blockout_color": "#17181B",
+  "pins": [
+    { "id": "G", "pos_mm": [-5.08, 1.5, -11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "F", "pos_mm": [-2.54, 1.5, -11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "COM1", "pos_mm": [0.0, 1.5, -11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "A", "pos_mm": [2.54, 1.5, -11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "B", "pos_mm": [5.08, 1.5, -11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, -1] } },
+    { "id": "E", "pos_mm": [-5.08, 1.5, 11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "D", "pos_mm": [-2.54, 1.5, 11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "COM2", "pos_mm": [0.0, 1.5, 11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "C", "pos_mm": [2.54, 1.5, 11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } },
+    { "id": "DP", "pos_mm": [5.08, 1.5, 11.35], "type": "analog", "male_pin": { "length_mm": 1.85, "axis": [0, 0, 1] } }
+  ],
+  "internal_nets": [["COM1", "COM2"]],
+  "mount": {
+    "leads": "wire",
+    "standoff_mm": 0.0,
+    "footprint_mm": {
+      "G": [-5.08, -7.62], "F": [-2.54, -7.62], "COM1": [0.0, -7.62], "A": [2.54, -7.62], "B": [5.08, -7.62],
+      "E": [-5.08, 7.62], "D": [-2.54, 7.62], "COM2": [0.0, 7.62], "C": [2.54, 7.62], "DP": [5.08, 7.62]
+    }
+  },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [0.0, 8.0, 0.0], "size_mm": [12.6, 19.0] }
+  ],
+  "simulation": {
+    "type": "seven_segment",
+    "common": "cathode",
+    "forward_v": 2.0,
+    "color": "#ff2a2a"
+  }
+}

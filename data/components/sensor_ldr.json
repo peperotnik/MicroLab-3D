@@ -1,0 +1,35 @@
+{
+  "id": "sensor_ldr",
+  "name": "Photoresistor (LDR GL5528)",
+  "category": "Sensors",
+  "description": "Light-dependent resistor: about 1 MOhm in the dark, 10 kOhm in room light and 500 Ohm in bright light. Put it in series with a 10 kOhm resistor across the supply and read the middle with analogRead(). It has no polarity. Bright light on more than 7 V overheats it.",
+  "specs": {
+    "max_power_mw": 100,
+    "interface": "Analog (Variable Ω)",
+    "badge": "500 Ω – 1 MΩ · 100 mW",
+    "polarized": false,
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3 (with a 10 kΩ resistor as a divider)",
+    "incompatible_with": "Needs a series resistor for analogRead(), and takes 100 mW at most: in bright light do not put it straight across 9 V."
+  },
+  "dimensions_mm": {
+    "x": 5.7,
+    "y": 13.4,
+    "z": 5.2
+  },
+  "blockout_color": "#C9B79A",
+  "pins": [
+    { "id": "PIN1", "pos_mm": [-2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "PIN2", "pos_mm": [2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 1.5 },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "sensor", "shape": "circle", "face": "top", "pos_mm": [0.0, 13.4, 0.0], "diameter_mm": 6.0, "through_mm": 2.0 }
+  ],
+  "simulation": {
+    "type": "ldr",
+    "resistance_dark_ohm": 1000000,
+    "resistance_bright_ohm": 500,
+    "default_light": 0.5
+  }
+}

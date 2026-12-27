@@ -1,0 +1,39 @@
+{
+  "id": "motor_dc_3_6v",
+  "name": "DC Motor 3–6 V with Propeller",
+  "category": "Passives",
+  "description": "Brushed 130-size motor with a snap-on propeller, about 3000 RPM at 5 V. More voltage or PWM duty turns it faster, and swapping POS and NEG reverses it. It takes about 220 mA at 5 V, too much for a GPIO pin: switch it with an IRLZ44N MOSFET or a relay, and put a 1N4007 across its terminals.",
+  "specs": {
+    "type": "Brushed DC Motor",
+    "vcc_min_v": 1.5,
+    "vcc_max_v": 6.5,
+    "armature_max_v": 7.5,
+    "max_power_mw": 3000,
+    "polarized": false,
+    "interface": "DC 1.5–6 V (Reversible)",
+    "badge": "3–6 V · ~220 mA @ 5 V",
+    "compatible_boards": "All boards (through an IRLZ44N MOSFET, a 2N2222 or a 5 V relay)",
+    "incompatible_with": "Draws ~220 mA at 5 V — do not drive directly from an MCU GPIO pin (use IRLZ44N MOSFET or 5 V relay + 1N4007 flyback diode)"
+  },
+  "dimensions_mm": {
+    "x": 40.0,
+    "y": 36.0,
+    "z": 40.0
+  },
+  "blockout_color": "#8A9099",
+  "pins": [
+    { "id": "POS", "pos_mm": [-5.08, 8.0, 11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "NEG", "pos_mm": [5.08, 8.0, 11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "shaft", "shape": "circle", "face": "top", "pos_mm": [0.0, 28.0, 0.0], "diameter_mm": 7.0 }
+  ],
+  "simulation": {
+    "type": "dc_motor",
+    "armature_ohm": 22.0,
+    "min_v": 0.6,
+    "nominal_v": 5.0,
+    "nominal_rpm": 3000.0
+  }
+}

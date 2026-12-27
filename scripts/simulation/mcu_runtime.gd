@@ -6,6 +6,9 @@ extends RefCounted
 ##
 ## Usage: load_sketch(), then per frame set_input_voltage() for each pin the circuit drives,
 ## step(delta), and re-evaluate the circuit from get_pin_states() while `state_dirty` is set.
+##
+## An interrupt function runs between two pieces of the program: while it waits in a delay() or after a pass of
+## loop(). It takes no virtual time and no other interrupt can start inside of it.
 
 const Op := McuCompiler.Op
 const Bin := McuCompiler.Bin
@@ -19,25 +22,57 @@ const MAX_CALL_DEPTH: int = 64
 const MAX_TEXT_LENGTH: int = 4096
 ## Unread serial lines kept; the oldest are dropped.
 const MAX_SERIAL_LINES: int = 1000
+## Bytes sent to the board that the sketch has not read yet. What does not fit is lost.
+const MAX_SERIAL_INPUT: int = 4096
+## What Serial.read() and peek() return without a byte to read.
+const NO_BYTE: int = -1
+const DIGIT_0: int = 0x30
+const MINUS: int = 0x2D
+const POINT: int = 0x2E
+## Virtual time between two runs of the same interrupt function. A signal can change once per ms, and an
+## interrupt on LOW repeats as long as the pin is LOW.
+const INTERRUPT_INTERVAL_US: int = 1000
 const OLED_LINE_COUNT: int = 4
 const OLED_SIZE := Vector2i(128, 64)
 ## Drawing coordinates and sizes are limited to the 16-bit range that the Adafruit library uses.
 const OLED_MAX_COORDINATE: int = 32767
 ## random() repeats the same numbers after every reset, like a real board without randomSeed().
 const RANDOM_SEED: int = 1
-const ADC_MAX: int = 4095
 const PWM_MAX: int = 255
 ## What ds18b20.readTempC() returns without a working sensor on the pin, as in the Arduino library.
 const DS18B20_DISCONNECTED_C: float = -127.0
 ## What hcsr04.readCm() returns without a working sensor on the two pins.
 const HCSR04_NO_ECHO_CM: float = -1.0
 const SERVO_MAX_ANGLE_DEG: int = 180
+## What an EEPROM byte reads that was never written.
+const EEPROM_EMPTY: int = 0xFF
+## Lowest value that analogWrite() turns into HIGH on a pin without PWM, as in the Arduino core.
+const PWM_HIGH_FROM: int = 128
 ## Servo signal as in the Arduino Servo library: one pulse per 20 ms, 544 us long at 0 degrees and
 ## 2400 us at 180.
 const SERVO_PERIOD_US: float = 20000.0
 const SERVO_MIN_PULSE_US: float = 544.0
 const SERVO_MAX_PULSE_US: float = 2400.0
+## Pulse that an SG90 takes for 0 and 180 degrees after its data sheet. It is what an oscilloscope shows while the sketch only
+## commands an angle and says nothing about pulses.
+const SG90_MIN_PULSE_US: float = 1000.0
+const SG90_MAX_PULSE_US: float = 2000.0
+## More readings than this between two calls of take_distance_reads() are forgotten.
+const MAX_DISTANCE_READS: int = 64
+## Where an attached servo of Servo.h turns when the sketch has not written an angle yet, as with the Arduino
+## library.
+const SERVO_START_ANGLE_DEG: int = 90
+## Full brightness, saturation or value of an Adafruit_NeoPixel.
+const STRIP_MAX_LEVEL: int = 255
+## Color of the Adafruit library that turns lit pixels off and dark ones on.
+const DISPLAY_INVERSE: int = 2
+const DISPLAY_MAX_TEXT_SIZE: int = 255
 const MAX_DELAY_MS: int = 0xFFFFFFFF
+## tone() plays frequencies people can hear and moves others to the nearest one.
+const TONE_MIN_HZ: int = 20
+const TONE_MAX_HZ: int = 20000
+## A tone is a square wave: HIGH half of the time.
+const TONE_DUTY: float = 0.5
 const US_PER_MS: int = 1000
 const US_PER_SEC: float = 1000000.0
 
@@ -47,13 +82,81 @@ const MODE_INPUT: int = 0
 const MODE_OUTPUT: int = 1
 const MODE_INPUT_PULLUP: int = 2
 
-## Set when a pin mode, output level, PWM duty, servo angle or the OLED picture changes, and by a
+## When an interrupt fires, with the numbers of the Arduino boards. ON_LOW is as long as the pin is LOW.
+const ON_LOW: int = 0
+const ON_CHANGE: int = 1
+const ON_FALLING: int = 2
+const ON_RISING: int = 3
+
+
+## A Servo object of the sketch.
+class ServoState:
+	extends RefCounted
+	## Component pin ID, or "" while it is not attached.
+	var pin_id: String = ""
+	var angle_deg: int = SERVO_START_ANGLE_DEG
+	## Pulse lengths at 0 and 180 degrees.
+	var min_us: int = int(SERVO_MIN_PULSE_US)
+	var max_us: int = int(SERVO_MAX_PULSE_US)
+	## attach() named the lengths, so they are what the sketch wants on the pin.
+	var has_limits: bool = false
+	## Length of the pulses now.
+	var pulse_us: float = 0.0
+
+
+## An Adafruit_NeoPixel object of the sketch.
+class StripState:
+	extends RefCounted
+	var pin_id: String = ""
+	## 0xRRGGBB of every LED, as the sketch set it.
+	var pixels := PackedInt32Array()
+	var brightness: int = STRIP_MAX_LEVEL
+
+
+## What attachInterrupt() set up for one pin.
+class PinInterrupt:
+	extends RefCounted
+	var pin_id: String = ""
+	## Index of the function to call.
+	var function: int = 0
+	## One of the ON_* values.
+	var mode: int = ON_CHANGE
+	## Level of the pin when it was last looked at. An edge is a difference to it.
+	var was_high: bool = false
+	## True from an edge until the function runs.
+	var is_pending: bool = false
+	## The function does not run again before the clock reaches this time.
+	var next_us: int = 0
+
+
+## Set when a pin mode, output level, PWM duty, servo angle, tone or the OLED picture changes, and by a
 ## reset.
 ## The reader clears it.
 var state_dirty: bool = false
+## The tab with the error, the 1-based line in that tab, and what is wrong. The line is 0 without an error.
+var error_tab: String = McuPreprocessor.MAIN_TAB
+var error_line: int = 0
+var error_message: String = ""
+
+## Set when a sketch has changed `eeprom`. The reader clears it.
+var eeprom_dirty: bool = false
+## Address -> value of every EEPROM byte that is not EEPROM_EMPTY. Whoever owns the board can put its own dictionary here:
+## it is changed in place and outlives reset() and the sketch.
+var eeprom: Dictionary = {}
 
 var _pins: McuPinMap
-var _logic_voltage: float = 3.3
+var _board_name: String = ""
+var _eeprom_bytes: int = 0
+## Numbers of the pins that can do PWM as in ComponentData.get_pwm_pins(), and their pin IDs as a set. Empty: all can.
+var _pwm_numbers: Array = []
+var _pwm_pins: Dictionary = {}
+## See get_memory().
+var _memory: Dictionary = {}
+## Hints that take_warnings() has not handed over yet, and what they were about, so that each one comes once.
+var _warnings: PackedStringArray = []
+var _warned: Dictionary = {}
+var _logic_voltage: float = ComponentData.DEFAULT_LOGIC_V
+var _adc_max: int = ComponentData.DEFAULT_ADC_MAX
 var _program: McuCompiler.Program
 var _error: String = ""
 
@@ -78,8 +181,15 @@ var _base: int = 0
 var _frames := PackedInt32Array()
 
 ## Component pin ID -> { "mode", "value", "pwm" } for every pin the sketch has touched, plus
-## "servo_deg" while the pin sends servo pulses.
+## "servo_deg" while the pin sends servo pulses and "tone_hz" while it plays a tone.
 var _pin_states: Dictionary = {}
+## Component pin ID -> { "start_us", "high_us" } of the pins with servo pulses or a tone, see get_pulse_timing().
+var _pulse_timing: Dictionary = {}
+## See take_distance_reads().
+var _distance_reads: Array[Dictionary] = []
+## The one pin that plays a tone, or "", and the clock time at which it stops by itself, or -1.
+var _tone_pin: String = ""
+var _tone_end_us: int = -1
 ## Component pin ID -> voltage put on the pin from outside. Missing pins float.
 var _input_voltages: Dictionary = {}
 ## Component pin ID -> temperature of the DS18B20 on that pin. Pins without one are missing.
@@ -88,6 +198,18 @@ var _temperatures_c: Dictionary = {}
 var _distances_cm: Dictionary = {}
 var _serial_lines: PackedStringArray = []
 var _serial_pending: String = ""
+## Bytes that the sketch can still read.
+var _serial_input := PackedByteArray()
+## Interrupt number -> PinInterrupt.
+var _interrupts: Dictionary = {}
+## False between noInterrupts() and interrupts(). Edges are kept then, one for each pin.
+var _interrupts_enabled: bool = true
+var _in_interrupt: bool = false
+## Where the program goes on after the interrupt function, and at which time.
+var _main_ip: int = 0
+var _main_wake_us: int = 0
+## Pins whose mode changed since the last step(), as a set. See settle_inputs().
+var _settling_pins: Dictionary = {}
 var _oled_lines: PackedStringArray = []
 var _oled_cursor: int = 0
 var _oled_used: bool = false
@@ -97,6 +219,19 @@ var _oled_buffer := Image.create_empty(OLED_SIZE.x, OLED_SIZE.y, false, Image.FO
 ## display then shows _oled_lines.
 var _oled_frame := PackedByteArray()
 var _oled_frame_lines: PackedStringArray = []
+var _oled_inverted: bool = false
+var _servos: Array[ServoState] = []
+var _strips: Array[StripState] = []
+## Pin ID -> 0xRRGGBB of every LED, from the last show() since take_pixel_frames().
+var _pixel_frames: Dictionary = {}
+## The Adafruit_SSD1306 object of the sketch draws on _oled_buffer too. This is what it remembers.
+var _display_ready: bool = false
+var _text_size: int = 1
+var _text_color: int = 1
+## Color behind the text, or -1 for none.
+var _text_background: int = -1
+## Top left pixel of the next character.
+var _text_cursor := Vector2i.ZERO
 var _random := RandomNumberGenerator.new()
 
 
@@ -104,24 +239,61 @@ var _random := RandomNumberGenerator.new()
 # Control
 # ---------------------------------------------------------------------------
 ## Compiles a sketch and resets the board. Returns false with get_error() set when it cannot run.
-func load_sketch(code: String, board: ComponentData) -> bool:
+## `local_files` are the other files of the sketch, name -> text, see McuPreprocessor.process().
+func load_sketch(code: String, board: ComponentData, local_files: Dictionary = {}) -> bool:
 	_pins = McuPinMap.new(board)
-	_logic_voltage = board.get_sim_float("voltage_v", 3.3)
+	_logic_voltage = board.get_logic_v()
+	_adc_max = board.get_adc_max()
+	_board_name = board.name
+	_eeprom_bytes = board.get_eeprom_bytes()
+	_pwm_numbers = board.get_pwm_pins()
+	_pwm_pins.clear()
+	for number: int in _pwm_numbers:
+		_pwm_pins[_pins.find_by_value(number)] = true
+	_warnings.clear()
+	_warned.clear()
+	_memory = {}
 	_input_voltages.clear()
 	_temperatures_c.clear()
 	_distances_cm.clear()
 	var compiler := McuCompiler.new()
-	_program = compiler.compile(code, _pins)
+	_program = compiler.compile(code, _pins, local_files)
+	if _program != null:
+		_memory = McuMemory.measure(_program, board)
+	var overflow: String = McuMemory.get_overflow_text(_memory, _board_name)
+	if not overflow.is_empty():
+		_program = null
 	reset()
-	if _program == null:
-		_fail(compiler.error_message, compiler.error_line)
+	if not overflow.is_empty():
+		error_message = overflow
+		# No tab: the whole sketch is too big, and no line is to blame
+		error_tab = ""
+		_error = tr("[ERROR] %s") % overflow
+	elif _program == null:
+		_set_error(compiler.error_message, compiler.error_tab, compiler.error_line)
 	return _program != null
 
 
-## Restarts the loaded sketch at 0 ms, like the board's reset button. Input voltages and sensor
-## readings stay.
+## What the sketch takes of the Flash and SRAM of its board, see McuMemory.measure(). Also there when it does not fit,
+## and {} when it does not compile or the board does not say how much it has.
+func get_memory() -> Dictionary:
+	return _memory
+
+
+## Hints about the sketch since the last call, each one only once until the sketch is loaded again.
+func take_warnings() -> PackedStringArray:
+	var warnings: PackedStringArray = _warnings
+	_warnings = PackedStringArray()
+	return warnings
+
+
+## Restarts the loaded sketch at 0 ms, like the board's reset button. Input voltages, sensor
+## readings and the EEPROM stay.
 func reset() -> void:
 	_error = ""
+	error_tab = McuPreprocessor.MAIN_TAB
+	error_line = 0
+	error_message = ""
 	_clock_us = 0
 	_wake_us = 0
 	_pass_start_us = 0
@@ -137,8 +309,17 @@ func reset() -> void:
 	if _program != null:
 		_globals.resize(_program.global_count)
 	_pin_states.clear()
+	_pulse_timing.clear()
+	_distance_reads.clear()
+	_tone_pin = ""
+	_tone_end_us = -1
 	_serial_lines.clear()
 	_serial_pending = ""
+	_serial_input.clear()
+	_interrupts.clear()
+	_interrupts_enabled = true
+	_in_interrupt = false
+	_settling_pins.clear()
 	_oled_lines.clear()
 	_oled_lines.resize(OLED_LINE_COUNT)
 	_oled_cursor = 0
@@ -146,6 +327,11 @@ func reset() -> void:
 	_oled_buffer.fill(Color.BLACK)
 	_oled_frame = PackedByteArray()
 	_oled_frame_lines = PackedStringArray()
+	_oled_inverted = false
+	_servos.clear()
+	_strips.clear()
+	_pixel_frames.clear()
+	_reset_display()
 	_random.seed = RANDOM_SEED
 	state_dirty = true
 
@@ -158,14 +344,29 @@ func step(delta_sec: float, deadline_usec: int = 0) -> void:
 		return
 	_target_us += roundi(maxf(delta_sec, 0.0) * US_PER_SEC)
 	_deadline_usec = deadline_usec
+	var is_resuming: bool = _suspended
 	_suspended = false
-	while is_running() and _wake_us <= _target_us:
-		_clock_us = _wake_us
+	if not is_resuming:
+		_settling_pins.clear()
+	for interrupt: PinInterrupt in _interrupts.values():
+		_watch_level(interrupt)
+	while is_running():
+		if not is_resuming:
+			var interrupt: PinInterrupt = _find_due_interrupt()
+			var next_us: int = _wake_us if interrupt == null else maxi(interrupt.next_us, _clock_us)
+			if next_us > _target_us:
+				break
+			_clock_us = next_us
+			_end_tone_in_time()
+			if interrupt != null:
+				_enter_interrupt(interrupt)
+		is_resuming = false
 		_execute()
 		if _suspended:
 			return
 	if is_running():
 		_clock_us = _target_us
+		_end_tone_in_time()
 
 
 ## True while the last step() ran out of time before it was done.
@@ -182,7 +383,7 @@ func has_error() -> bool:
 	return not _error.is_empty()
 
 
-## "[ERROR] Line N: ..." or "".
+## "[ERROR] Line N: ...", with the name of the tab in front of the line unless it is the main one, or "".
 func get_error() -> String:
 	return _error
 
@@ -190,6 +391,10 @@ func get_error() -> String:
 func get_millis() -> int:
 	@warning_ignore("integer_division")
 	return _clock_us / US_PER_MS
+
+
+func get_micros() -> int:
+	return _clock_us
 
 
 # ---------------------------------------------------------------------------
@@ -219,7 +424,7 @@ func set_distances(distances_cm: Dictionary) -> void:
 
 
 ## { "mode": MODE_*, "value": 0 or 1, "pwm": 0-255 or -1 when the pin is not in PWM mode }.
-## A pin that sends servo pulses also has "servo_deg", 0-180.
+## A pin that sends servo pulses also has "servo_deg", 0-180, and one that plays a tone "tone_hz".
 ## The board only drives the pin in MODE_OUTPUT.
 func get_pin_state(pin_id: String) -> Dictionary:
 	return _pin_states.get(
@@ -232,11 +437,37 @@ func get_pin_states() -> Dictionary:
 	return _pin_states.duplicate(true)
 
 
+## What instruments need to draw the pulses of a pin, beyond its state: component pin ID -> { "start_us": clock time of the first
+## pulse, "high_us": length of a servo pulse, or 0.0 for a tone }. Pins with PWM are not in it: their timers run since the reset.
+func get_pulse_timing() -> Dictionary:
+	return _pulse_timing.duplicate(true)
+
+
+## Every hcsr04.readCm() since the last call: { "time_us", "trig", "echo": pin ID, "cm" }. The sketch gets its result at once and
+## in no time. This tells instruments which pulses there would have been on the wires.
+func take_distance_reads() -> Array[Dictionary]:
+	var reads: Array[Dictionary] = _distance_reads
+	_distance_reads = []
+	return reads
+
+
+## What show() of the strips has sent since the last call: pin ID -> 0xRRGGBB of every LED. Only the latest one per pin counts.
+func take_pixel_frames() -> Dictionary:
+	var frames: Dictionary = _pixel_frames
+	_pixel_frames = {}
+	return frames
+
+
 ## Part of the time a pin is HIGH while it sends servo pulses for this angle.
 static func get_servo_duty(angle_deg: int) -> float:
 	return lerpf(
 		SERVO_MIN_PULSE_US, SERVO_MAX_PULSE_US, float(angle_deg) / SERVO_MAX_ANGLE_DEG
 	) / SERVO_PERIOD_US
+
+
+## Length of the pulse that turns an SG90 to this angle, see SG90_MIN_PULSE_US.
+static func get_sg90_pulse_us(angle_deg: int) -> float:
+	return lerpf(SG90_MIN_PULSE_US, SG90_MAX_PULSE_US, float(angle_deg) / SERVO_MAX_ANGLE_DEG)
 
 
 ## Complete serial lines since the last call.
@@ -249,6 +480,29 @@ func take_serial_lines() -> PackedStringArray:
 ## Serial.print() output that has no line end yet.
 func get_serial_pending() -> String:
 	return _serial_pending
+
+
+## Text for the sketch to read with Serial.read() and the like. It waits there until the sketch reads it, also
+## before Serial.begin(). Returns false when some of it did not fit.
+func send_serial(text: String) -> bool:
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	var room: int = MAX_SERIAL_INPUT - _serial_input.size()
+	var fits: bool = bytes.size() <= room
+	if not fits:
+		# Not in the middle of a character
+		while room > 0 and _continues_character(bytes[room]):
+			room -= 1
+		bytes = bytes.slice(0, room)
+	_serial_input.append_array(bytes)
+	return fits
+
+
+## Call it when the circuit was solved with the pins the sketch has just set up. Their new level, HIGH from a
+## pull-up for example, is where their interrupts start from, and no edge.
+func settle_inputs() -> void:
+	for interrupt: PinInterrupt in _interrupts.values():
+		if _settling_pins.has(interrupt.pin_id):
+			interrupt.was_high = _is_high(interrupt.pin_id)
 
 
 ## The OLED_LINE_COUNT lines of text on the display.
@@ -269,13 +523,26 @@ func has_oled_output() -> bool:
 # ---------------------------------------------------------------------------
 # Bytecode
 # ---------------------------------------------------------------------------
-## Stops the sketch and keeps the first error. Output already printed is not lost.
+## Stops the sketch and keeps the first error. Output already printed is not lost. The pins keep their level,
+## but a tone ends, because the clock that would end it stands still.
 func _fail(message: String, line: int) -> void:
 	if has_error():
 		return
-	_error = "[ERROR] Line %d: %s" % [line, message]
+	if not _tone_pin.is_empty():
+		_stop_tone(_tone_pin)
+	_set_error(message, _program.source_map.get_tab(line), _program.source_map.get_line(line))
 	if not _serial_pending.is_empty():
 		_end_serial_line()
+
+
+func _set_error(message: String, tab: String, line: int) -> void:
+	error_message = message
+	error_tab = tab
+	error_line = line
+	if tab == McuPreprocessor.MAIN_TAB:
+		_error = tr("[ERROR] Line %d: %s") % [line, message]
+	else:
+		_error = tr("[ERROR] %s, Line %d: %s") % [tab, line, message]
 
 
 ## Runs until a delay(), the end of a loop() pass or an error.
@@ -301,7 +568,7 @@ func _execute() -> void:
 			_steps += 1
 			if _steps > MAX_STEPS_PER_TICK:
 				_fail(
-					"Stopped after %d steps without a delay(): endless loop?" % MAX_STEPS_PER_TICK,
+					tr("Stopped after %d steps without a delay(): endless loop?") % MAX_STEPS_PER_TICK,
 					arg if arg > 0 else _program.lines[at]
 				)
 			elif _deadline_usec > 0 and Time.get_ticks_usec() >= _deadline_usec:
@@ -343,6 +610,35 @@ func _execute() -> void:
 			_call(arg, _program.lines[at])
 		elif op == Op.RETURN:
 			_return(_program.lines[at])
+		elif op == Op.LOAD_ELEMENT:
+			var index: int = _pop_index(at)
+			_stack[-1] = _stack[-1][index] if index >= 0 else 0
+		elif op == Op.STORE_ELEMENT:
+			var value: Variant = _convert(_stack.pop_back(), _program.args2[at], _program.lines[at])
+			var index: int = _pop_index(at)
+			if index >= 0:
+				_stack[-1][index] = value
+			_stack[-1] = value
+		elif op == Op.DUP_PAIR:
+			_stack.append(_stack[-2])
+			_stack.append(_stack[-2])
+		elif op == Op.PRE_INCREMENT or op == Op.POST_INCREMENT:
+			var index: int = _pop_index(at)
+			if index >= 0:
+				var array: Array = _stack[-1]
+				var old: Variant = array[index]
+				var line: int = _program.lines[at]
+				array[index] = _convert(_binary(Bin.ADD, old, arg, line), _program.args2[at], line)
+				_stack[-1] = old if op == Op.POST_INCREMENT else array[index]
+		elif op == Op.SWITCH:
+			var value: int = _convert(_stack.pop_back(), Type.INT, _program.lines[at])
+			_ip = _program.switches[arg].get(value, _program.args2[at])
+		elif op == Op.BIT_NOT:
+			_stack[-1] = ~(_convert(_stack[-1], Type.INT, _program.lines[at]) as int)
+		elif op == Op.TEXT:
+			_stack[-1 - arg] = _chars_to_text(_stack[-1 - arg], _program.lines[at])
+		elif op == Op.MAKE_ARRAY:
+			_stack.append(_make_array(_program.layouts[arg], _program.lines[at]))
 		elif op == Op.PASS_BEGIN:
 			_steps = 0
 			_pass_start_us = _clock_us
@@ -350,6 +646,12 @@ func _execute() -> void:
 			# A pass that took no time counts as 1 ms, so loop() cannot spin forever in one step
 			if _clock_us == _pass_start_us:
 				_wake_us = _clock_us + US_PER_MS
+			return
+		elif op == Op.ISR_END:
+			_in_interrupt = false
+			_ip = _main_ip
+			_wake_us = _main_wake_us
+			_steps = 0
 			return
 		if not _error.is_empty():
 			return
@@ -359,7 +661,7 @@ func _call(index: int, line: int) -> void:
 	var function: McuCompiler.Function = _program.functions[index]
 	@warning_ignore("integer_division")
 	if _frames.size() / 3 >= MAX_CALL_DEPTH:
-		_fail("Too many nested calls of %s()" % function.name, line)
+		_fail(tr("Too many nested calls of %s()") % function.name, line)
 		return
 	_frames.append_array(PackedInt32Array([_ip, _base, index]))
 	_base = _locals.size()
@@ -374,7 +676,7 @@ func _return(line: int) -> void:
 	var function: McuCompiler.Function = _program.functions[_frames[top + 2]]
 	if function.type != Type.VOID:
 		if _stack[-1] == null:
-			_fail("%s() ended without returning a value" % function.name, line)
+			_fail(tr("%s() ended without returning a value") % function.name, line)
 			return
 		_stack[-1] = _convert(_stack[-1], function.type, line)
 	_locals.resize(_base)
@@ -384,13 +686,134 @@ func _return(line: int) -> void:
 
 
 # ---------------------------------------------------------------------------
+# Interrupts
+# ---------------------------------------------------------------------------
+## Call it whenever the level of the pin may have changed.
+func _watch_level(interrupt: PinInterrupt) -> void:
+	var is_high: bool = _is_high(interrupt.pin_id)
+	if is_high == interrupt.was_high:
+		return
+	interrupt.was_high = is_high
+	if interrupt.mode == ON_CHANGE or interrupt.mode == (ON_RISING if is_high else ON_FALLING):
+		interrupt.is_pending = true
+
+
+## The interrupt whose function runs next, if that is not after the program goes on. With several at the same
+## time, the one with the lowest number comes first, as on the Arduino boards.
+func _find_due_interrupt() -> PinInterrupt:
+	if _interrupts.is_empty() or not _interrupts_enabled or _in_interrupt:
+		return null
+	var numbers: Array = _interrupts.keys()
+	numbers.sort()
+	var due: PinInterrupt = null
+	for number: int in numbers:
+		var interrupt: PinInterrupt = _interrupts[number]
+		var is_wanted: bool = interrupt.is_pending or (interrupt.mode == ON_LOW and not interrupt.was_high)
+		if not is_wanted or interrupt.next_us > _wake_us:
+			continue
+		if due == null or maxi(interrupt.next_us, _clock_us) < maxi(due.next_us, _clock_us):
+			due = interrupt
+	return due
+
+
+## Calls the function from the place where the program waits. Its return leads to Program.isr_exit, and from
+## there back to that place.
+func _enter_interrupt(interrupt: PinInterrupt) -> void:
+	interrupt.is_pending = false
+	interrupt.next_us = _clock_us + INTERRUPT_INTERVAL_US
+	_in_interrupt = true
+	_main_ip = _ip
+	_main_wake_us = _wake_us
+	_wake_us = _clock_us
+	_steps = 0
+	_ip = _program.isr_exit
+	_call(interrupt.function, _program.lines[_program.functions[interrupt.function].entry])
+
+
+func _attach_interrupt(values: Array, line: int) -> void:
+	var number: int = _convert(values[0], Type.INT, line)
+	var mode: int = _convert(values[2], Type.INT, line)
+	var pin_id: String = _pins.find_by_interrupt(number)
+	if has_error():
+		return
+	if pin_id.is_empty():
+		_fail(_pins.describe_unknown_interrupt(number), line)
+	elif mode < ON_LOW or mode > ON_RISING:
+		_fail(tr("The mode of attachInterrupt() must be RISING, FALLING, CHANGE or LOW, not %d") % mode, line)
+	else:
+		var interrupt := PinInterrupt.new()
+		interrupt.pin_id = pin_id
+		interrupt.function = values[1]
+		interrupt.mode = mode
+		interrupt.was_high = _is_high(pin_id)
+		interrupt.next_us = _clock_us
+		_interrupts[number] = interrupt
+
+
+# ---------------------------------------------------------------------------
+# Arrays: lists of values, or lists of rows, that all variables and parameters share
+# ---------------------------------------------------------------------------
+## Takes the index off the stack, with the array below it. Returns -1 with an error when the array has no
+## such element.
+func _pop_index(at: int) -> int:
+	var index: Variant = _stack.pop_back()
+	if not index is int:
+		index = _convert(index, Type.INT, _program.lines[at])
+		if not _error.is_empty():
+			return -1
+	var length: int = (_stack[-1] as Array).size()
+	if index >= 0 and index < length:
+		return index
+	_fail(
+		tr("Index %d is outside of the array '%s': use 0 to %d")
+		% [index, _program.array_names.get(at, ""), length - 1],
+		_program.lines[at]
+	)
+	return -1
+
+
+## Replaces the given values on the stack by a new array. Missing ones are 0, as in C.
+func _make_array(layout: McuCompiler.ArrayLayout, line: int) -> Array:
+	var length: int = 1
+	for size: int in layout.shape:
+		length *= size
+	var values: Array = []
+	values.resize(length)
+	values.fill(McuCompiler.DEFAULTS[layout.type])
+	var first: int = _stack.size() - layout.positions.size()
+	for i: int in range(layout.positions.size()):
+		values[layout.positions[i]] = _convert(_stack[first + i], layout.type, line)
+	_stack.resize(first)
+	if layout.shape.size() == 1:
+		return values
+	var rows: Array = []
+	for start: int in range(0, length, layout.shape[1]):
+		rows.append(values.slice(start, start + layout.shape[1]))
+	return rows
+
+
+## A char as text, or an array of chars up to its first 0.
+func _chars_to_text(value: Variant, line: int) -> String:
+	var text: String = ""
+	for code: int in value if value is Array else [_convert(value, Type.INT, line)]:
+		if code == 0:
+			break
+		text += String.chr(code & 0xFF)
+	return text
+
+
+# ---------------------------------------------------------------------------
 # Values: int, float, bool, String, or null for the result of a void function
 # ---------------------------------------------------------------------------
 func _convert(value: Variant, type: Type, line: int) -> Variant:
 	if type == Type.STRING and value != null:
 		return _to_text(value)
 	if value == null or value is String:
-		_fail("A number is needed here, not %s" % ("text" if value is String else "a void function"), line)
+		_fail(
+			tr("A number is needed here, not text") if value is String
+			else tr("A number is needed here, not a void function"),
+			line
+		)
 		return 0
 	match type:
 		Type.INT:
@@ -399,6 +822,12 @@ func _convert(value: Variant, type: Type, line: int) -> Variant:
 			return float(value)
 		Type.BOOL:
 			return value if value is bool else value != 0
+		Type.BYTE, Type.CHAR:
+			return McuCompiler.wrap_to_8_bits(int(value), type)
+		Type.UINT16, Type.INT16, Type.UINT32, Type.INT32:
+			return McuCompiler.wrap_to_size(int(value), type)
+		Type.ARRAY, Type.SERVO, Type.DISPLAY, Type.STRIP:
+			return value
 	return 0
 
 
@@ -417,7 +846,7 @@ func _is_true(value: Variant, line: int) -> bool:
 
 func _binary(op: Bin, left: Variant, right: Variant, line: int) -> Variant:
 	if left == null or right == null:
-		_fail("A void function has no value", line)
+		_fail(tr("A void function has no value"), line)
 		return 0
 	if left is String or right is String:
 		return _text_binary(op, left, right, line)
@@ -443,30 +872,48 @@ func _binary(op: Bin, left: Variant, right: Variant, line: int) -> Variant:
 		return left > right
 	if op == Bin.GE:
 		return left >= right
+	if op >= Bin.BIT_AND:
+		return _bitwise(op, left, right, line)
 	if left is float or right is float:
 		if op == Bin.MOD:
-			_fail("% needs whole numbers", line)
+			_fail(tr("% needs whole numbers"), line)
 			return 0
 		return float(left) / float(right)
 	if right == 0:
-		_fail("Division by zero", line)
+		_fail(tr("Division by zero"), line)
 		return 0
 	@warning_ignore("integer_division")
 	return left / right if op == Bin.DIV else left % right
+
+
+## The compiler has made sure that both sides are whole numbers.
+func _bitwise(op: Bin, left: int, right: int, line: int) -> int:
+	if op == Bin.BIT_AND:
+		return left & right
+	if op == Bin.BIT_OR:
+		return left | right
+	if op == Bin.BIT_XOR:
+		return left ^ right
+	if right < 0 or right > McuCompiler.MAX_SHIFT:
+		_fail(tr("Cannot shift by %d bits: use 0 to %d") % [right, McuCompiler.MAX_SHIFT], line)
+		return 0
+	if op == Bin.SHIFT_LEFT:
+		return McuCompiler.shift_left(left, right)
+	return McuCompiler.shift_right(left, right)
 
 
 func _text_binary(op: Bin, left: Variant, right: Variant, line: int) -> Variant:
 	if op == Bin.ADD:
 		var joined: String = _to_text(left) + _to_text(right)
 		if joined.length() > MAX_TEXT_LENGTH:
-			_fail("Text is longer than %d characters" % MAX_TEXT_LENGTH, line)
+			_fail(tr("Text is longer than %d characters") % MAX_TEXT_LENGTH, line)
 			return ""
 		return joined
 	if op in [Bin.SUB, Bin.MUL, Bin.DIV, Bin.MOD]:
-		_fail("Text can only be joined with +", line)
+		_fail(tr("Text can only be joined with +"), line)
 		return 0
 	if not (left is String and right is String):
-		_fail("Cannot compare text with a number", line)
+		_fail(tr("Cannot compare text with a number"), line)
 		return false
 	match op:
 		Bin.EQ:
@@ -489,10 +936,14 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 	match native:
 		Native.MILLIS:
 			return get_millis()
+		Native.MICROS:
+			return get_micros()
 		Native.DELAY:
 			var ms: int = _convert(values[0], Type.INT, line)
 			if ms < 0:
-				_fail("delay() needs 0 ms or more, not %d" % ms, line)
+				_fail(tr("delay() needs 0 ms or more, not %d") % ms, line)
+			elif _in_interrupt and ms > 0:
+				_fail(tr("delay() cannot wait inside a function that an interrupt has called"), line)
 			else:
 				_wake_us = _clock_us + mini(ms, MAX_DELAY_MS) * US_PER_MS
 		Native.MAP:
@@ -517,7 +968,7 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 			var index: int = _convert(values[0], Type.INT, line)
 			var text: String = _printable(values[1], line)
 			if index < 0 or index >= OLED_LINE_COUNT:
-				_fail("OLED line %d does not exist: use 0 to %d" % [index, OLED_LINE_COUNT - 1], line)
+				_fail(tr("OLED line %d does not exist: use 0 to %d") % [index, OLED_LINE_COUNT - 1], line)
 			elif not has_error():
 				_set_oled_line(index, text.replace("\n", " "))
 				_oled_cursor = index + 1
@@ -527,14 +978,14 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 				for part: String in text.split("\n"):
 					_print_oled_line(part)
 		Native.OLED_DISPLAY:
-			_use_oled()
-			var frame: PackedByteArray = _oled_buffer.get_data()
-			if frame != _oled_frame or _oled_lines != _oled_frame_lines:
-				_oled_frame = frame
-				_oled_frame_lines = _oled_lines.duplicate()
-				state_dirty = true
+			_show_oled_buffer()
 		Native.MIN, Native.MAX:
 			return _pick_smaller_or_larger(native == Native.MIN, values, line)
+		Native.CONSTRAIN:
+			return _constrain(values, line)
+		Native.ABS:
+			var number: Variant = values[0]
+			return absf(number) if number is float else absi(_convert(number, Type.INT, line))
 		Native.RANDOM:
 			var low: int = _convert(values[0], Type.INT, line) if values.size() > 1 else 0
 			var high: int = _convert(values[-1], Type.INT, line)
@@ -547,21 +998,50 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 			var trig_id: String = _find_pin(values[0], line)
 			var echo_id: String = _find_pin(values[1], line)
 			var echoes: Dictionary = _distances_cm.get(trig_id, {})
-			return float(echoes.get(echo_id, HCSR04_NO_ECHO_CM))
+			var distance_cm: float = float(echoes.get(echo_id, HCSR04_NO_ECHO_CM))
+			if not has_error():
+				if _distance_reads.size() >= MAX_DISTANCE_READS:
+					_distance_reads.pop_front()
+				_distance_reads.append({ "time_us": _clock_us, "trig": trig_id, "echo": echo_id, "cm": distance_cm })
+			return distance_cm
+		Native.DIGITAL_PIN_TO_INTERRUPT:
+			return _get_interrupt_number(values[0], line)
+		Native.ATTACH_INTERRUPT:
+			_attach_interrupt(values, line)
+		Native.DETACH_INTERRUPT:
+			_interrupts.erase(_convert(values[0], Type.INT, line))
+		Native.INTERRUPTS:
+			_interrupts_enabled = true
+		Native.NO_INTERRUPTS:
+			_interrupts_enabled = false
+		Native.EEPROM_READ, Native.EEPROM_WRITE, Native.EEPROM_UPDATE:
+			return _use_eeprom(native, values, line)
+		Native.EEPROM_LENGTH:
+			return _eeprom_bytes
+		Native.EEPROM_BEGIN, Native.EEPROM_COMMIT:
+			return _eeprom_bytes > 0
 		_:
+			if native >= Native.SERIAL_AVAILABLE:
+				if native >= Native.STRIP_NEW:
+					return _call_strip_native(native, values, line)
+				return _read_serial(native, values, line)
+			if native >= Native.DISPLAY_NEW:
+				return _call_display_native(native, values, line)
+			if native >= Native.WIRE_BEGIN:
+				return _call_servo_native(native, values, line)
 			return _call_pin_native(native, values, line)
 	return null
 
 
 func _call_pin_native(native: Native, values: Array, line: int) -> Variant:
-	var pin_id: String = _find_pin(values[0], line)
+	var pin_id: String = _find_pin(values[0], line, native == Native.ANALOG_READ)
 	var value: int = _convert(values[1], Type.INT, line) if values.size() > 1 else 0
 	if has_error():
 		return 0
 	match native:
 		Native.PIN_MODE:
 			if not value in [MODE_INPUT, MODE_OUTPUT, MODE_INPUT_PULLUP]:
-				_fail("Pin mode must be INPUT, OUTPUT or INPUT_PULLUP, not %d" % value, line)
+				_fail(tr("Pin mode must be INPUT, OUTPUT or INPUT_PULLUP, not %d") % value, line)
 			elif get_pin_state(pin_id)["mode"] != value:
 				_set_pin(pin_id, {"mode": value, "pwm": -1})
 		Native.DIGITAL_WRITE:
@@ -569,46 +1049,314 @@ func _call_pin_native(native: Native, values: Array, line: int) -> Variant:
 		Native.ANALOG_WRITE:
 			# Like the Arduino cores, analogWrite() makes the pin an output by itself
 			var duty: int = clampi(value, 0, PWM_MAX)
+			var can_pwm: bool = _pwm_pins.is_empty() or _pwm_pins.has(pin_id)
+			if not can_pwm:
+				_warn("pwm " + pin_id, tr("analogWrite() on %s: this pin of %s has no PWM and only turns fully on or off. PWM pins: %s") % [
+					pin_id, _board_name, ", ".join(_pwm_numbers.map(str)),
+				])
 			_set_pin(pin_id, {
-				"mode": MODE_OUTPUT, "value": int(duty * 2 > PWM_MAX), "pwm": duty,
+				"mode": MODE_OUTPUT, "value": int(duty >= PWM_HIGH_FROM), "pwm": duty if can_pwm else -1,
 			})
 		Native.SERVO_WRITE:
-			# Takes the pin over by itself, so no pinMode() is needed
-			_set_pin(pin_id, {
-				"mode": MODE_OUTPUT, "value": 0, "pwm": -1,
-				"servo_deg": clampi(value, 0, SERVO_MAX_ANGLE_DEG),
-			})
+			var angle_deg: int = clampi(value, 0, SERVO_MAX_ANGLE_DEG)
+			_send_servo_pulses(pin_id, angle_deg, get_sg90_pulse_us(angle_deg))
+		Native.TONE:
+			_start_tone(pin_id, value, _convert(values[2], Type.INT, line) if values.size() > 2 else 0)
+		Native.NO_TONE:
+			_stop_tone(pin_id)
 		Native.DIGITAL_READ:
-			return int(_read_pin(pin_id) >= 0.5)
+			return int(_is_high(pin_id))
 		Native.ANALOG_READ:
-			return roundi(_read_pin(pin_id) * ADC_MAX)
+			return roundi(_read_pin(pin_id) * _adc_max)
 		Native.DS18B20_READ_TEMP_C:
 			return float(_temperatures_c.get(pin_id, DS18B20_DISCONNECTED_C))
 	return null
 
 
+## Takes the pin over by itself, so no pinMode() is needed.
+## An address that the EEPROM does not have reads as empty, and writing to it does nothing.
+func _use_eeprom(native: Native, values: Array, line: int) -> int:
+	var address: int = _convert(values[0], Type.INT, line)
+	var value: int = _convert(values[1], Type.INT, line) & 0xFF if values.size() > 1 else 0
+	if has_error():
+		return 0
+	if address < 0 or address >= _eeprom_bytes:
+		if _eeprom_bytes == 0:
+			_warn("eeprom", tr("%s has no EEPROM: nothing is stored") % _board_name)
+		else:
+			_warn("eeprom", tr("EEPROM address %d does not exist: %s has 0 to %d") % [address, _board_name, _eeprom_bytes - 1])
+		return EEPROM_EMPTY
+	var stored: int = eeprom.get(address, EEPROM_EMPTY)
+	if native == Native.EEPROM_READ:
+		return stored
+	if stored != value:
+		if value == EEPROM_EMPTY:
+			eeprom.erase(address)
+		else:
+			eeprom[address] = value
+		eeprom_dirty = true
+	return 0
+
+
+func _warn(topic: String, text: String) -> void:
+	if not _warned.has(topic):
+		_warned[topic] = true
+		_warnings.append(tr("[WARNING] %s") % text)
+
+
+func _send_servo_pulses(pin_id: String, angle_deg: int, pulse_us: float) -> void:
+	var old: Dictionary = _pulse_timing.get(pin_id, {})
+	_set_pin(pin_id, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1, "servo_deg": angle_deg})
+	if has_error():
+		return
+	# The train goes on through a new angle. Only its pulses get another length
+	var goes_on: bool = float(old.get("high_us", 0.0)) > 0.0
+	_pulse_timing[pin_id] = { "start_us": old["start_us"] if goes_on else _clock_us, "high_us": pulse_us }
+	if not goes_on or old["high_us"] != pulse_us:
+		state_dirty = true
+
+
+## Wire.h and the objects of Servo.h, whose number is the first value.
+func _call_servo_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.WIRE_BEGIN:
+		# The wires decide which pins are the bus, so the pins only have to exist
+		if values.size() > 1:
+			_find_pin(values[0], line)
+			_find_pin(values[1], line)
+		return null
+	if native == Native.WIRE_SET_CLOCK:
+		_convert(values[0], Type.INT, line)
+		return null
+	var number: int = values[0]
+	if native == Native.SERVO_NEW:
+		if number >= _servos.size():
+			_servos.resize(number + 1)
+		_servos[number] = ServoState.new()
+		return number
+	var servo: ServoState = _servos[number]
+	match native:
+		Native.SERVO_ATTACH:
+			_attach_servo(servo, values, line)
+			return number
+		Native.SERVO_SET_ANGLE:
+			var angle_deg: int = clampi(_convert(values[1], Type.INT, line), 0, SERVO_MAX_ANGLE_DEG)
+			_turn_servo(servo, angle_deg, _get_servo_pulse_us(servo, angle_deg))
+		Native.SERVO_SET_PULSE:
+			var pulse_us: int = _convert(values[1], Type.INT, line)
+			var fraction: float = inverse_lerp(servo.min_us, servo.max_us, pulse_us)
+			_turn_servo(
+				servo, roundi(clampf(fraction, 0.0, 1.0) * SERVO_MAX_ANGLE_DEG), clampf(pulse_us, servo.min_us, servo.max_us)
+			)
+		Native.SERVO_READ:
+			return servo.angle_deg
+		Native.SERVO_ATTACHED:
+			return not servo.pin_id.is_empty()
+		Native.SERVO_DETACH:
+			_detach_servo(servo)
+	return null
+
+
+## The limits of the pulse are taken as those of the real servo, so 0 to 180 degrees always is the full turn.
+func _attach_servo(servo: ServoState, values: Array, line: int) -> void:
+	var pin_id: String = _find_pin(values[1], line)
+	var min_us: int = _convert(values[2], Type.INT, line) if values.size() > 2 else int(SERVO_MIN_PULSE_US)
+	var max_us: int = _convert(values[3], Type.INT, line) if values.size() > 3 else int(SERVO_MAX_PULSE_US)
+	if min_us >= max_us:
+		_fail(tr("attach() needs a shortest pulse below the longest one, not %d and %d") % [min_us, max_us], line)
+	if has_error():
+		return
+	if servo.pin_id != pin_id:
+		_detach_servo(servo)
+	servo.pin_id = pin_id
+	servo.min_us = min_us
+	servo.max_us = max_us
+	servo.has_limits = values.size() > 2
+	_turn_servo(servo, servo.angle_deg, _get_servo_pulse_us(servo, servo.angle_deg))
+
+
+static func _get_servo_pulse_us(servo: ServoState, angle_deg: int) -> float:
+	return (
+		lerpf(servo.min_us, servo.max_us, float(angle_deg) / SERVO_MAX_ANGLE_DEG) if servo.has_limits
+		else get_sg90_pulse_us(angle_deg)
+	)
+
+
+## Without a pin, the angle is kept for attach().
+func _turn_servo(servo: ServoState, angle_deg: int, pulse_us: float) -> void:
+	servo.angle_deg = angle_deg
+	servo.pulse_us = pulse_us
+	if not servo.pin_id.is_empty() and not has_error():
+		_send_servo_pulses(servo.pin_id, servo.angle_deg, servo.pulse_us)
+
+
+## Lets go of the pin, unless the sketch uses it for something else by now.
+func _detach_servo(servo: ServoState) -> void:
+	if get_pin_state(servo.pin_id).has("servo_deg"):
+		_set_pin(servo.pin_id, {"mode": MODE_INPUT, "value": 0, "pwm": -1})
+	servo.pin_id = ""
+
+
+## The objects of Adafruit_NeoPixel.h, whose number is the first value.
+func _call_strip_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = values[0]
+	var v := PackedInt64Array()
+	for i: int in range(1, values.size()):
+		# The pin may be a text, see _find_pin()
+		v.append(0 if native == Native.STRIP_NEW and i == 2 else _convert(values[i], Type.INT, line))
+	if has_error():
+		return 0
+	if native == Native.STRIP_COLOR:
+		return _pack_color(v[0], v[1], v[2])
+	if native == Native.STRIP_COLOR_HSV:
+		return get_hsv_color(v[0], v[1] if v.size() > 1 else STRIP_MAX_LEVEL, v[2] if v.size() > 2 else STRIP_MAX_LEVEL)
+	if native == Native.STRIP_NEW:
+		var added := StripState.new()
+		added.pixels.resize(v[0])
+		added.pin_id = _find_pin(values[2], line)
+		if v.size() > 2 and v[2] & ~int(McuCompiler.CONSTANTS["NEO_KHZ400"]) != McuCompiler.CONSTANTS["NEO_GRB"]:
+			_warn("strip type", tr("A WS2812B expects NEO_GRB: with another type the colors of the real LEDs are mixed up"))
+		if number >= _strips.size():
+			_strips.resize(number + 1)
+		_strips[number] = added
+		return number
+	var strip: StripState = _strips[number]
+	match native:
+		Native.STRIP_BEGIN:
+			_set_pin(strip.pin_id, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+		Native.STRIP_SHOW:
+			_show_strip(strip)
+		Native.STRIP_CLEAR:
+			strip.pixels.fill(0)
+		Native.STRIP_BRIGHTNESS:
+			strip.brightness = v[0] & 0xFF
+		Native.STRIP_SET_PIXEL:
+			# The library ignores LEDs that do not exist
+			var at: int = v[0] & 0xFFFF
+			if at < strip.pixels.size():
+				strip.pixels[at] = v[1] & 0xFFFFFF if v.size() == 2 else _pack_color(v[1], v[2], v[3])
+		Native.STRIP_FILL:
+			var first: int = v[1] & 0xFFFF if v.size() > 1 else 0
+			var count: int = v[2] & 0xFFFF if v.size() > 2 else 0
+			# No count means up to the end
+			var end: int = mini(first + count, strip.pixels.size()) if count > 0 else strip.pixels.size()
+			for i: int in range(first, end):
+				strip.pixels[i] = v[0] & 0xFFFFFF if not v.is_empty() else 0
+		Native.STRIP_LENGTH:
+			return strip.pixels.size()
+	return null
+
+
+static func _pack_color(red: int, green: int, blue: int) -> int:
+	return (red & 0xFF) << 16 | (green & 0xFF) << 8 | (blue & 0xFF)
+
+
+## ColorHSV() of the library: `hue` goes once around the rainbow in 65536 steps, the other two are 0 to 255.
+static func get_hsv_color(hue: int, saturation: int, value: int) -> int:
+	const RAMP: int = 255
+	const TURN: int = RAMP * 6
+	var at: int = ((hue & 0xFFFF) * TURN + 0x8000) >> 16
+	var rgb := PackedInt32Array()
+	# Each channel rises for one ramp, is full for two, falls for one and is off for two. This is how far each one is ahead
+	for ahead: int in [RAMP * 2, 0, RAMP * 4]:
+		var turned: int = (at + ahead) % TURN
+		var level: int = clampi(mini(turned, RAMP * 4 - turned), 0, RAMP)
+		var pale: int = ((level * (1 + (saturation & 0xFF))) >> 8) + RAMP - (saturation & 0xFF)
+		rgb.append((pale * (1 + (value & 0xFF))) >> 8)
+	return _pack_color(rgb[0], rgb[1], rgb[2])
+
+
+## Sends the colors down the data line, scaled as the library does it.
+func _show_strip(strip: StripState) -> void:
+	if int(get_pin_state(strip.pin_id)["mode"]) != MODE_OUTPUT:
+		_warn("strip " + strip.pin_id, tr("show() sends nothing on %s: call begin() in setup() first") % strip.pin_id)
+		return
+	var frame: PackedInt32Array = strip.pixels.duplicate()
+	if strip.brightness < STRIP_MAX_LEVEL:
+		var scale: int = strip.brightness + 1
+		for i: int in range(frame.size()):
+			frame[i] = _pack_color(
+				((frame[i] >> 16) * scale) >> 8, (((frame[i] >> 8) & 0xFF) * scale) >> 8, ((frame[i] & 0xFF) * scale) >> 8
+			)
+	_pixel_frames[strip.pin_id] = frame
+
+
 ## Accepts a pin number, a named pin (both ints) or a pin ID as text.
-func _find_pin(pin: Variant, line: int) -> String:
+func _find_pin(pin: Variant, line: int, is_analog: bool = false) -> String:
 	if pin is String:
 		var named: String = _pins.find_by_name(pin)
 		if named.is_empty():
 			_fail(_pins.describe_unknown("\"%s\"" % pin if pin.is_empty() else pin), line)
 		return named
 	var value: int = _convert(pin, Type.INT, line)
-	var id: String = _pins.find_by_value(value)
+	var id: String = _pins.find_analog_by_value(value) if is_analog else _pins.find_by_value(value)
 	if id.is_empty():
 		_fail(_pins.describe_unknown(str(value)), line)
 	return id
 
 
-## Every change of a pin also ends its servo pulses, unless it is a new servo angle.
+## Unlike other functions with a pin, it accepts any number: -1 tells the sketch that there is no interrupt.
+func _get_interrupt_number(pin: Variant, line: int) -> int:
+	var pin_id: String = (
+		_pins.find_by_name(pin) if pin is String else _pins.find_by_value(_convert(pin, Type.INT, line))
+	)
+	return McuPinMap.NO_INTERRUPT if pin_id.is_empty() else _pins.get_interrupt(pin_id)
+
+
+## Like on an Arduino, only one pin plays at a time: while it does, tone() on another pin does nothing.
+## Without a duration, the tone goes on until noTone() or another change of the pin.
+func _start_tone(pin_id: String, frequency_hz: int, duration_ms: int) -> void:
+	if has_error() or not _tone_pin in ["", pin_id]:
+		return
+	if frequency_hz <= 0:
+		_stop_tone(pin_id)
+		return
+	var tone_hz: int = clampi(frequency_hz, TONE_MIN_HZ, TONE_MAX_HZ)
+	var old: Dictionary = _pulse_timing.get(pin_id, {})
+	var goes_on: bool = get_pin_state(pin_id).get("tone_hz") == tone_hz
+	# Takes the pin over by itself, so no pinMode() is needed
+	_set_pin(pin_id, {
+		"mode": MODE_OUTPUT, "value": 0, "pwm": -1,
+		"tone_hz": tone_hz,
+	})
+	_pulse_timing[pin_id] = old if goes_on else { "start_us": _clock_us, "high_us": 0.0 }
+	_tone_pin = pin_id
+	_tone_end_us = _clock_us + mini(duration_ms, MAX_DELAY_MS) * US_PER_MS if duration_ms > 0 else -1
+
+
+## Leaves the pin LOW. Does nothing when it plays no tone.
+func _stop_tone(pin_id: String) -> void:
+	if _tone_pin == pin_id:
+		_set_pin(pin_id, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+
+
+func _end_tone_in_time() -> void:
+	if _tone_end_us >= 0 and _clock_us >= _tone_end_us:
+		_stop_tone(_tone_pin)
+
+
+## Every change of a pin also ends its servo pulses or tone, unless it is a new angle or frequency.
 func _set_pin(pin_id: String, changes: Dictionary) -> void:
+	if pin_id == _tone_pin:
+		_tone_pin = ""
+		_tone_end_us = -1
 	var state: Dictionary = get_pin_state(pin_id)
 	state.erase("servo_deg")
+	state.erase("tone_hz")
+	_pulse_timing.erase(pin_id)
 	state.merge(changes, true)
-	if state != get_pin_state(pin_id):
+	var old_state: Dictionary = get_pin_state(pin_id)
+	if state != old_state:
 		state_dirty = true
 	_pin_states[pin_id] = state
+	var is_new_mode: bool = state["mode"] != old_state["mode"]
+	if is_new_mode:
+		_settling_pins[pin_id] = true
+	for interrupt: PinInterrupt in _interrupts.values():
+		if interrupt.pin_id == pin_id:
+			if is_new_mode:
+				interrupt.was_high = _is_high(pin_id)
+			else:
+				_watch_level(interrupt)
 
 
 ## Pin voltage as a fraction of the logic voltage, 0.0 to 1.0.
@@ -621,13 +1369,17 @@ func _read_pin(pin_id: String) -> float:
 	return 1.0 if state["mode"] == MODE_INPUT_PULLUP else 0.0
 
 
+func _is_high(pin_id: String) -> bool:
+	return _read_pin(pin_id) >= 0.5
+
+
 ## Arduino's integer map(): the result is truncated and not limited to the output range.
 func _map(values: Array, line: int) -> int:
 	var v: Array[int] = []
 	for value: Variant in values:
 		v.append(_convert(value, Type.INT, line))
 	if v[2] == v[1]:
-		_fail("map() needs two different input limits", line)
+		_fail(tr("map() needs two different input limits"), line)
 		return 0
 	var scaled: Variant = _binary(Bin.DIV, (v[0] - v[1]) * (v[4] - v[3]), v[2] - v[1], line)
 	return int(scaled) + v[3]
@@ -635,7 +1387,7 @@ func _map(values: Array, line: int) -> int:
 
 func _printable(value: Variant, line: int) -> String:
 	if value == null:
-		_fail("A void function has no value to print", line)
+		_fail(tr("A void function has no value to print"), line)
 		return ""
 	return _to_text(value)
 
@@ -657,10 +1409,110 @@ func _end_serial_line() -> void:
 		_serial_lines.remove_at(0)
 
 
+## The functions that read what was sent to the board. They never wait for more: what is there counts, as after
+## the timeout of a real board.
+func _read_serial(native: Native, values: Array, line: int) -> Variant:
+	match native:
+		Native.SERIAL_AVAILABLE:
+			return _serial_input.size()
+		Native.SERIAL_PEEK:
+			return _serial_input[0] if not _serial_input.is_empty() else NO_BYTE
+		Native.SERIAL_READ:
+			return _take_serial(1)[0] if not _serial_input.is_empty() else NO_BYTE
+		Native.SERIAL_READ_STRING:
+			return _bytes_to_text(_take_serial(_serial_input.size()))
+		Native.SERIAL_READ_STRING_UNTIL:
+			# The terminator is taken from the buffer too, but does not belong to the text
+			var end: int = _serial_input.find((_convert(values[0], Type.INT, line) as int) & 0xFF)
+			var bytes: PackedByteArray = _take_serial(end if end >= 0 else _serial_input.size())
+			_take_serial(1)
+			return _bytes_to_text(bytes)
+	return _parse_serial_number(native == Native.SERIAL_PARSE_FLOAT)
+
+
+## Removes up to `count` bytes from the front of the buffer and returns them.
+func _take_serial(count: int) -> PackedByteArray:
+	var bytes: PackedByteArray = _serial_input.slice(0, count)
+	_serial_input = _serial_input.slice(count)
+	return bytes
+
+
+## Skips all in front of the first digit, minus or, for a fraction, point. Reads as far as the number goes, and
+## returns 0 when there is none, like the Arduino library.
+func _parse_serial_number(is_float: bool) -> Variant:
+	var at: int = 0
+	var count: int = _serial_input.size()
+	while at < count and not _is_number_part(_serial_input[at], is_float, true):
+		at += 1
+	var is_negative: bool = false
+	var has_point: bool = false
+	var number: int = 0
+	var fraction: float = 0.0
+	var scale: float = 1.0
+	var is_first: bool = true
+	while at < count and _is_number_part(_serial_input[at], is_float and not has_point, is_first):
+		var code: int = _serial_input[at]
+		if code == MINUS:
+			is_negative = true
+		elif code == POINT:
+			has_point = true
+		elif is_float:
+			scale *= 0.1 if has_point else 1.0
+			fraction = fraction + (code - DIGIT_0) * scale if has_point else fraction * 10.0 + code - DIGIT_0
+		else:
+			# A long has 32 bits
+			number = wrapi(number * 10 + code - DIGIT_0, -0x80000000, 0x80000000)
+		is_first = false
+		at += 1
+	_take_serial(at)
+	if is_float:
+		return -fraction if is_negative else fraction
+	return -number if is_negative else number
+
+
+static func _is_number_part(code: int, allows_point: bool, allows_minus: bool) -> bool:
+	return (
+		(code >= DIGIT_0 and code < DIGIT_0 + 10) or (allows_point and code == POINT)
+		or (allows_minus and code == MINUS)
+	)
+
+
+## True for the second and later bytes of a character in UTF-8.
+static func _continues_character(byte: int) -> bool:
+	return byte & 0xC0 == 0x80
+
+
+## The buffer holds whole characters, but a sketch can have read or cut off a part of one. That part is left out.
+static func _bytes_to_text(bytes: PackedByteArray) -> String:
+	var first: int = 0
+	while first < bytes.size() and _continues_character(bytes[first]):
+		first += 1
+	var end: int = bytes.size()
+	var last: int = end - 1
+	while last > first and _continues_character(bytes[last]):
+		last -= 1
+	if last >= first and bytes[last] >= 0xC0:
+		var length: int = 2 if bytes[last] < 0xE0 else (3 if bytes[last] < 0xF0 else 4)
+		if end - last < length:
+			end = last
+	return bytes.slice(first, end).get_string_from_utf8() if end > first else ""
+
+
 ## The first use replaces whatever the display showed before, even with blank lines.
 func _use_oled() -> void:
 	if not _oled_used:
 		_oled_used = true
+		state_dirty = true
+
+
+func _show_oled_buffer() -> void:
+	_use_oled()
+	var frame: PackedByteArray = _oled_buffer.get_data()
+	if _oled_inverted:
+		frame = _invert_pixels(frame)
+	if frame != _oled_frame or _oled_lines != _oled_frame_lines:
+		_oled_frame = frame
+		_oled_frame_lines = _oled_lines.duplicate()
 		state_dirty = true
 
 
@@ -696,6 +1548,20 @@ func _pick_smaller_or_larger(smaller: bool, values: Array, line: int) -> Variant
 	return mini(c, d) if smaller else maxi(c, d)
 
 
+## Compares like the C++ macro, and gives a fraction when one of the values is.
+func _constrain(values: Array, line: int) -> Variant:
+	var type: Type = Type.INT
+	for value: Variant in values:
+		if value is float:
+			type = Type.FLOAT
+	var number: Variant = _convert(values[0], type, line)
+	var low: Variant = _convert(values[1], type, line)
+	var high: Variant = _convert(values[2], type, line)
+	if number < low:
+		return low
+	return high if number > high else number
+
+
 # ---------------------------------------------------------------------------
 # OLED pixel graphics. The last argument is the color, 0 = off. Pixels outside the display are
 # skipped, and no shape costs more than one pass over the rows and columns of the display.
@@ -707,7 +1573,10 @@ func _draw_oled(native: Native, values: Array, line: int) -> void:
 	if has_error():
 		return
 	_use_oled()
-	var color: Color = Color.BLACK if v[-1] == 0 else Color.WHITE
+	_draw_shape(native, v, Color.BLACK if v[-1] == 0 else Color.WHITE)
+
+
+func _draw_shape(native: Native, v: PackedInt64Array, color: Color) -> void:
 	match native:
 		Native.OLED_DRAW_PIXEL:
 			_fill_pixels(v[0], v[1], 1, 1, color)
@@ -792,3 +1661,171 @@ static func _get_circle_half_width(radius: int, dy: int) -> int:
 		return half_width
 	# In the flat part this is the last column that rounds to this row
 	return mini(floori(sqrt(radius * radius - (dy - 0.5) * (dy - 0.5))), dy)
+
+
+# ---------------------------------------------------------------------------
+# Adafruit_SSD1306. It draws on the same hidden buffer as the oled functions, and display() shows it.
+# ---------------------------------------------------------------------------
+func _reset_display() -> void:
+	_display_ready = false
+	_text_size = 1
+	_text_color = 1
+	_text_background = -1
+	_text_cursor = Vector2i.ZERO
+
+
+## The first value is the number of the object, which is always 0.
+func _call_display_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.DISPLAY_PRINT or native == Native.DISPLAY_PRINTLN:
+		var text: String = _printable(values[1], line) if values.size() > 1 else ""
+		if _need_display(line):
+			_print_on_display(text + ("\n" if native == Native.DISPLAY_PRINTLN else ""))
+		return null
+	var v := PackedInt64Array()
+	for value: Variant in values:
+		v.append(_convert(value, Type.INT, line))
+	if has_error():
+		return 0
+	match native:
+		Native.DISPLAY_NEW:
+			if v[0] != OLED_SIZE.x or v[1] != OLED_SIZE.y:
+				_fail(tr("The display has %d x %d pixels, not %d x %d") % [
+					OLED_SIZE.x, OLED_SIZE.y, v[0], v[1],
+				], line)
+			_reset_display()
+			return 0
+		Native.DISPLAY_BEGIN:
+			_display_ready = true
+			_use_oled()
+			_oled_buffer.fill(Color.BLACK)
+			return true
+		Native.DISPLAY_TEXT_SIZE:
+			_text_size = clampi(v[1], 1, DISPLAY_MAX_TEXT_SIZE)
+		Native.DISPLAY_TEXT_COLOR:
+			_text_color = v[1]
+			# As in the library, the same color twice means no background
+			_text_background = v[2] if v.size() > 2 and v[2] != v[1] else -1
+		Native.DISPLAY_CURSOR:
+			_text_cursor = Vector2i(_limit_coordinate(v[1]), _limit_coordinate(v[2]))
+		Native.DISPLAY_WIDTH:
+			return OLED_SIZE.x
+		Native.DISPLAY_HEIGHT:
+			return OLED_SIZE.y
+		_:
+			if _need_display(line):
+				_change_display(native, v)
+	return null
+
+
+## False with an error before begin(): a real board has no memory for the picture until then.
+func _need_display(line: int) -> bool:
+	if not _display_ready:
+		_fail(tr("The display is not ready: call its begin() function first"), line)
+	return not has_error()
+
+
+func _change_display(native: Native, v: PackedInt64Array) -> void:
+	match native:
+		Native.DISPLAY_CLEAR:
+			_oled_buffer.fill(Color.BLACK)
+		Native.DISPLAY_SHOW:
+			_show_oled_buffer()
+		Native.DISPLAY_INVERT:
+			_set_display_inverted(v[1] != 0)
+		Native.DISPLAY_DRAW:
+			var shape: Native = v[1] as Native
+			v = v.slice(2)
+			for i: int in range(v.size()):
+				v[i] = _limit_coordinate(v[i])
+			_paint(v[-1], func(color: Color) -> void: _draw_shape(shape, v, color))
+
+
+static func _limit_coordinate(value: int) -> int:
+	return clampi(value, -OLED_MAX_COORDINATE, OLED_MAX_COORDINATE)
+
+
+## The panel itself does this, so it is visible at once and stays for later pictures.
+func _set_display_inverted(inverted: bool) -> void:
+	if inverted == _oled_inverted:
+		return
+	_oled_inverted = inverted
+	if _oled_frame.is_empty():
+		_oled_frame.resize(OLED_SIZE.x * OLED_SIZE.y)
+		_oled_frame_lines = _oled_lines.duplicate()
+	_oled_frame = _invert_pixels(_oled_frame)
+	state_dirty = true
+
+
+## Calls `draw` with the color to use. For DISPLAY_INVERSE it draws on an empty picture first, so parts of a
+## shape that overlap count once.
+func _paint(color: int, draw: Callable) -> void:
+	if color != DISPLAY_INVERSE:
+		draw.call(Color.BLACK if color == 0 else Color.WHITE)
+		return
+	var picture: Image = _oled_buffer
+	_oled_buffer = Image.create_empty(OLED_SIZE.x, OLED_SIZE.y, false, Image.FORMAT_L8)
+	draw.call(Color.WHITE)
+	_oled_buffer.set_data(
+		OLED_SIZE.x, OLED_SIZE.y, false, Image.FORMAT_L8,
+		_combine_pixels(picture.get_data(), _oled_buffer.get_data())
+	)
+
+
+static func _invert_pixels(pixels: PackedByteArray) -> PackedByteArray:
+	var all := PackedByteArray()
+	all.resize(pixels.size())
+	all.fill(255)
+	return _combine_pixels(pixels, all)
+
+
+## Pixels that are lit in one of the two pictures but not in both. Works on 8 pixels at a time.
+static func _combine_pixels(a: PackedByteArray, b: PackedByteArray) -> PackedByteArray:
+	var words: PackedInt64Array = a.to_int64_array()
+	var others: PackedInt64Array = b.to_int64_array()
+	for i: int in range(words.size()):
+		words[i] ^= others[i]
+	return words.to_byte_array()
+
+
+## Moves the cursor like the Adafruit library: a character that does not fit goes to the next row.
+func _print_on_display(text: String) -> void:
+	var cell: Vector2i = OledFont.CELL * _text_size
+	# x, y and code of the characters that reach the display
+	var visible: Array[Vector3i] = []
+	for i: int in range(text.length()):
+		var code: int = text.unicode_at(i)
+		if code == 0x0D:
+			continue
+		if code == 0x0A or _text_cursor.x + cell.x > OLED_SIZE.x:
+			_text_cursor = Vector2i(0, mini(_text_cursor.y + cell.y, OLED_MAX_COORDINATE))
+		if code == 0x0A:
+			continue
+		if Rect2i(_text_cursor, cell).intersects(Rect2i(Vector2i.ZERO, OLED_SIZE)):
+			visible.append(Vector3i(_text_cursor.x, _text_cursor.y, code))
+		_text_cursor.x += cell.x
+	if visible.is_empty():
+		return
+	if _text_background >= 0:
+		_paint(_text_background, func(color: Color) -> void:
+			for spot: Vector3i in visible:
+				_fill_pixels(spot.x, spot.y, cell.x, cell.y, color))
+	_paint(_text_color, func(color: Color) -> void:
+		for spot: Vector3i in visible:
+			_draw_character(spot, _text_size, color))
+
+
+## Draws each column of the character as its vertical strokes.
+func _draw_character(spot: Vector3i, size: int, color: Color) -> void:
+	var columns: PackedByteArray = OledFont.get_columns(spot.z)
+	for column: int in range(columns.size()):
+		var bits: int = columns[column]
+		var row: int = 0
+		while bits > 0:
+			var length: int = 0
+			while bits & 1:
+				length += 1
+				bits >>= 1
+			if length > 0:
+				_fill_pixels(spot.x + column * size, spot.y + row * size, size, length * size, color)
+			row += length + 1
+			bits >>= 1

@@ -5,16 +5,24 @@ extends Control
 
 signal closed
 
-const BACKDROP_COLOR := Color(0.0, 0.0, 0.0, 0.65)
+const BACKDROP_COLOR := Color(ThemeBuilder.TEXT_PRIMARY, 0.45)
 ## Space kept free above and below the window; more rows than fit are scrolled.
 const SCREEN_MARGIN_PX: float = 40.0
 const COLUMN_GAP_PX: int = 36
-const SECTION_GAP_PX: int = 18
-const ROW_GAP_PX: int = 5
-const KEYS_WIDTH_PX: float = 188.0
+const SECTION_GAP_PX: int = 14
+const ROW_GAP_PX: int = 4
+const KEYS_WIDTH_PX: float = 216.0
 const ACTION_WIDTH_PX: float = 250.0
 const FONT_SIZE: int = 13
 const KEY_FONT_SIZE: int = 12
+
+## Only mouse / pointer keycap labels are translated; physical keyboard keys (W, A, S, D, Delete, Ctrl+S, ...)
+## stay literal so keys like "S" or "Delete" are never replaced by unrelated UI labels.
+const TRANSLATABLE_KEY_BADGES: PackedStringArray = [
+	"LMB", "RMB", "LMB Click", "LMB Drag", "RMB Drag", "MMB Drag",
+	"Shift+Drag", "Shift+RMB", "Shift+Scroll", "Ctrl+LMB Drag", "Hold LMB",
+	"Scroll", "Mouse",
+]
 
 ## Section -> rows of [keys, action]. " / " separates keys that are drawn as badges of their own.
 ## List a control here only if the workshop really handles it.
@@ -36,7 +44,9 @@ const LEFT_COLUMN: Dictionary = {
 		["C", "Toggle Select ⇄ Wire"],
 		["X", "Toggle grid snap"],
 		["G / LMB Drag", "Move part"],
-		["R", "Rotate 90°"],
+		["R", "Rotate 90° (bench or panel-mount)"],
+		["LMB Drag", "Enclosure handle: move wall or lid"],
+		["LMB / RMB", "Stamp Mode: cut an opening / exit"],
 		["Ctrl+D", "Duplicate"],
 		["Delete", "Remove part or wire"],
 		["Ctrl+Z", "Undo"],
@@ -53,22 +63,33 @@ const RIGHT_COLUMN: Dictionary = {
 	],
 	"Simulation & Instruments": [
 		["P", "Start / stop simulation"],
-		["M", "Multimeter"],
-		["LMB", "Multimeter: place probes"],
-		["RMB", "Multimeter: clear probes, then exit"],
-		["K", "Code editor"],
-		["LMB", "Press button, select sensor or servo"],
+		["M", "Multimeter (V / Ω / CONT)"],
+		["O", "Oscilloscope"],
+		["LMB / RMB", "Probes: clip to pin / clear or stop"],
+		["K", "Code editor & Serial Monitor"],
+		["LMB", "Button, switch, PSU OUT, select part"],
+		["LMB / Hold LMB", "RESET / BOOT button on a board"],
+		["LMB", "BOOT0 / BOOT1 jumper (also while editing)"],
 		["LMB / RMB", "Potentiometer +10% / −10%"],
 		["Shift+Scroll", "Potentiometer ±5%"],
 	],
+	"Enclosure Studio": [
+		["G / R / S", "Move / rotate / scale (Solid & Hole)"],
+		["LMB", "Select shape; again: the one behind"],
+		["LMB Drag", "Drag handle (Shift: small steps)"],
+		["Ctrl+LMB Drag", "Stretch / scale both · .stl in bar"],
+	],
 	"General": [
+		["Ctrl+S / Ctrl+Shift+S", "Save / Save As (autosave on)"],
 		["F1", "Controls reference"],
-		["Esc", "Cancel / release mouse / pause menu"],
+		["Esc", "Cancel / pause menu & Settings"],
 	],
 }
 
 var _scroll: ScrollContainer
 var _content: MarginContainer
+var _columns: HBoxContainer
+var _title_label: Label
 var _frame: VBoxContainer
 var _close_button: Button
 
@@ -81,6 +102,22 @@ func _ready() -> void:
 	SoundEffects.connect_buttons(self)
 	resized.connect(_fit_to_screen)
 	visible = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _columns != null:
+		retranslate()
+
+
+func retranslate() -> void:
+	if _title_label != null:
+		_title_label.text = tr("Controls & Shortcuts")
+	if _close_button != null:
+		_close_button.text = tr("Close")
+	if _columns != null:
+		_rebuild_columns()
+		if visible:
+			_fit_to_screen()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -137,7 +174,8 @@ func _build_ui() -> void:
 	_frame.name = "Frame"
 	_frame.add_theme_constant_override("separation", 0)
 	panel.add_child(_frame)
-	ThemeBuilder.add_panel_header(_frame, "ControlsHeader", "ControlsTitle", "Controls & Shortcuts")
+	var header: HBoxContainer = ThemeBuilder.add_panel_header(_frame, "ControlsHeader", "ControlsTitle", tr("Controls & Shortcuts"))
+	_title_label = header.get_node("ControlsTitle") as Label
 
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Scroll"
@@ -147,14 +185,11 @@ func _build_ui() -> void:
 	_content = _make_margin(24, 20)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_content)
-	var columns := HBoxContainer.new()
-	columns.name = "Columns"
-	columns.add_theme_constant_override("separation", COLUMN_GAP_PX)
-	_content.add_child(columns)
-	var mono: Font = ThemeBuilder.build_monospace_font()
-	columns.add_child(_build_column("LeftColumn", LEFT_COLUMN, mono))
-	columns.add_child(ThemeBuilder.make_hairline(true))
-	columns.add_child(_build_column("RightColumn", RIGHT_COLUMN, mono))
+	_columns = HBoxContainer.new()
+	_columns.name = "Columns"
+	_columns.add_theme_constant_override("separation", COLUMN_GAP_PX)
+	_content.add_child(_columns)
+	_rebuild_columns()
 
 	_frame.add_child(ThemeBuilder.make_hairline())
 	var footer: MarginContainer = _make_margin(24, 10)
@@ -162,11 +197,21 @@ func _build_ui() -> void:
 	_frame.add_child(footer)
 	_close_button = Button.new()
 	_close_button.name = "CloseButton"
-	_close_button.text = "Close"
+	_close_button.text = tr("Close")
 	_close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	ThemeBuilder.apply_compact_button(_close_button, 18, 6, 14)
 	_close_button.pressed.connect(close)
 	footer.add_child(_close_button)
+
+
+func _rebuild_columns() -> void:
+	for child: Node in _columns.get_children():
+		_columns.remove_child(child)
+		child.queue_free()
+	var mono: Font = ThemeBuilder.build_monospace_font()
+	_columns.add_child(_build_column("LeftColumn", LEFT_COLUMN, mono))
+	_columns.add_child(ThemeBuilder.make_hairline(true))
+	_columns.add_child(_build_column("RightColumn", RIGHT_COLUMN, mono))
 
 
 static func _make_margin(x_px: int, y_px: int) -> MarginContainer:
@@ -188,7 +233,7 @@ static func _build_column(column_name: String, sections: Dictionary, mono: Font)
 		section.add_theme_constant_override("separation", ROW_GAP_PX)
 		column.add_child(section)
 		var heading := Label.new()
-		heading.text = section_title
+		heading.text = Loc.t(section_title)
 		ThemeBuilder.apply_title_font(heading)
 		section.add_child(heading)
 		section.add_child(ThemeBuilder.make_hairline())
@@ -208,7 +253,7 @@ static func _build_row(keys: String, action: String, mono: Font) -> HBoxContaine
 		badges.add_child(_build_key_badge(key, mono))
 
 	var label := Label.new()
-	label.text = action
+	label.text = Loc.t(action)
 	label.custom_minimum_size = Vector2(ACTION_WIDTH_PX, 0.0)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_vertical = Control.SIZE_FILL
@@ -220,13 +265,14 @@ static func _build_row(keys: String, action: String, mono: Font) -> HBoxContaine
 static func _build_key_badge(key: String, mono: Font) -> Label:
 	var badge := Label.new()
 	badge.name = "KeyBadge"
-	badge.text = key
+	badge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	badge.text = Loc.t(key) if TRANSLATABLE_KEY_BADGES.has(key) else key
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.custom_minimum_size = Vector2(26.0, 0.0)
 	badge.add_theme_stylebox_override(
-		"normal", ThemeBuilder._make_box(ThemeBuilder.BG_DARK, ThemeBuilder.BORDER, 1, 7, 2)
+		"normal", ThemeBuilder.make_keycap_box(ThemeBuilder.SURFACE, ThemeBuilder.BORDER, 7, 1, false, 5, 2)
 	)
 	badge.add_theme_font_override("font", mono)
 	badge.add_theme_font_size_override("font_size", KEY_FONT_SIZE)
-	badge.add_theme_color_override("font_color", ThemeBuilder.ACCENT)
+	badge.add_theme_color_override("font_color", ThemeBuilder.TEXT_PRIMARY)
 	return badge

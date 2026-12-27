@@ -1,5 +1,5 @@
 extends SceneTree
-## Unified end-to-end verification suite for sensors and actuators: the 18-component library, all 4 MCU boards and
+## Sensors & actuators, end to end: the 36-component library, all 6 MCU boards and
 ## 7 presets, and one station that uses the DS18B20, HC-SR04 and SG90 at once. The station is wired
 ## through a breadboard and through a soldered perfboard, and checked live, through the Inspector,
 ## Undo / Redo, shorts, and the save / load round trip including the Main Menu.
@@ -24,12 +24,16 @@ const HUBS: PackedStringArray = [BREADBOARD, PERFBOARD]
 
 ## These lists are written out here on purpose: read from the game code they could not notice a change.
 const COMPONENTS: Dictionary = {
+	"arduino_nano": "Boards", "arduino_uno": "Boards", "battery_9v": "Boards", "battery_aa_1v5": "Boards", "switch_toggle": "Passives",
 	"breadboard_830": "Breadboards", "button_tactile_6mm": "Passives", "buzzer_piezo_5v": "Passives",
+	"capacitor_ceramic": "Passives", "capacitor_electrolytic": "Passives", "diode_1n4007": "Passives",
+	"mosfet_n_irlz44n": "Passives", "relay_5v_spdt": "Passives", "transistor_npn_2n2222": "Passives",
 	"esp32_c3_supermini": "Boards", "esp32_s3_devkitc": "Boards", "esp32_wroom_32": "Boards",
 	"led_5mm_red": "Passives", "led_5mm_rgb": "Passives", "oled_ssd1306_096": "Displays",
-	"perfboard_50x70": "Breadboards", "potentiometer_10k": "Passives", "power_supply_5v": "Boards",
+	"perfboard_50x70": "Breadboards", "potentiometer_10k": "Passives", "power_supply_5v": "Boards", "power_supply_bench": "Boards",
 	"resistor_10k": "Passives", "resistor_220": "Passives", "sensor_ds18b20": "Sensors",
-	"sensor_hcsr04": "Sensors", "servo_sg90": "Passives", "stm32_bluepill": "Boards",
+	"sensor_hcsr04": "Sensors", "joystick_ky023": "Sensors", "sensor_ldr": "Sensors", "sensor_pir_hc_sr501": "Sensors", "servo_sg90": "Passives", "stm32_bluepill": "Boards",
+	"motor_dc_3_6v": "Passives", "ws2812b_strip_8": "Displays", "display_7seg_1digit": "Displays",
 }
 const CATEGORIES: PackedStringArray = ["Boards", "Breadboards", "Displays", "Passives", "Sensors"]
 const PIN_TYPES: PackedStringArray = ["analog", "gnd", "gpio", "i2c", "power", "spi"]
@@ -38,12 +42,18 @@ const LED_BUILTIN_PINS: Dictionary = {
 	"esp32_s3_devkitc": "GPIO48",
 	"stm32_bluepill": "PC13",
 	"esp32_c3_supermini": "GPIO8",
+	"arduino_nano": "D13",
+	"arduino_uno": "D13",
 }
 const PRESETS: PackedStringArray = [
 	"blink", "button_led", "pot_dimmer", "oled_hello", "temp_monitor", "servo_sweep", "ultrasonic_alert",
 ]
+## Tested with their parts in test_gadgets_and_examples.gd.
+const GADGET_PRESETS: PackedStringArray = ["joystick_game", "strip_rainbow", "night_alarm", "digit_counter"]
 ## Boards on which the Button LED preset lights its LED with LOW.
 const ACTIVE_LOW_BUTTON_LED: String = "stm32_bluepill"
+## Boards with 5 V logic. All others run at 3.3 V.
+const FIVE_VOLT_BOARDS: PackedStringArray = ["arduino_nano", "arduino_uno"]
 
 ## Net of the station -> [pin for the board's wire, pins for the wires to the parts].
 const HUB_NETS: Dictionary = {
@@ -118,9 +128,9 @@ func _run() -> void:
 	await _frames()
 	_check_eq("No orphan nodes remain", int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), 0)
 	if _failures == 0:
-		print("=== Sensors and Actuators Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Sensors & Actuators Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Sensors and Actuators Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Sensors & Actuators Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -301,6 +311,11 @@ func _settle() -> void:
 		await physics_frame
 
 
+## What an output pin of the board reads while it is HIGH.
+func _high(board_id: String) -> String:
+	return "5.0V" if FIVE_VOLT_BOARDS.has(board_id) else "3.3V"
+
+
 func _pin(board_id: String, role: String) -> String:
 	return FirmwarePresets.BOARD_PINS[board_id][role]
 
@@ -386,7 +401,7 @@ func _test_library() -> void:
 	var registry := ComponentRegistry.new()
 	registry.load_from_directory()
 	_check("The library has no errors: %s" % [registry.get_errors()], registry.get_errors().is_empty())
-	_check_eq("18 components", COMPONENTS.size(), 18)
+	_check_eq("36 components", COMPONENTS.size(), 36)
 	_check_eq("Exactly the known components", _sorted(registry.get_all().map(
 		func(data: ComponentData) -> String: return data.id)), _sorted(COMPONENTS.keys()))
 	_check_eq("Exactly 5 categories are allowed", _sorted(ComponentData.VALID_CATEGORIES), Array(CATEGORIES))
@@ -426,8 +441,8 @@ func _test_library() -> void:
 		_check_eq(id + " nothing on other layers", layers.size(), layers.count(2) + layers.count(4))
 	_check_eq("All 5 categories are in use", _sorted(used_categories.keys()), Array(CATEGORIES))
 	_check_eq("All 6 pin types are in use", _sorted(used_types.keys()), Array(PIN_TYPES))
-	_check_eq("Exactly 4 boards run sketches", _sorted(mcu_boards), _sorted(LED_BUILTIN_PINS.keys()))
-	_check_eq("Exactly the 7 presets", FirmwarePresets.PRESET_IDS, PRESETS)
+	_check_eq("Exactly 6 boards run sketches", _sorted(mcu_boards), _sorted(LED_BUILTIN_PINS.keys()))
+	_check_eq("Exactly the 11 presets", FirmwarePresets.PRESET_IDS, PRESETS + GADGET_PRESETS)
 	b.wire(b.find(WROOM), "GPIO25", b.find(SONAR), "TRIG")
 	var wire_layers: Array = b.wm.get_wires()[0].find_children("*", "CollisionObject3D", true, false).map(
 		func(body: CollisionObject3D) -> int: return body.collision_layer)
@@ -441,7 +456,7 @@ func _test_led_builtin(board_id: String) -> void:
 	b.board.set_firmware_code("void setup() { pinMode(LED_BUILTIN, OUTPUT); digitalWrite(LED_BUILTIN, HIGH); }\nvoid loop() { delay(1); }")
 	b.run()
 	_check_eq(board_id + " LED_BUILTIN is one pin", b.runtime().get_pin_states().keys(), [LED_BUILTIN_PINS[board_id]])
-	_check_eq(board_id + " LED_BUILTIN drives it", b.label(b.board, LED_BUILTIN_PINS[board_id]), "3.3V")
+	_check_eq(board_id + " LED_BUILTIN drives it", b.label(b.board, LED_BUILTIN_PINS[board_id]), _high(board_id))
 	b.close()
 
 
@@ -458,7 +473,7 @@ func _test_preset(board_id: String, preset_id: String) -> void:
 	match preset_id:
 		"blink":
 			b.run()
-			for level: Array in [["HIGH", "3.3V"], ["LOW", "GND (0V)"], ["HIGH", "3.3V"]]:
+			for level: Array in [["HIGH", _high(board_id)], ["LOW", "GND (0V)"], ["HIGH", _high(board_id)]]:
 				_check_eq(tag + "serial", b.last_line(), level[0])
 				_check_eq(tag + "pin", b.label(b.board, LED_BUILTIN_PINS[board_id]), level[1])
 				b.step(0.5)
@@ -467,15 +482,15 @@ func _test_preset(board_id: String, preset_id: String) -> void:
 			b.wire(b.board, _pin(board_id, "button"), button, "1A")
 			b.wire(button, "2A", b.board, gnd)
 			b.run()
-			var on: String = "GND (0V)" if board_id == ACTIVE_LOW_BUTTON_LED else "3.3V"
-			var off: String = "3.3V" if board_id == ACTIVE_LOW_BUTTON_LED else "GND (0V)"
+			var on: String = "GND (0V)" if board_id == ACTIVE_LOW_BUTTON_LED else _high(board_id)
+			var off: String = _high(board_id) if board_id == ACTIVE_LOW_BUTTON_LED else "GND (0V)"
 			for expected: String in [off, on, off]:
 				b.step(0.02)
 				_check_eq(tag + "LED pin", b.label(b.board, _pin(board_id, "led")), expected)
 				b.inter.interactive_component_clicked.emit(button)
 		"pot_dimmer":
 			var pot: ComponentInstance = b.add("potentiometer_10k", 0.0, -30.0)
-			b.wire(b.board, "3V3", pot, "PIN_1")
+			b.wire(b.board, "5V" if FIVE_VOLT_BOARDS.has(board_id) else "3V3", pot, "PIN_1")
 			b.wire(pot, "PIN_3", b.board, gnd)
 			b.wire(pot, "WIPER", b.board, _pin(board_id, "pot"))
 			b.run()
@@ -525,7 +540,7 @@ func _test_preset(board_id: String, preset_id: String) -> void:
 			b.inter.set_distance_cm(sonar, 8.0)
 			b.step(0.2)
 			_check_eq(tag + "alert", b.last_line(), "ALERT: too close")
-			_check_eq(tag + "alert pin", b.label(b.board, _pin(board_id, "dimmer_led")), "3.3V")
+			_check_eq(tag + "alert pin", b.label(b.board, _pin(board_id, "dimmer_led")), _high(board_id))
 			_check_eq(tag + "alert OLED", oled.get_oled_display_lines()[1], "8.00 cm")
 	_check(tag + "runs without errors or shorts", b.runtime().is_running() and not b.runtime().has_error()
 		and not b.sim.has_short_circuit())
@@ -559,6 +574,8 @@ func _test_built_by_hand(board_id: String, hub_id: String) -> void:
 		[board_id, 0.0, 90.0], [hub_id, 0.0, 0.0], [SERVO, -75.0, -90.0], [THERMO, 0.0, -90.0], [SONAR, 75.0, -90.0],
 	]:
 		var id: String = entry[0]
+		b.click(b.hud.get_dock().parts_tile)
+		await _frames()
 		b.click(search)
 		search.select_all()
 		b.type(b.root.call("get_component_registry").get_component(id).name)
@@ -1021,7 +1038,7 @@ func _test_main_menu_handoff(board_id: String, hub_id: String, before: Dictionar
 	await _frames()
 
 
-## Older projects have neither field. Damaged values are refused and leave the bench alone.
+## Projects from before the live sensors have neither field. Damaged values are refused and leave the bench alone.
 func _test_optional_fields() -> void:
 	var b: Bench = _open_station(WROOM, BREADBOARD)
 	b.inter.set_temperature_c(b.thermo, 60.0)

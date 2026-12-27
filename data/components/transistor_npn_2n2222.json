@@ -1,0 +1,38 @@
+{
+  "id": "transistor_npn_2n2222",
+  "name": "2N2222 NPN Transistor",
+  "category": "Passives",
+  "description": "NPN bipolar transistor (TO-92) that switches up to 800 mA with a few mA from a GPIO pin. Low-side switch: GPIO through 1 kΩ to B, load between the supply and C, E to GND. It amplifies the base current about 100 times. The GND of the board and of the load supply must be joined.",
+  "specs": {
+    "type": "NPN BJT",
+    "interface": "GPIO / PWM",
+    "badge": "NPN · 800mA · ⚠ base resistor",
+    "hfe": 100,
+    "v_be_v": 0.7,
+    "v_ce_sat_v": 0.2,
+    "max_collector_ma": 800,
+    "max_power_mw": 500,
+    "v_ceo_max_v": 40.0,
+    "compatible_boards": "All boards (base through a resistor, such as 1 kΩ)",
+    "incompatible_with": "Never drive the base without a resistor. Coils and motors need a flyback diode, such as a 1N4007."
+  },
+  "dimensions_mm": {
+    "x": 5.7,
+    "y": 15.9,
+    "z": 4.8
+  },
+  "model_path": "res://assets/models/components/transistor_npn_2n2222.glb",
+  "blockout_color": "#22242A",
+  "pins": [
+    { "id": "E", "pos_mm": [-2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "B", "pos_mm": [0.0, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } },
+    { "id": "C", "pos_mm": [2.54, 0.7, 0.0], "type": "analog", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 1.5 },
+  "enclosure_cutouts": [
+    { "kind": "mounting", "shape": "circle", "face": "bottom", "pos_mm": [0.0, 0.5, 0.0], "diameter_mm": 2.0 }
+  ],
+  "simulation": {
+    "type": "transistor_npn"
+  }
+}

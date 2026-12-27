@@ -1,0 +1,33 @@
+{
+  "id": "diode_1n4007",
+  "name": "1N4007 Diode",
+  "category": "Passives",
+  "description": "Silicon rectifier diode for up to 1 A and 1000 V, formed to 10.16 mm (0.4 in) lead spacing. It conducts from ANODE to CATHODE, the end with the silver band, and drops about 0.7 V. Use it against a reversed supply, or across a motor or coil with the band toward the plus side.",
+  "specs": {
+    "interface": "Passive",
+    "badge": "0.7V · 1A",
+    "forward_v": 0.7,
+    "max_current_ma": 1000,
+    "v_reverse_max_v": 1000.0,
+    "compatible_boards": "All boards"
+  },
+  "dimensions_mm": {
+    "x": 10.16,
+    "y": 3.0,
+    "z": 2.8
+  },
+  "model_path": "res://assets/models/components/diode_1n4007.glb",
+  "blockout_color": "#1A1B1E",
+  "pins": [
+    { "id": "ANODE", "pos_mm": [-5.08, 0.0, 0.0], "type": "analog" },
+    { "id": "CATHODE", "pos_mm": [5.08, 0.0, 0.0], "type": "analog" }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 0.0 },
+  "enclosure_cutouts": [
+    { "kind": "mounting", "shape": "circle", "face": "bottom", "pos_mm": [0.0, 0.5, 0.0], "diameter_mm": 2.0 }
+  ],
+  "simulation": {
+    "type": "diode",
+    "forward_v": 0.7
+  }
+}

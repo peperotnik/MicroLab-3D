@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://7s0iwfboxarn"
+
+[deps]
+
+files=["res://assets/translations/microlab.en.translation", "res://assets/translations/microlab.uk.translation"]
+
+source_file="res://assets/translations/microlab.csv"
+dest_files=["res://assets/translations/microlab.en.translation", "res://assets/translations/microlab.uk.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

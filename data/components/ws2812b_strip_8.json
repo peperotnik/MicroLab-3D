@@ -1,0 +1,38 @@
+{
+  "id": "ws2812b_strip_8",
+  "name": "WS2812B 8-LED RGB Strip",
+  "category": "Displays",
+  "description": "Stick with 8 addressable RGB LEDs that share one data line. Power VCC with 3.3–5 V, join GND with the board and connect DIN to any signal pin. A sketch sets the colors with the Adafruit_NeoPixel.h library and sends them with show(). Each LED takes up to 60 mA in full white.",
+  "specs": {
+    "type": "Addressable RGB LEDs",
+    "vcc_min_v": 3.3,
+    "vcc_max_v": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 480,
+    "interface": "1-Wire Digital (DIN)",
+    "badge": "3.3–5 V · 8× RGB LEDs",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "All 8 LEDs in full white draw 480 mA: feed VCC from a 5 V rail or supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs."
+  },
+  "dimensions_mm": {
+    "x": 51.0,
+    "y": 4.0,
+    "z": 10.0
+  },
+  "blockout_color": "#15171C",
+  "pins": [
+    { "id": "VCC", "pos_mm": [-23.7, 4.0, -2.54], "type": "power", "male_pin": { "length_mm": 2.35 } },
+    { "id": "GND", "pos_mm": [-23.7, 4.0, 0.0], "type": "gnd", "male_pin": { "length_mm": 2.35 } },
+    { "id": "DIN", "pos_mm": [-23.7, 4.0, 2.54], "type": "gpio", "male_pin": { "length_mm": 2.35 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [2.4, 4.0, 0.0], "size_mm": [46.0, 5.6] }
+  ],
+  "simulation": {
+    "type": "ws2812b",
+    "led_count": 8,
+    "min_v": 3.0
+  }
+}

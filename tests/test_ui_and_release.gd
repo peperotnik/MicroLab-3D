@@ -1,5 +1,5 @@
 extends SceneTree
-## UI and release suite: main menu backdrop with its video slot, the built-in example projects
+## UI & release files: main menu with the live workshop behind it, the built-in example projects
 ## (validation, loading, simulation, listing, saving a copy), and the files of the public release.
 ## Run: godot --headless --path . --script res://tests/test_ui_and_release.gd
 ## Exit code 0 = all passed, 1 = failure.
@@ -7,14 +7,23 @@ extends SceneTree
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const TEST_DIR: String = "user://test_ui_and_release_projects"
-const TEST_VIDEO: String = "user://test_ui_and_release.ogv"
-const VERSION: String = "0.3.0"
+const VERSION: String = "0.8.5"
 const STEP_SEC: float = 0.033
 
 const EYES: String = "01_esp32_c3_robot_eyes"
 const DIMMER: String = "02_pwm_dimmer"
 const PERFBOARD: String = "03_perfboard_soldered_led"
 const STATION: String = "04_esp32_c3_sensor_station"
+const NANO_BREADBOARD: String = "05_arduino_nano_9v_breadboard"
+const NANO_PERFBOARD: String = "06_arduino_nano_soldered_perfboard"
+const RADAR: String = "07_uno_radar_oled"
+const SYNTH: String = "08_uno_serial_interrupt_synth"
+const GADGET: String = "09_perfboard_oled_enclosure_gadget"
+const ROBOT: String = "10_studio_robo_head_hcsr04"
+const CONSOLE: String = "11_mini_console_joystick_oled"
+const FAN: String = "12_smart_fan_thermostat"
+const ALARM: String = "13_night_motion_alarm"
+const INDICATOR: String = "14_ws2812b_7seg_indicator"
 ## Parts of each example, sorted by ID.
 const EXAMPLES: Dictionary = {
 	EYES: ["esp32_c3_supermini", "oled_ssd1306_096"],
@@ -22,11 +31,44 @@ const EXAMPLES: Dictionary = {
 	PERFBOARD: [
 		"button_tactile_6mm", "led_5mm_red", "perfboard_50x70", "power_supply_5v", "resistor_220",
 	],
-	STATION: ["esp32_c3_supermini", "sensor_ds18b20", "sensor_hcsr04", "servo_sg90"],
+	STATION: [
+		"esp32_c3_supermini", "resistor_10k", "resistor_220", "sensor_ds18b20", "sensor_hcsr04", "servo_sg90",
+	],
+	NANO_BREADBOARD: [
+		"arduino_nano", "battery_9v", "breadboard_830", "led_5mm_red", "resistor_220", "switch_toggle",
+	],
+	NANO_PERFBOARD: [
+		"arduino_nano", "battery_9v", "led_5mm_red", "perfboard_50x70", "resistor_220", "switch_toggle",
+	],
+	RADAR: [
+		"arduino_uno", "breadboard_830", "buzzer_piezo_5v", "oled_ssd1306_096", "sensor_hcsr04", "servo_sg90",
+	],
+	SYNTH: ["arduino_uno", "breadboard_830", "button_tactile_6mm", "buzzer_piezo_5v"],
+	GADGET: [
+		"button_tactile_6mm", "esp32_c3_supermini", "led_5mm_red", "oled_ssd1306_096", "perfboard_50x70", "resistor_220",
+		"switch_toggle",
+	],
+	ROBOT: [
+		"button_tactile_6mm", "esp32_c3_supermini", "led_5mm_red", "oled_ssd1306_096", "perfboard_50x70", "resistor_10k",
+		"resistor_220", "resistor_220", "sensor_hcsr04",
+	],
+	CONSOLE: ["buzzer_piezo_5v", "esp32_c3_supermini", "joystick_ky023", "oled_ssd1306_096", "perfboard_50x70"],
+	FAN: [
+		"arduino_uno", "breadboard_830", "diode_1n4007", "led_5mm_red", "mosfet_n_irlz44n", "motor_dc_3_6v", "power_supply_5v",
+		"resistor_220", "resistor_220", "resistor_220", "sensor_ds18b20",
+	],
+	ALARM: [
+		"arduino_uno", "breadboard_830", "buzzer_piezo_5v", "diode_1n4007", "led_5mm_red", "relay_5v_spdt", "resistor_220",
+		"resistor_220", "resistor_220", "sensor_ldr", "sensor_pir_hc_sr501", "transistor_npn_2n2222",
+	],
+	INDICATOR: [
+		"arduino_uno", "breadboard_830", "button_tactile_6mm", "display_7seg_1digit", "resistor_220", "resistor_220",
+		"resistor_220", "resistor_220", "resistor_220", "resistor_220", "resistor_220", "ws2812b_strip_8",
+	],
 }
 
 const INCLUDED: PackedStringArray = [
-	"*.json", "*.glb", "*.png", "*.svg", "*.ttf", "*.otf", "*.ogg", "*.ogv",
+	"*.json", "*.glb", "*.png", "*.svg", "*.ttf", "*.otf", "*.ogg",
 	"*-OFL.txt",
 ]
 const EXCLUDED: PackedStringArray = ["tests/*", "docs/*", "*.md", "exports/*"]
@@ -54,13 +96,14 @@ func _run() -> void:
 	_registry.load_from_directory()
 
 	await _test_menu()
-	await _test_video_slot()
 	_test_example_files()
 	await _test_panel()
 	await _test_robot_eyes()
 	await _test_dimmer()
 	await _test_perfboard()
 	await _test_station()
+	await _test_nano(NANO_BREADBOARD, 330.0)
+	await _test_nano(NANO_PERFBOARD, 470.0)
 	await _test_menu_to_saved_copy()
 	_test_project_settings()
 	_test_export_preset()
@@ -69,7 +112,7 @@ func _run() -> void:
 
 	await _frames()
 	_check("No orphan nodes are left", _orphans() <= orphans_before)
-	print("=== UI and Release Tests === %d checks, %d failures" % [_checks, _failures])
+	print("=== Menu, Examples & Release Tests: %d checks, %d failures ===" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -124,48 +167,16 @@ func _test_menu() -> void:
 		_check(node_name + " exists", menu.find_child(node_name, true, false) != null)
 	_check_eq("The version is shown", (menu.find_child("Version", true, false) as Label).text, "v" + VERSION)
 
-	var backdrop: MenuBackdrop = menu.get_node_or_null("MenuBackdrop") as MenuBackdrop
-	_check("The backdrop exists", backdrop != null)
-	if backdrop != null:
-		_check("It fills the menu", backdrop.get_global_rect() == menu.get_global_rect() and menu.size.x > 0.0)
-		_check("It lies behind the text and the dialogs",
-			backdrop.get_index() < menu.get_node("Center").get_index()
-			and backdrop.get_index() < menu.get_node("OpenProjectPanel").get_index())
-		_check_eq("It uses the documented slot", backdrop.video_path, "res://assets/video/menu_bg.ogv")
-		_check_fallback(backdrop, "Menu: ")
+	var showcase: MenuShowcase = menu.get_node_or_null("MenuShowcase") as MenuShowcase
+	_check("The live workshop is there", showcase != null and showcase.is_visible_in_tree())
+	_check("The old backdrop with its video is gone", menu.get_node_or_null("MenuBackdrop") == null
+		and menu.find_children("*", "VideoStreamPlayer", true, false).is_empty())
+	if showcase != null:
+		_check("Its camera is the one that is seen", showcase.get_camera().is_current())
+		_check("There is something on the bench", not showcase.get_parts().is_empty())
 	_close(menu)
-
-
-func _check_fallback(backdrop: MenuBackdrop, tag: String) -> void:
-	_check(tag + "no video player", backdrop.get_video_player() == null
-		and backdrop.find_children("*", "VideoStreamPlayer", true, false).is_empty())
-	var board: ColorRect = backdrop.get_node_or_null("Board") as ColorRect
-	_check(tag + "the drawn backdrop covers everything", board != null and board.visible
-		and board.material is ShaderMaterial and board.size == backdrop.size)
-	_check(tag + "it lets clicks through", backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE
-		and board.mouse_filter == Control.MOUSE_FILTER_IGNORE)
-
-
-func _test_video_slot() -> void:
-	_check("A missing video is no error", MenuBackdrop.load_video("user://no_such_video.ogv") == null)
-	var headless: bool = DisplayServer.get_name() == "headless"
-	_check_eq("Video needs a display", MenuBackdrop.can_play_video(), not headless)
-
-	var file := FileAccess.open(TEST_VIDEO, FileAccess.WRITE)
-	file.store_string("stand-in, never decoded")
-	file.close()
-	_check("A file in the slot is found", MenuBackdrop.load_video(TEST_VIDEO) is VideoStreamTheora)
-	if headless:
-		var backdrop := MenuBackdrop.new()
-		backdrop.video_path = TEST_VIDEO
-		root.add_child(backdrop)
-		await _frames()
-		_check_fallback(backdrop, "Headless with a file: ")
-		_close(backdrop)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_VIDEO))
-
 	for i: int in 3:
-		var menu: Control = _open_menu()
+		menu = _open_menu()
 		await process_frame
 		_close(menu)
 	_check("Opening the menu again and again is safe", true)
@@ -193,9 +204,11 @@ func _test_example_files() -> void:
 		_check_eq(tag + "parts", parts, EXAMPLES[stem])
 		for entry: Dictionary in data["components"]:
 			var pos_mm: Vector3 = ProjectSerializer.parse_pos_mm(entry["pos_mm"])["pos_mm"]
+			# Mounted parts stand on their board, which is on the mat itself
 			_check(tag + entry["instance_id"] + " stands on the mat, in mm",
 				WorkbenchBuilder.is_on_esd_mat(pos_mm.x, pos_mm.z)
-				and pos_mm.y == WorkbenchBuilder.ESD_MAT_TOP_Y_MM)
+				and (pos_mm.y > WorkbenchBuilder.ESD_MAT_TOP_Y_MM if entry.has("mount")
+				else pos_mm.y == WorkbenchBuilder.ESD_MAT_TOP_Y_MM))
 	_check_eq("Every example has its own name", names.size(), EXAMPLES.size())
 
 
@@ -413,6 +426,28 @@ func _test_station() -> void:
 	await _close_example(STATION)
 
 
+## The Nano runs from its battery alone, and the toggle switch turns it off and on.
+func _test_nano(stem: String, ohm: float) -> void:
+	await _open_example(stem)
+	var nano: ComponentInstance = _part("arduino_nano")
+	var led: ComponentInstance = _part("led_5mm_red")
+	_check(stem + ": USB power is off", not (nano.get_behavior() as McuBoardBehavior).is_usb_powered)
+	_check_eq(stem + ": resistor", _part("resistor_220").get_behavior().get_value(ResistorBehavior.RESISTANCE), ohm)
+	for id: String in ["arduino_nano", "switch_toggle", "resistor_220", "led_5mm_red"]:
+		_check("%s: %s is mounted" % [stem, id], _part(id).is_mounted())
+	var switch_part: ComponentInstance = _part("switch_toggle")
+	for powered: bool in [false, true]:
+		_workshop.call("_on_interactive_component_clicked", switch_part)
+		var lit: Dictionary = {}
+		for i: int in 90: # 3 s
+			_run_for(STEP_SEC)
+			lit[led.is_led_lit()] = true
+		_check_eq("%s: powered with the switch at %s" % [stem, powered], _sim.is_board_powered(nano.instance_id), powered)
+		_check_eq("%s: the LED goes on and off only with power" % stem, lit.has(true), powered)
+		_check(stem + ": it is dark at times", lit.has(false))
+	await _close_example(stem)
+
+
 ## Main menu -> Load on an example -> workshop -> Save, which must create a copy.
 func _test_menu_to_saved_copy() -> void:
 	var path: String = _example_path(EYES)
@@ -484,11 +519,11 @@ func _test_public_files() -> void:
 		],
 		"CONTRIBUTING.md": ["## Contributor license", "commercial distribution", "Steam", "sublicensable"],
 		"CREDITS.md": [
-			"esp32_wroom_32.glb", "CC BY", "esp32_c3_supermini.glb", "breadboard_830.glb", "CC0", "Inter",
+			"esp32_wroom_32.glb", "CC BY", "esp32_c3_supermini.glb", "breadboard_830.glb", "CC0", "Fira Sans",
 			"JetBrains Mono", "Open Font License", "Godot Engine", "MIT",
 		],
-		"README.md": ["Godot 4.8", "## Controls", "## License", "PolyForm Noncommercial", "0.3.0"],
-		"CHANGELOG.md": ["## [0.3.0]", "### Added"],
+		"README.md": ["Godot 4.8", "## Controls", "## License", "PolyForm Noncommercial", VERSION],
+		"CHANGELOG.md": ["## [%s]" % VERSION, "## [0.3.0]", "### Added"],
 	}
 	for file_name: String in expected:
 		var text: String = FileAccess.get_file_as_string("res://" + file_name)
@@ -529,7 +564,7 @@ func _test_font_choice() -> void:
 	_check_eq("The upright UI font wins", ThemeBuilder.pick_font_file(files, false), files[1])
 	_check_eq("The upright code font wins", ThemeBuilder.pick_font_file(files, true), files[3])
 	var bundled: Dictionary = {
-		"Inter": [ThemeBuilder.build_ui_font(), "Inter-OFL.txt"],
+		"Fira Sans": [ThemeBuilder.build_ui_font(), "FiraSans-OFL.txt"],
 		"JetBrains Mono": [ThemeBuilder.build_monospace_font(), "JetBrainsMono-OFL.txt"],
 	}
 	for font_name: String in bundled:

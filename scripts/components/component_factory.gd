@@ -3,6 +3,7 @@ extends RefCounted
 ## Instantiates ComponentInstance Node3D objects from ComponentData.
 ## Loads realistic .glb/.gltf models when present on disk (normalized to dimensions_mm via Units),
 ## and falls back cleanly to a procedural real-scale blockout mesh with pin markers and top label.
+## The look of each kind of part is up to its ComponentBehavior; the shared pieces are here.
 
 ## 1-based Godot physics layer numbers (strictly separated):
 ## Layer 1 = room/workbench/ESD mat surfaces (do not modify)
@@ -25,57 +26,19 @@ const PIN_HEIGHT_MM: float = 1.4
 const PIN_COLLIDER_RADIUS_MM: float = 1.1
 const PIN_HIGHLIGHT_RADIUS_MM: float = 1.35
 const OUTLINE_PADDING_MM: float = 1.2
+## The shell of a part on the bench ends this far below its surface. On it, the two would flicker.
+const OUTLINE_SUNK_MM: float = 0.3
 const LABEL_OFFSET_Y_MM: float = 0.18
 const LABEL_PADDING_FACTOR: float = 0.84
 const MAX_LABEL_HEIGHT_MM: float = 7.5
 const MIN_LABEL_HEIGHT_MM: float = 1.2
-## The OLED panel sits just above the display glass on the top (+Y) face.
-const OLED_SCREEN_OFFSET_Y_MM: float = 0.32
+const OUTLINE_COLOR := Color(0.22, 0.80, 1.0, 1.0)
+const SHELL_COLOR := Color(0.22, 0.76, 1.0, 0.14)
+const INVALID_OUTLINE_COLOR := Color(1.0, 0.25, 0.25, 1.0)
+const INVALID_SHELL_COLOR := Color(1.0, 0.20, 0.20, 0.38)
 const DISPLAY_GLASS_OFFSET_Z_FACTOR: float = 0.08
-
-## SG90 case, measured up from the bench. The horn sits on top and reaches up to dimensions_mm.y.
-const SERVO_BODY_LENGTH_MM: float = 22.8
-const SERVO_BODY_HEIGHT_MM: float = 22.2
-const SERVO_TAB_BOTTOM_MM: float = 15.9
-const SERVO_TAB_HEIGHT_MM: float = 2.5
-const SERVO_TAB_HOLE_X_MM: float = 13.9
-## 3-pin header on the left tab, out of reach of the horn.
-const SERVO_HEADER_SIZE_MM := Vector3(2.54, 2.5, 7.62)
-const SERVO_TAB_HOLE_RADIUS_MM: float = 1.0
-const SERVO_BOSS_HEIGHT_MM: float = 4.4
-const SERVO_SHAFT_X_MM: float = 5.5
-const SERVO_SHAFT_RADIUS_MM: float = 2.4
-const SERVO_HORN_HUB_RADIUS_MM: float = 3.4
-const SERVO_HORN_HUB_HEIGHT_MM: float = 3.2
-const SERVO_HORN_ARM_LENGTH_MM: float = 15.0
-const SERVO_HORN_ARM_WIDTH_MM: float = 4.0
-const SERVO_HORN_ARM_HEIGHT_MM: float = 1.4
-const SERVO_HORN_SCREW_HEIGHT_MM: float = 0.4
-
-## HC-SR04 lying on its back: board, two transducer cans facing up, and a 4-pin header at the front.
-const HCSR04_PCB_HEIGHT_MM: float = 1.6
-const HCSR04_CAN_RADIUS_MM: float = 8.0
-const HCSR04_CAN_X_MM: float = 13.0
-const HCSR04_MESH_RADIUS_MM: float = 6.6
-const HCSR04_MESH_RISE_MM: float = 0.3
-const HCSR04_HEADER_SIZE_MM := Vector3(10.16, 2.5, 2.54)
-const HCSR04_HEADER_Z_MM: float = 8.4
-const HCSR04_CRYSTAL_SIZE_MM := Vector3(8.0, 3.5, 3.2)
-const HCSR04_CRYSTAL_Z_MM: float = -5.5
-const HCSR04_HOLE_POS_MM := Vector2(21.0, 8.5)
-const HCSR04_HOLE_RADIUS_MM: float = 0.8
-
-const PERFBOARD_PAD_OUTER_RADIUS_MM: float = 0.95
-const PERFBOARD_PAD_HOLE_RADIUS_MM: float = 0.5
-## Rings and markings float this far off the board face so they never z-fight with it.
-const PERFBOARD_FACE_OFFSET_MM: float = 0.05
-const PERFBOARD_MOUNT_HOLE_RADIUS_MM: float = 1.6
-const PERFBOARD_MOUNT_HOLE_INSET_MM: float = 3.5
-const PERFBOARD_LABEL_HEIGHT_MM: float = 2.0
-const PERFBOARD_TITLE_HEIGHT_MM: float = 3.0
-const PERFBOARD_LABEL_GAP_MM: float = 2.6
-const PERFBOARD_RING_SEGMENTS: int = 24
-const BREADBOARD_HOLE_SIZE_MM: float = 1.0
+const PERFBOARD_PAD_OUTER_RADIUS_MM: float = PerfboardBehavior.PAD_OUTER_RADIUS_MM
+const PERFBOARD_FACE_OFFSET_MM: float = PerfboardBehavior.PAD_OFFSET_MM
 
 const PIN_TYPE_COLORS: Dictionary = {
 	"power": Color(0.88, 0.22, 0.22),
@@ -106,7 +69,7 @@ static func create_instance(
 	instance.add_child(visual_root)
 
 	var glb_loaded: bool = false
-	var sim_nodes: Dictionary = {}
+	var behavior: ComponentBehavior = ComponentBehaviors.create(data)
 	var loaded_scene: Node3D = _try_load_glb_scene(data.model_path)
 	if loaded_scene != null:
 		glb_loaded = true
@@ -115,10 +78,11 @@ static func create_instance(
 			data.model_size_mm if data.model_size_mm != Vector3.ZERO else data.dimensions_mm,
 			data.model_rotation_deg
 		)
+		if data.is_mountable() and data.get_mount_underside_mm() > 0.0:
+			BenchLegs.split_model(normalized, data)
 		visual_root.add_child(normalized)
 	else:
-		var blockout: Node3D = _build_procedural_blockout(data, sim_nodes)
-		visual_root.add_child(blockout)
+		visual_root.add_child(_build_procedural_blockout(data, behavior))
 
 	var ghost_mat: StandardMaterial3D = null
 	var selection_outline: Node3D = null
@@ -129,26 +93,7 @@ static func create_instance(
 		ghost_mat = _make_ghost_material()
 		_apply_ghost_override(visual_root, ghost_mat)
 	else:
-		if data.get_sim_type() in ["led", "rgb_led"]:
-			var led_light: OmniLight3D = _build_led_light(data)
-			instance.add_child(led_light)
-			sim_nodes["led_light"] = led_light
-			sim_nodes["led_base_color"] = data.get_sim_color("color", Color(1.0, 0.16, 0.16))
-		elif data.get_sim_type() == "buzzer":
-			var tone: PiezoTonePlayer = PiezoTonePlayer.create(
-				data.get_sim_float("frequency_hz", 2000.0)
-			)
-			instance.add_child(tone)
-			sim_nodes["buzzer_tone"] = tone
-		elif data.get_sim_type() == "oled_ssd1306":
-			var screen := OledScreen.new()
-			screen.position = Units.mm_v3(
-				0.0,
-				data.dimensions_mm.y + OLED_SCREEN_OFFSET_Y_MM,
-				data.dimensions_mm.z * DISPLAY_GLASS_OFFSET_Z_FACTOR
-			)
-			instance.add_child(screen)
-			sim_nodes["oled_screen"] = screen
+		behavior.attach_nodes(instance)
 
 		selection_outline = _build_selection_outline(data.dimensions_mm)
 		instance.add_child(selection_outline)
@@ -175,10 +120,9 @@ static func create_instance(
 		selection_outline,
 		ghost_mat,
 		pin_colliders,
-		pin_highlight
+		pin_highlight,
+		behavior
 	)
-	if not as_ghost:
-		instance.setup_simulation_visuals(sim_nodes)
 	return instance
 
 
@@ -292,58 +236,38 @@ static func _transform_aabb(aabb: AABB, xform: Transform3D) -> AABB:
 	return out
 
 
-static func _build_procedural_blockout(data: ComponentData, sim_nodes: Dictionary = {}) -> Node3D:
+static func _build_procedural_blockout(data: ComponentData, behavior: ComponentBehavior) -> Node3D:
 	var blockout := Node3D.new()
 	blockout.name = "ProceduralBlockout"
+	behavior.build_model(blockout)
+	behavior.build_pin_visuals(blockout)
+	if behavior.has_top_label():
+		_add_top_label(blockout, data)
+	return blockout
 
-	if data.has_perfboard_grid():
-		_build_perfboard_geometry(blockout, data)
-		return blockout
 
-	var dims_mm: Vector3 = data.dimensions_mm
-	var sim_type: String = data.get_sim_type()
+## Main physical envelope box sitting flush on Y = 0.
+static func build_box_body(parent: Node3D, data: ComponentData) -> void:
+	var body_mesh := MeshInstance3D.new()
+	body_mesh.name = "BodyMesh"
+	var box := BoxMesh.new()
+	box.size = Units.mm_vec(data.dimensions_mm)
+	body_mesh.mesh = box
+	body_mesh.position = Units.mm_v3(0.0, data.dimensions_mm.y * 0.5, 0.0)
 
-	if sim_type == "led" or sim_type == "rgb_led":
-		_build_led_geometry(blockout, data, sim_nodes)
-	elif sim_type == "potentiometer":
-		_build_potentiometer_geometry(blockout, data, sim_nodes)
-	elif sim_type == "button":
-		_build_button_geometry(blockout, data, sim_nodes)
-	elif sim_type == "buzzer":
-		_build_buzzer_geometry(blockout, data, sim_nodes)
-	elif sim_type == "servo":
-		_build_servo_geometry(blockout, data, sim_nodes)
-	elif sim_type == "hcsr04":
-		_build_hcsr04_geometry(blockout, data)
-	else:
-		var body_size_units: Vector3 = Units.mm_vec(dims_mm)
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = data.blockout_color
+	body_mat.roughness = 0.68 if data.category == "Breadboards" else 0.48
+	body_mat.metallic = 0.0 if data.category == "Breadboards" else 0.08
+	body_mesh.material_override = body_mat
+	parent.add_child(body_mesh)
 
-		# Main physical envelope box sitting flush on Y = 0
-		var body_mesh := MeshInstance3D.new()
-		body_mesh.name = "BodyMesh"
-		var box := BoxMesh.new()
-		box.size = body_size_units
-		body_mesh.mesh = box
-		body_mesh.position = Units.mm_v3(0.0, dims_mm.y * 0.5, 0.0)
 
-		var body_mat := StandardMaterial3D.new()
-		body_mat.albedo_color = data.blockout_color
-		body_mat.roughness = 0.68 if data.category == "Breadboards" else 0.48
-		body_mat.metallic = 0.0 if data.category == "Breadboards" else 0.08
-		body_mesh.material_override = body_mat
-		blockout.add_child(body_mesh)
-
-		# Subtle category-specific visual cues strictly inside the footprint
-		_add_category_accents(blockout, data, sim_nodes)
-
-	if data.has_breadboard_grid():
-		blockout.add_child(_build_breadboard_holes(data))
-		return blockout
-
-	# Pin header visual cues
+## Pin header visual cues.
+static func add_pin_markers(parent: Node3D, data: ComponentData) -> void:
 	var pin_markers := Node3D.new()
 	pin_markers.name = "PinMarkers"
-	blockout.add_child(pin_markers)
+	parent.add_child(pin_markers)
 
 	var pin_box := BoxMesh.new()
 	pin_box.size = Units.mm_v3(PIN_WIDTH_MM, PIN_HEIGHT_MM, PIN_WIDTH_MM)
@@ -366,579 +290,42 @@ static func _build_procedural_blockout(data: ComponentData, sim_nodes: Dictionar
 		marker.mesh = pin_box
 		marker.material_override = type_materials[pin_type] as StandardMaterial3D
 		# Place pin cue cleanly near its declared pos_mm (resting visibly on top/edge of blockout)
-		marker.position = Units.mm_vec(get_pin_local_anchor_mm(pos_mm, dims_mm))
+		marker.position = Units.mm_vec(get_pin_local_anchor_mm(pos_mm, data.dimensions_mm))
 		pin_markers.add_child(marker)
 
-	# Subtle top silkscreen label (skipped where a dome, cap or knob occupies the top face)
-	if not (sim_type in ["led", "rgb_led", "button", "potentiometer", "buzzer", "servo", "hcsr04"]):
-		var label := Label3D.new()
-		label.name = "ComponentLabel"
-		label.text = data.name
-		label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-		label.no_depth_test = false
-		label.shaded = false
-		label.double_sided = false
-		label.font_size = 48
-		label.outline_size = 6
-		label.outline_modulate = Color(0.05, 0.06, 0.08, 0.92)
-		label.modulate = (
-			Color(0.14, 0.17, 0.22)
-			if data.blockout_color.get_luminance() > 0.55
-			else Color(0.92, 0.95, 0.98)
-		)
-		label.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		label.position = Units.mm_v3(0.0, dims_mm.y + LABEL_OFFSET_Y_MM, 0.0)
 
-		# Fit label cleanly inside component's top footprint
-		var approx_chars: float = maxf(float(data.name.length()), 4.0)
-		var max_w_mm: float = dims_mm.x * LABEL_PADDING_FACTOR
-		var max_h_mm: float = clampf(dims_mm.z * 0.38, MIN_LABEL_HEIGHT_MM, MAX_LABEL_HEIGHT_MM)
-		var char_fit_h_mm: float = max_w_mm / (approx_chars * 0.62)
-		var target_text_h_mm: float = minf(max_h_mm, char_fit_h_mm)
-		label.pixel_size = Units.mm(target_text_h_mm) / float(label.font_size)
-		blockout.add_child(label)
-
-	return blockout
-
-
-## Double-sided perfboard: FR4 plate, 4 corner mounting holes, silkscreen on both faces and one
-## MultiMeshInstance3D of pad rings per face (constant draw calls however many pads there are).
-static func _build_perfboard_geometry(parent: Node3D, data: ComponentData) -> void:
-	var dims: Vector3 = data.dimensions_mm
-
-	var plate := MeshInstance3D.new()
-	plate.name = "BodyMesh"
-	var plate_box := BoxMesh.new()
-	plate_box.size = Units.mm_vec(dims)
-	plate.mesh = plate_box
-	plate.position = Units.mm_v3(0.0, dims.y * 0.5, 0.0)
-	var plate_mat := StandardMaterial3D.new()
-	plate_mat.albedo_color = data.blockout_color
-	plate_mat.roughness = 0.45
-	plate.material_override = plate_mat
-	parent.add_child(plate)
-
-	var copper_mat := StandardMaterial3D.new()
-	copper_mat.albedo_color = Color(0.86, 0.56, 0.30)
-	copper_mat.metallic = 0.45
-	copper_mat.roughness = 0.35
-	var hole_mat := StandardMaterial3D.new()
-	hole_mat.albedo_color = Color(0.02, 0.025, 0.02)
-	hole_mat.roughness = 1.0
-
-	var ring_mesh: ArrayMesh = _build_pad_ring_mesh(copper_mat, hole_mat)
-	parent.add_child(_build_perfboard_pads("PadRingsTop", data, ring_mesh, false))
-	parent.add_child(_build_perfboard_pads("PadRingsBottom", data, ring_mesh, true))
-
-	# Mounting holes are drawn as dark plugs that show on both faces
-	var hole_cyl := CylinderMesh.new()
-	hole_cyl.top_radius = Units.mm(PERFBOARD_MOUNT_HOLE_RADIUS_MM)
-	hole_cyl.bottom_radius = Units.mm(PERFBOARD_MOUNT_HOLE_RADIUS_MM)
-	hole_cyl.height = Units.mm(dims.y + PERFBOARD_FACE_OFFSET_MM * 2.0)
-	hole_cyl.radial_segments = PERFBOARD_RING_SEGMENTS
-	var hole_x_mm: float = dims.x * 0.5 - PERFBOARD_MOUNT_HOLE_INSET_MM
-	var hole_z_mm: float = dims.z * 0.5 - PERFBOARD_MOUNT_HOLE_INSET_MM
-	for i: int in range(4):
-		var hole := MeshInstance3D.new()
-		hole.name = "MountingHole_%d" % (i + 1)
-		hole.mesh = hole_cyl
-		hole.material_override = hole_mat
-		hole.position = Units.mm_v3(
-			hole_x_mm if i % 2 == 1 else -hole_x_mm, dims.y * 0.5, hole_z_mm if i >= 2 else -hole_z_mm
-		)
-		parent.add_child(hole)
-
-	# Silkscreen: title plus the first and last column letter and row number, readable on each face
-	var grid: Dictionary = data.perfboard_grid
-	var last_col: int = int(grid["cols"]) - 1
-	var last_row: int = int(grid["rows"]) - 1
-	var first_mm: Vector2 = data.get_perfboard_first_pad_mm()
-	var last_mm: Vector2 = first_mm + Vector2(last_col, last_row) * float(grid["pitch_mm"])
-	var letters_z_mm: float = first_mm.y - PERFBOARD_LABEL_GAP_MM
-	var numbers_x_mm: float = first_mm.x - PERFBOARD_LABEL_GAP_MM
-	var title_z_mm: float = (last_mm.y + dims.z * 0.5) * 0.5
-	for bottom: bool in [false, true]:
-		var title: String = "SOLDER SIDE" if bottom else data.name
-		for spec: Array in [
-			[title, 0.0, title_z_mm, PERFBOARD_TITLE_HEIGHT_MM],
-			[ComponentData.get_perfboard_pad_id(0, 0).left(1), first_mm.x, letters_z_mm, PERFBOARD_LABEL_HEIGHT_MM],
-			[ComponentData.get_perfboard_pad_id(last_col, 0).left(1), last_mm.x, letters_z_mm, PERFBOARD_LABEL_HEIGHT_MM],
-			["1", numbers_x_mm, first_mm.y, PERFBOARD_LABEL_HEIGHT_MM],
-			[str(last_row + 1), numbers_x_mm, last_mm.y, PERFBOARD_LABEL_HEIGHT_MM],
-		]:
-			var label := Label3D.new()
-			label.name = "SilkscreenBottom" if bottom else "SilkscreenTop"
-			label.text = spec[0]
-			label.shaded = false
-			label.double_sided = false
-			label.font_size = 48
-			label.outline_size = 0
-			label.modulate = Color(0.92, 0.95, 0.92)
-			label.pixel_size = Units.mm(spec[3]) / float(label.font_size)
-			label.rotation_degrees = Vector3(90.0 if bottom else -90.0, 0.0, 0.0)
-			label.position = Units.mm_v3(
-				spec[1],
-				-PERFBOARD_FACE_OFFSET_MM if bottom else dims.y + PERFBOARD_FACE_OFFSET_MM,
-				spec[2]
-			)
-			parent.add_child(label, true)
-
-
-static func _build_perfboard_pads(
-	node_name: String, data: ComponentData, ring_mesh: Mesh, bottom: bool
-) -> MultiMeshInstance3D:
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = ring_mesh
-	multimesh.instance_count = data.pins.size()
-	var facing: Basis = ComponentInstance.BOARD_FLIP_BASIS if bottom else Basis.IDENTITY
-	var y_mm: float = (
-		-PERFBOARD_FACE_OFFSET_MM if bottom else data.dimensions_mm.y + PERFBOARD_FACE_OFFSET_MM
+## Subtle top silkscreen label.
+static func _add_top_label(parent: Node3D, data: ComponentData) -> void:
+	var dims_mm: Vector3 = data.dimensions_mm
+	var label := Label3D.new()
+	label.name = "ComponentLabel"
+	label.text = data.name
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	label.no_depth_test = false
+	label.shaded = false
+	label.double_sided = false
+	label.font_size = 48
+	label.outline_size = 6
+	label.outline_modulate = Color(0.05, 0.06, 0.08, 0.92)
+	label.modulate = (
+		Color(0.14, 0.17, 0.22)
+		if data.blockout_color.get_luminance() > 0.55
+		else Color(0.92, 0.95, 0.98)
 	)
-	for i: int in range(data.pins.size()):
-		var pos_mm: Vector3 = data.pins[i]["pos_mm"] as Vector3
-		multimesh.set_instance_transform(
-			i, Transform3D(facing, Units.mm_v3(pos_mm.x, y_mm, pos_mm.z))
-		)
-	var node := MultiMeshInstance3D.new()
-	node.name = node_name
-	node.multimesh = multimesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
+	label.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	label.position = Units.mm_v3(0.0, dims_mm.y + LABEL_OFFSET_Y_MM, 0.0)
+
+	# Fit label cleanly inside component's top footprint
+	var approx_chars: float = maxf(float(data.name.length()), 4.0)
+	var max_w_mm: float = dims_mm.x * LABEL_PADDING_FACTOR
+	var max_h_mm: float = clampf(dims_mm.z * 0.38, MIN_LABEL_HEIGHT_MM, MAX_LABEL_HEIGHT_MM)
+	var char_fit_h_mm: float = max_w_mm / (approx_chars * 0.62)
+	var target_text_h_mm: float = minf(max_h_mm, char_fit_h_mm)
+	label.pixel_size = Units.mm(target_text_h_mm) / float(label.font_size)
+	parent.add_child(label)
 
 
-## All holes of a breadboard without a model, as one MultiMesh of dark squares.
-static func _build_breadboard_holes(data: ComponentData) -> MultiMeshInstance3D:
-	var hole_mat := StandardMaterial3D.new()
-	hole_mat.albedo_color = Color(0.10, 0.10, 0.11)
-	hole_mat.roughness = 1.0
-	var hole_mesh := PlaneMesh.new()
-	hole_mesh.size = Units.mm_vec2(Vector2.ONE * BREADBOARD_HOLE_SIZE_MM)
-	hole_mesh.material = hole_mat
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = hole_mesh
-	multimesh.instance_count = data.pins.size()
-	for i: int in range(data.pins.size()):
-		var pos_mm: Vector3 = data.pins[i]["pos_mm"] as Vector3
-		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Units.mm_v3(
-			pos_mm.x, data.dimensions_mm.y + PERFBOARD_FACE_OFFSET_MM, pos_mm.z
-		)))
-	var node := MultiMeshInstance3D.new()
-	node.name = "BreadboardHoles"
-	node.multimesh = multimesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
-
-
-## One flat pad facing +Y: surface 0 is the copper ring, surface 1 the dark drill hole.
-static func _build_pad_ring_mesh(copper: Material, hole: Material) -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	for spec: Array in [
-		[PERFBOARD_PAD_HOLE_RADIUS_MM, PERFBOARD_PAD_OUTER_RADIUS_MM, copper],
-		[0.0, PERFBOARD_PAD_HOLE_RADIUS_MM, hole],
-	]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_material(spec[2])
-		st.set_normal(Vector3.UP)
-		for i: int in range(PERFBOARD_RING_SEGMENTS):
-			var dir_a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / PERFBOARD_RING_SEGMENTS)
-			var dir_b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / PERFBOARD_RING_SEGMENTS)
-			var inner: float = Units.mm(spec[0])
-			var outer: float = Units.mm(spec[1])
-			# Clockwise seen from above, which is Godot's front face
-			for vertex: Vector3 in [
-				dir_a * outer, dir_a * inner, dir_b * outer,
-				dir_b * outer, dir_a * inner, dir_b * inner,
-			]:
-				st.add_vertex(vertex)
-		st.commit(mesh)
-	return mesh
-
-
-static func _build_led_geometry(parent: Node3D, data: ComponentData, sim_nodes: Dictionary) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var base_col: Color = data.get_sim_color("color", data.blockout_color)
-
-	# Flange collar sitting flush on Y = 0
-	var collar_h_mm: float = minf(1.0, dims.y * 0.2)
-	var collar_r_mm: float = minf(dims.x, dims.z) * 0.5
-	var collar := MeshInstance3D.new()
-	collar.name = "BodyMesh"
-	var collar_cyl := CylinderMesh.new()
-	collar_cyl.top_radius = Units.mm(collar_r_mm)
-	collar_cyl.bottom_radius = Units.mm(collar_r_mm)
-	collar_cyl.height = Units.mm(collar_h_mm)
-	collar_cyl.radial_segments = 24
-	collar.mesh = collar_cyl
-	collar.position = Units.mm_v3(0.0, collar_h_mm * 0.5, 0.0)
-
-	var collar_mat := StandardMaterial3D.new()
-	collar_mat.albedo_color = base_col.darkened(0.55)
-	collar_mat.roughness = 0.28
-	collar_mat.metallic = 0.05
-	collar.material_override = collar_mat
-	parent.add_child(collar)
-
-	# Hemispherical-top LED bulb capsule (unique material per instance for live glow)
-	var bulb_r_mm: float = minf(dims.x, dims.z) * 0.43
-	var bulb_h_mm: float = maxf(dims.y - collar_h_mm, bulb_r_mm * 2.0)
-	var bulb := MeshInstance3D.new()
-	bulb.name = "LEDBulbMesh"
-	var capsule := CapsuleMesh.new()
-	capsule.radius = Units.mm(bulb_r_mm)
-	capsule.height = Units.mm(bulb_h_mm)
-	capsule.radial_segments = 24
-	capsule.rings = 8
-	bulb.mesh = capsule
-	bulb.position = Units.mm_v3(0.0, collar_h_mm + bulb_h_mm * 0.5, 0.0)
-
-	var bulb_mat := StandardMaterial3D.new()
-	bulb_mat.albedo_color = base_col.darkened(0.45)
-	bulb_mat.roughness = 0.14
-	bulb_mat.metallic = 0.0
-	bulb_mat.emission_enabled = false
-	if data.get_sim_type() == "rgb_led":
-		bulb_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bulb_mat.albedo_color = ComponentInstance.RGB_LED_OFF_COLOR
-	bulb.material_override = bulb_mat
-	parent.add_child(bulb)
-
-	sim_nodes["led_bulb_material"] = bulb_mat
-	sim_nodes["led_base_color"] = base_col
-
-
-static func _build_led_light(data: ComponentData) -> OmniLight3D:
-	var light := OmniLight3D.new()
-	light.name = "LEDLight"
-	light.position = Units.mm_v3(0.0, data.dimensions_mm.y * 0.65, 0.0)
-	light.light_color = data.get_sim_color("color", Color(1.0, 0.16, 0.16))
-	light.light_energy = ComponentInstance.LED_LIGHT_ENERGY
-	light.omni_range = Units.mm(ComponentInstance.LED_LIGHT_RANGE_MM)
-	light.omni_attenuation = 0.7
-	light.shadow_enabled = false
-	light.visible = false
-	return light
-
-
-static func _build_button_geometry(parent: Node3D, data: ComponentData, sim_nodes: Dictionary) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var housing_h_mm: float = dims.y * 0.66
-	var bezel_h_mm: float = 0.3
-	var cap_h_mm: float = maxf(dims.y - housing_h_mm, 1.0)
-	var cap_r_mm: float = minf(dims.x, dims.z) * 0.29
-
-	# Base housing resting on Y = 0
-	var housing := MeshInstance3D.new()
-	housing.name = "BodyMesh"
-	var hbox := BoxMesh.new()
-	hbox.size = Units.mm_v3(dims.x, housing_h_mm, dims.z)
-	housing.mesh = hbox
-	housing.position = Units.mm_v3(0.0, housing_h_mm * 0.5, 0.0)
-
-	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = data.blockout_color
-	hmat.roughness = 0.52
-	hmat.metallic = 0.10
-	housing.material_override = hmat
-	parent.add_child(housing)
-
-	# Metallic retaining bezel on top of housing
-	var bezel := MeshInstance3D.new()
-	bezel.name = "ButtonBezel"
-	var bbox := BoxMesh.new()
-	bbox.size = Units.mm_v3(dims.x * 0.86, bezel_h_mm, dims.z * 0.86)
-	bezel.mesh = bbox
-	bezel.position = Units.mm_v3(0.0, housing_h_mm + bezel_h_mm * 0.5, 0.0)
-
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(0.74, 0.77, 0.82)
-	bmat.metallic = 0.80
-	bmat.roughness = 0.26
-	bezel.material_override = bmat
-	parent.add_child(bezel)
-
-	# Interactive round tactile cap (moves down by BUTTON_PRESS_TRAVEL_MM when latched ON)
-	var cap_rest_y_mm: float = dims.y - cap_h_mm * 0.5
-	var cap := MeshInstance3D.new()
-	cap.name = "ButtonCapMesh"
-	var cap_cyl := CylinderMesh.new()
-	cap_cyl.top_radius = Units.mm(cap_r_mm)
-	cap_cyl.bottom_radius = Units.mm(cap_r_mm)
-	cap_cyl.height = Units.mm(cap_h_mm)
-	cap_cyl.radial_segments = 20
-	cap.mesh = cap_cyl
-	cap.position = Units.mm_v3(0.0, cap_rest_y_mm, 0.0)
-
-	var cap_mat := StandardMaterial3D.new()
-	cap_mat.albedo_color = ComponentInstance.BUTTON_CAP_RELEASED_COLOR
-	cap_mat.roughness = 0.42
-	cap_mat.metallic = 0.06
-	cap.material_override = cap_mat
-	parent.add_child(cap)
-
-	sim_nodes["button_cap"] = cap
-	sim_nodes["button_cap_material"] = cap_mat
-	sim_nodes["button_cap_rest_y_mm"] = cap_rest_y_mm
-
-
-## Rotary potentiometer: square housing, metal bushing and a knob that turns about Y.
-## The knob's pointer faces local -Z at the middle of its travel.
-static func _build_potentiometer_geometry(
-	parent: Node3D, data: ComponentData, sim_nodes: Dictionary
-) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var pointer_h_mm: float = 0.4
-	var housing_h_mm: float = dims.y * 0.45
-	var bushing_h_mm: float = dims.y * 0.10
-	var knob_h_mm: float = dims.y - housing_h_mm - bushing_h_mm - pointer_h_mm
-	var knob_r_mm: float = minf(dims.x, dims.z) * 0.36
-
-	var housing := MeshInstance3D.new()
-	housing.name = "BodyMesh"
-	var housing_box := BoxMesh.new()
-	housing_box.size = Units.mm_v3(dims.x, housing_h_mm, dims.z)
-	housing.mesh = housing_box
-	housing.position = Units.mm_v3(0.0, housing_h_mm * 0.5, 0.0)
-	var housing_mat := StandardMaterial3D.new()
-	housing_mat.albedo_color = data.blockout_color
-	housing_mat.roughness = 0.50
-	housing_mat.metallic = 0.08
-	housing.material_override = housing_mat
-	parent.add_child(housing)
-
-	var bushing := MeshInstance3D.new()
-	bushing.name = "PotBushing"
-	var bushing_cyl := CylinderMesh.new()
-	bushing_cyl.top_radius = Units.mm(knob_r_mm * 0.72)
-	bushing_cyl.bottom_radius = Units.mm(knob_r_mm * 0.72)
-	bushing_cyl.height = Units.mm(bushing_h_mm)
-	bushing_cyl.radial_segments = 24
-	bushing.mesh = bushing_cyl
-	bushing.position = Units.mm_v3(0.0, housing_h_mm + bushing_h_mm * 0.5, 0.0)
-	var bushing_mat := StandardMaterial3D.new()
-	bushing_mat.albedo_color = Color(0.74, 0.77, 0.82)
-	bushing_mat.metallic = 0.80
-	bushing_mat.roughness = 0.26
-	bushing.material_override = bushing_mat
-	parent.add_child(bushing)
-
-	var knob := MeshInstance3D.new()
-	knob.name = "PotKnobMesh"
-	var knob_cyl := CylinderMesh.new()
-	knob_cyl.top_radius = Units.mm(knob_r_mm * 0.90)
-	knob_cyl.bottom_radius = Units.mm(knob_r_mm)
-	knob_cyl.height = Units.mm(knob_h_mm)
-	knob_cyl.radial_segments = 24
-	knob.mesh = knob_cyl
-	knob.position = Units.mm_v3(0.0, housing_h_mm + bushing_h_mm + knob_h_mm * 0.5, 0.0)
-	var knob_mat := StandardMaterial3D.new()
-	knob_mat.albedo_color = Color(0.12, 0.13, 0.16)
-	knob_mat.roughness = 0.46
-	knob.material_override = knob_mat
-	parent.add_child(knob)
-
-	var pointer := MeshInstance3D.new()
-	pointer.name = "PotKnobPointer"
-	var pointer_len_mm: float = knob_r_mm * 0.80
-	var pointer_box := BoxMesh.new()
-	pointer_box.size = Units.mm_v3(1.0, pointer_h_mm, pointer_len_mm)
-	pointer.mesh = pointer_box
-	pointer.position = Units.mm_v3(0.0, (knob_h_mm + pointer_h_mm) * 0.5, -pointer_len_mm * 0.5)
-	var pointer_mat := StandardMaterial3D.new()
-	pointer_mat.albedo_color = Color(0.96, 0.97, 0.98)
-	pointer_mat.roughness = 0.40
-	pointer.material_override = pointer_mat
-	knob.add_child(pointer)
-
-	sim_nodes["pot_knob"] = knob
-
-
-## Round piezo buzzer: cylinder body, top sound hole, "+" mark on the POS side and a thin ring that
-## glows while the buzzer sounds.
-static func _build_buzzer_geometry(
-	parent: Node3D, data: ComponentData, sim_nodes: Dictionary
-) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var body_r_mm: float = minf(dims.x, dims.z) * 0.5
-	var ring_thickness_mm: float = 0.6
-	# The ring is half sunk into the lid, so its crest is the highest point of the part
-	var body_h_mm: float = dims.y - ring_thickness_mm * 0.5
-
-	var body := MeshInstance3D.new()
-	body.name = "BodyMesh"
-	var body_cyl := CylinderMesh.new()
-	body_cyl.top_radius = Units.mm(body_r_mm)
-	body_cyl.bottom_radius = Units.mm(body_r_mm)
-	body_cyl.height = Units.mm(body_h_mm)
-	body_cyl.radial_segments = 40
-	body.mesh = body_cyl
-	body.position = Units.mm_v3(0.0, body_h_mm * 0.5, 0.0)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = data.blockout_color
-	body_mat.roughness = 0.42
-	body.material_override = body_mat
-	parent.add_child(body)
-
-	var ring := MeshInstance3D.new()
-	ring.name = "BuzzerRing"
-	var torus := TorusMesh.new()
-	torus.outer_radius = Units.mm(body_r_mm * 0.62)
-	torus.inner_radius = Units.mm(body_r_mm * 0.62 - ring_thickness_mm)
-	torus.rings = 40
-	torus.ring_segments = 10
-	ring.mesh = torus
-	ring.position = Units.mm_v3(0.0, body_h_mm, 0.0)
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = ComponentInstance.BUZZER_RING_IDLE_COLOR
-	ring_mat.roughness = 0.35
-	ring.material_override = ring_mat
-	parent.add_child(ring)
-
-	var hole := MeshInstance3D.new()
-	hole.name = "BuzzerSoundHole"
-	var hole_cyl := CylinderMesh.new()
-	hole_cyl.top_radius = Units.mm(1.3)
-	hole_cyl.bottom_radius = Units.mm(1.3)
-	hole_cyl.height = Units.mm(0.1)
-	hole_cyl.radial_segments = 24
-	hole.mesh = hole_cyl
-	hole.position = Units.mm_v3(0.0, body_h_mm, 0.0)
-	var hole_mat := StandardMaterial3D.new()
-	hole_mat.albedo_color = Color(0.003, 0.003, 0.004)
-	hole_mat.roughness = 1.0
-	hole.material_override = hole_mat
-	parent.add_child(hole)
-
-	var mark_mat := StandardMaterial3D.new()
-	mark_mat.albedo_color = Color(0.90, 0.91, 0.93)
-	mark_mat.roughness = 0.6
-	for size_mm: Vector3 in [Vector3(1.4, 0.1, 0.35), Vector3(0.35, 0.1, 1.4)]:
-		var bar := MeshInstance3D.new()
-		bar.name = "PolarityMark"
-		var bar_box := BoxMesh.new()
-		bar_box.size = Units.mm_vec(size_mm)
-		bar.mesh = bar_box
-		bar.position = Units.mm_v3(-body_r_mm * 0.57, body_h_mm, body_r_mm * 0.57)
-		bar.material_override = mark_mat
-		parent.add_child(bar)
-
-	sim_nodes["buzzer_ring_material"] = ring_mat
-
-
-## SG90: case with two mounting tabs, gearbox boss, and a one-armed horn on a pivot at the output
-## shaft. The arm turns above everything else on the part, so no angle can reach the case or the mat.
-static func _build_servo_geometry(
-	parent: Node3D, data: ComponentData, sim_nodes: Dictionary
-) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var case_mat := StandardMaterial3D.new()
-	case_mat.albedo_color = data.blockout_color
-	case_mat.roughness = 0.38
-	var dark_mat := StandardMaterial3D.new()
-	dark_mat.albedo_color = Color(0.03, 0.04, 0.06)
-	dark_mat.roughness = 0.8
-	var horn_mat := StandardMaterial3D.new()
-	horn_mat.albedo_color = Color(0.93, 0.94, 0.95)
-	horn_mat.roughness = 0.45
-	var metal_mat := StandardMaterial3D.new()
-	metal_mat.albedo_color = Color(0.72, 0.75, 0.79)
-	metal_mat.metallic = 0.8
-	metal_mat.roughness = 0.3
-
-	_add_box(parent, "BodyMesh", case_mat,
-		Vector3(SERVO_BODY_LENGTH_MM, SERVO_BODY_HEIGHT_MM, dims.z),
-		Vector3(0.0, SERVO_BODY_HEIGHT_MM * 0.5, 0.0))
-	var tab_y_mm: float = SERVO_TAB_BOTTOM_MM + SERVO_TAB_HEIGHT_MM * 0.5
-	var tab_length_mm: float = (dims.x - SERVO_BODY_LENGTH_MM) * 0.5
-	for side: float in [-1.0, 1.0]:
-		_add_box(parent, "ServoTab", case_mat,
-			Vector3(tab_length_mm, SERVO_TAB_HEIGHT_MM, dims.z),
-			Vector3(side * (dims.x - tab_length_mm) * 0.5, tab_y_mm, 0.0))
-	_add_cylinder(parent, "ServoTabHole", dark_mat,
-		SERVO_TAB_HOLE_RADIUS_MM, SERVO_TAB_HEIGHT_MM + 0.1,
-		Vector3(SERVO_TAB_HOLE_X_MM, tab_y_mm, 0.0))
-	_add_box(parent, "ServoHeader", dark_mat, SERVO_HEADER_SIZE_MM, Vector3(
-		-SERVO_TAB_HOLE_X_MM,
-		SERVO_TAB_BOTTOM_MM + SERVO_TAB_HEIGHT_MM + SERVO_HEADER_SIZE_MM.y * 0.5,
-		0.0
-	))
-
-	# Gearbox boss: the large gear under the shaft and the small one beside it
-	var boss_y_mm: float = SERVO_BODY_HEIGHT_MM + SERVO_BOSS_HEIGHT_MM * 0.5
-	var boss_radius_mm: float = SERVO_BODY_LENGTH_MM * 0.5 - SERVO_SHAFT_X_MM
-	_add_cylinder(parent, "ServoBoss", case_mat, minf(boss_radius_mm, dims.z * 0.5),
-		SERVO_BOSS_HEIGHT_MM, Vector3(SERVO_SHAFT_X_MM, boss_y_mm, 0.0))
-	_add_cylinder(parent, "ServoSmallBoss", case_mat, dims.z * 0.22,
-		SERVO_BOSS_HEIGHT_MM, Vector3(SERVO_SHAFT_X_MM - dims.z * 0.5, boss_y_mm, 0.0))
-
-	var hub_top_mm: float = dims.y - SERVO_HORN_SCREW_HEIGHT_MM
-	var boss_top_mm: float = SERVO_BODY_HEIGHT_MM + SERVO_BOSS_HEIGHT_MM
-	# The shaft ends inside the hub, so their faces never share a plane
-	var shaft_top_mm: float = hub_top_mm - SERVO_HORN_HUB_HEIGHT_MM * 0.5
-	_add_cylinder(parent, "ServoShaft", metal_mat, SERVO_SHAFT_RADIUS_MM,
-		shaft_top_mm - boss_top_mm,
-		Vector3(SERVO_SHAFT_X_MM, (shaft_top_mm + boss_top_mm) * 0.5, 0.0))
-
-	# Everything below turns about the shaft. At 90 degrees the arm points to the rear.
-	var pivot := Node3D.new()
-	pivot.name = "ServoHornPivot"
-	pivot.position = Units.mm_v3(SERVO_SHAFT_X_MM, hub_top_mm, 0.0)
-	parent.add_child(pivot)
-	_add_cylinder(pivot, "ServoHornHub", horn_mat, SERVO_HORN_HUB_RADIUS_MM,
-		SERVO_HORN_HUB_HEIGHT_MM, Vector3(0.0, -SERVO_HORN_HUB_HEIGHT_MM * 0.5, 0.0))
-	var arm_y_mm: float = -SERVO_HORN_ARM_HEIGHT_MM * 0.5
-	var tip_radius_mm: float = SERVO_HORN_ARM_WIDTH_MM * 0.5
-	var tip_z_mm: float = tip_radius_mm - SERVO_HORN_ARM_LENGTH_MM
-	_add_box(pivot, "ServoHornArm", horn_mat,
-		Vector3(SERVO_HORN_ARM_WIDTH_MM, SERVO_HORN_ARM_HEIGHT_MM, -tip_z_mm),
-		Vector3(0.0, arm_y_mm, tip_z_mm * 0.5))
-	_add_cylinder(pivot, "ServoHornTip", horn_mat, tip_radius_mm, SERVO_HORN_ARM_HEIGHT_MM,
-		Vector3(0.0, arm_y_mm, tip_z_mm))
-	for i: int in range(3):
-		_add_cylinder(pivot, "ServoHornHole", dark_mat, 0.5, SERVO_HORN_ARM_HEIGHT_MM + 0.1,
-			Vector3(0.0, arm_y_mm, tip_z_mm + 2.5 * float(i)))
-	_add_cylinder(pivot, "ServoHornScrew", metal_mat, 1.5, SERVO_HORN_SCREW_HEIGHT_MM,
-		Vector3(0.0, SERVO_HORN_SCREW_HEIGHT_MM * 0.5, 0.0))
-	sim_nodes["servo_horn_pivot"] = pivot
-
-
-## HC-SR04: blue board with the two ultrasonic transducers (transmitter left, receiver right), the
-## crystal between them and the pin header at the front edge.
-static func _build_hcsr04_geometry(parent: Node3D, data: ComponentData) -> void:
-	var dims: Vector3 = data.dimensions_mm
-	var board_mat := StandardMaterial3D.new()
-	board_mat.albedo_color = data.blockout_color
-	board_mat.roughness = 0.45
-	var can_mat := StandardMaterial3D.new()
-	can_mat.albedo_color = Color(0.76, 0.78, 0.81)
-	can_mat.metallic = 0.8
-	can_mat.roughness = 0.3
-	var dark_mat := StandardMaterial3D.new()
-	dark_mat.albedo_color = Color(0.05, 0.06, 0.07)
-	dark_mat.roughness = 0.8
-
-	_add_box(parent, "BodyMesh", board_mat, Vector3(dims.x, HCSR04_PCB_HEIGHT_MM, dims.z),
-		Vector3(0.0, HCSR04_PCB_HEIGHT_MM * 0.5, 0.0))
-	var can_top_mm: float = dims.y - HCSR04_MESH_RISE_MM
-	for spec: Array in [["Transmitter", -HCSR04_CAN_X_MM], ["Receiver", HCSR04_CAN_X_MM]]:
-		_add_cylinder(parent, spec[0], can_mat, HCSR04_CAN_RADIUS_MM,
-			can_top_mm - HCSR04_PCB_HEIGHT_MM,
-			Vector3(spec[1], (can_top_mm + HCSR04_PCB_HEIGHT_MM) * 0.5, 0.0))
-		_add_cylinder(parent, spec[0] + "Mesh", dark_mat, HCSR04_MESH_RADIUS_MM, HCSR04_MESH_RISE_MM,
-			Vector3(spec[1], can_top_mm + HCSR04_MESH_RISE_MM * 0.5, 0.0))
-	_add_box(parent, "Crystal", can_mat, HCSR04_CRYSTAL_SIZE_MM,
-		Vector3(0.0, HCSR04_PCB_HEIGHT_MM + HCSR04_CRYSTAL_SIZE_MM.y * 0.5, HCSR04_CRYSTAL_Z_MM))
-	_add_box(parent, "SensorHeader", dark_mat, HCSR04_HEADER_SIZE_MM,
-		Vector3(0.0, HCSR04_PCB_HEIGHT_MM + HCSR04_HEADER_SIZE_MM.y * 0.5, HCSR04_HEADER_Z_MM))
-	for side_x: float in [-1.0, 1.0]:
-		for side_z: float in [-1.0, 1.0]:
-			_add_cylinder(parent, "MountingHole", dark_mat, HCSR04_HOLE_RADIUS_MM, HCSR04_PCB_HEIGHT_MM + 0.1,
-				Vector3(side_x * HCSR04_HOLE_POS_MM.x, HCSR04_PCB_HEIGHT_MM * 0.5, side_z * HCSR04_HOLE_POS_MM.y))
-
-
-static func _add_box(
+static func add_box(
 	parent: Node3D, node_name: String, material: Material, size_mm: Vector3, center_mm: Vector3
 ) -> void:
 	var box := BoxMesh.new()
@@ -947,7 +334,7 @@ static func _add_box(
 
 
 ## An upright cylinder.
-static func _add_cylinder(
+static func add_cylinder(
 	parent: Node3D, node_name: String, material: Material,
 	radius_mm: float, height_mm: float, center_mm: Vector3
 ) -> void:
@@ -970,51 +357,9 @@ static func _add_mesh(
 	parent.add_child(instance)
 
 
-static func _add_category_accents(
-	parent: Node3D, data: ComponentData, sim_nodes: Dictionary = {}
-) -> void:
+## Subtle category-specific visual cues strictly inside the footprint.
+static func add_category_accents(parent: Node3D, data: ComponentData) -> void:
 	var dims: Vector3 = data.dimensions_mm
-	var sim_type: String = data.get_sim_type()
-
-	if sim_type == "resistor":
-		var resistance: float = data.get_sim_float("resistance_ohm", 1000.0)
-		var band_colors: Array[Color] = []
-		if is_equal_approx(resistance, 220.0):
-			band_colors = [Color(0.82, 0.14, 0.14), Color(0.82, 0.14, 0.14), Color(0.45, 0.24, 0.10)]
-		else:
-			band_colors = [Color(0.45, 0.24, 0.10), Color(0.08, 0.08, 0.08), Color(0.92, 0.48, 0.10)]
-		var offsets_mm: Array[float] = [-2.2, -0.4, 1.4]
-		for i: int in range(band_colors.size()):
-			var band := MeshInstance3D.new()
-			band.name = "ResistorBand_%d" % i
-			var band_box := BoxMesh.new()
-			band_box.size = Units.mm_v3(0.9, dims.y + 0.08, dims.z + 0.08)
-			band.mesh = band_box
-			band.position = Units.mm_v3(offsets_mm[i], dims.y * 0.5, 0.0)
-			var band_mat := StandardMaterial3D.new()
-			band_mat.albedo_color = band_colors[i]
-			band_mat.roughness = 0.45
-			band.material_override = band_mat
-			parent.add_child(band)
-
-	if data.id == "power_supply_5v":
-		var pwr_led := MeshInstance3D.new()
-		pwr_led.name = "PowerIndicatorLED"
-		var led_cyl := CylinderMesh.new()
-		led_cyl.top_radius = Units.mm(1.5)
-		led_cyl.bottom_radius = Units.mm(1.5)
-		led_cyl.height = Units.mm(0.8)
-		led_cyl.radial_segments = 16
-		pwr_led.mesh = led_cyl
-		pwr_led.position = Units.mm_v3(dims.x * 0.32, dims.y + 0.4, -dims.z * 0.28)
-		var pwr_mat := StandardMaterial3D.new()
-		pwr_mat.albedo_color = Color(0.18, 0.28, 0.22)
-		pwr_mat.roughness = 0.22
-		pwr_led.material_override = pwr_mat
-		parent.add_child(pwr_led)
-		sim_nodes["power_indicator_material"] = pwr_mat
-		return
-
 	match data.category:
 		"Displays":
 			# Glossy black active OLED glass inset on top face
@@ -1138,7 +483,7 @@ static func _build_selection_outline(dims_mm: Vector3) -> Node3D:
 	wire_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
 
 	var wire_mat := StandardMaterial3D.new()
-	wire_mat.albedo_color = Color(0.22, 0.80, 1.0, 1.0)
+	wire_mat.albedo_color = OUTLINE_COLOR
 	wire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wire_mat.no_depth_test = false
 
@@ -1153,12 +498,13 @@ static func _build_selection_outline(dims_mm: Vector3) -> Node3D:
 	var shell_node := MeshInstance3D.new()
 	shell_node.name = "SelectionShell"
 	var shell_box := BoxMesh.new()
-	shell_box.size = Vector3(sx, sy, sz)
+	var sunk: float = Units.mm(OUTLINE_SUNK_MM)
+	shell_box.size = Vector3(sx, sy + sunk, sz)
 	shell_node.mesh = shell_box
-	shell_node.position = Vector3(0.0, sy * 0.5, 0.0)
+	shell_node.position = Vector3(0.0, (sy - sunk) * 0.5, 0.0)
 	var shell_mat := StandardMaterial3D.new()
 	shell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	shell_mat.albedo_color = Color(0.22, 0.76, 1.0, 0.14)
+	shell_mat.albedo_color = SHELL_COLOR
 	shell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	shell_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	shell_node.material_override = shell_mat
@@ -1166,6 +512,24 @@ static func _build_selection_outline(dims_mm: Vector3) -> Node3D:
 	outline_root.add_child(shell_node)
 
 	return outline_root
+
+
+## Lets the outline of a part start `bottom_mm` above its origin instead of at the bench. `pose` is where the part is drawn.
+static func fit_selection_outline(outline: Node3D, dims_mm: Vector3, bottom_mm: float, pose: Transform3D) -> void:
+	var height_mm: float = dims_mm.y + OUTLINE_PADDING_MM
+	outline.transform = pose * Transform3D(
+		Basis.from_scale(Vector3(1.0, (height_mm - bottom_mm) / height_mm, 1.0)), Units.mm_v3(0.0, bottom_mm, 0.0)
+	)
+
+
+## Turns the outline of a part red while it is held where it cannot be put down.
+static func tint_selection_outline(outline: Node3D, valid: bool) -> void:
+	for spec: Array in [
+		["SelectionWireframe", OUTLINE_COLOR if valid else INVALID_OUTLINE_COLOR],
+		["SelectionShell", SHELL_COLOR if valid else INVALID_SHELL_COLOR],
+	]:
+		var mesh := outline.get_node(NodePath(spec[0])) as MeshInstance3D
+		(mesh.material_override as StandardMaterial3D).albedo_color = spec[1]
 
 
 static func get_pin_local_anchor_mm(pos_mm: Vector3, dims_mm: Vector3) -> Vector3:
@@ -1189,6 +553,13 @@ static func _build_collision_body(dims_mm: Vector3, owner_instance: ComponentIns
 	body.add_child(collider)
 
 	return body
+
+
+## Lets the body of a part start `bottom_mm` above its origin instead of at the bench.
+static func fit_collision_body(body: StaticBody3D, dims_mm: Vector3, bottom_mm: float) -> void:
+	var shape := (body.get_node("CollisionShape") as CollisionShape3D).shape as BoxShape3D
+	shape.size = Units.mm_v3(dims_mm.x, dims_mm.y - bottom_mm, dims_mm.z)
+	body.position = Units.mm_v3(0.0, (dims_mm.y + bottom_mm) * 0.5, 0.0)
 
 
 static func _build_pin_colliders(data: ComponentData, owner_instance: ComponentInstance) -> Dictionary:

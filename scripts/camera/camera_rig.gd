@@ -358,7 +358,8 @@ func _step_orbit(delta: float) -> void:
 func _step_fp(delta: float) -> void:
 	if not _input_enabled:
 		return
-	if is_text_input_focused():
+	# Ctrl+S saves and is no step back
+	if is_text_input_focused() or Input.is_key_pressed(KEY_CTRL):
 		return
 
 	var forward_in: float = Input.get_axis("move_back", "move_forward")

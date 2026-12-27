@@ -9,6 +9,9 @@ builds/
 export/
 exports/
 export_credentials.cfg
+# Release builds left in the project root
+/*.exe
+/*.zip
 
 # Android build template
 /android/

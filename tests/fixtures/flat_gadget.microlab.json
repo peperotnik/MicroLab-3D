@@ -1,0 +1,672 @@
+{
+	"schema_version": 1,
+	"project_name": "Perfboard_OLED_Enclosure_Gadget",
+	"saved_at": "2026-12-25T15:36:37",
+	"components": [
+		{
+			"instance_id": "perfboard_50x70_1",
+			"component_id": "perfboard_50x70",
+			"pos_mm": [
+				0.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"solder_pads": [
+				"A1",
+				"B1",
+				"C1",
+				"D1",
+				"E1",
+				"F1",
+				"G1",
+				"H1",
+				"I1",
+				"J1",
+				"L1",
+				"B2",
+				"C2",
+				"D2",
+				"E2",
+				"F2",
+				"G2",
+				"H2",
+				"I2",
+				"J2",
+				"K2",
+				"B3",
+				"C3",
+				"D3",
+				"E3",
+				"F3",
+				"G3",
+				"H3",
+				"I3",
+				"K3",
+				"I4",
+				"J4",
+				"K4",
+				"L4",
+				"I5",
+				"J5",
+				"K5",
+				"L5",
+				"I6",
+				"J6",
+				"K6",
+				"L6",
+				"A7",
+				"B7",
+				"C7",
+				"D7",
+				"E7",
+				"F7",
+				"G7",
+				"H7",
+				"I7",
+				"J7",
+				"E8",
+				"F8",
+				"G8",
+				"I8",
+				"J8",
+				"B9",
+				"C9",
+				"E9",
+				"F9",
+				"G9",
+				"I9",
+				"J9",
+				"K9",
+				"L9",
+				"B10",
+				"E10",
+				"F10",
+				"I10",
+				"J10",
+				"L10",
+				"B11",
+				"E11",
+				"F11",
+				"I11",
+				"J11",
+				"L11",
+				"B12",
+				"C12",
+				"D12",
+				"E12",
+				"F12",
+				"I12",
+				"J12",
+				"L12",
+				"B13",
+				"C13",
+				"D13",
+				"E13",
+				"F13",
+				"G13",
+				"H13",
+				"I13",
+				"J13",
+				"L13",
+				"B14",
+				"C14",
+				"D14",
+				"E14",
+				"F14",
+				"G14",
+				"H14",
+				"I14",
+				"J14",
+				"L14",
+				"B15",
+				"B16",
+				"C16",
+				"D16",
+				"E16",
+				"F16",
+				"G16",
+				"H16",
+				"I16",
+				"J16",
+				"K16",
+				"L16"
+			],
+			"solder_bridges": [
+				[
+					"B1",
+					"B2"
+				],
+				[
+					"C1",
+					"C2"
+				],
+				[
+					"H1",
+					"I1"
+				],
+				[
+					"I1",
+					"J1"
+				],
+				[
+					"B2",
+					"B3"
+				],
+				[
+					"C2",
+					"D2"
+				],
+				[
+					"D2",
+					"E2"
+				],
+				[
+					"E2",
+					"F2"
+				],
+				[
+					"F2",
+					"G2"
+				],
+				[
+					"G2",
+					"H2"
+				],
+				[
+					"H2",
+					"I2"
+				],
+				[
+					"I2",
+					"J2"
+				],
+				[
+					"J2",
+					"K2"
+				],
+				[
+					"K2",
+					"K3"
+				],
+				[
+					"B3",
+					"C3"
+				],
+				[
+					"C3",
+					"D3"
+				],
+				[
+					"D3",
+					"E3"
+				],
+				[
+					"E3",
+					"F3"
+				],
+				[
+					"F3",
+					"G3"
+				],
+				[
+					"G3",
+					"H3"
+				],
+				[
+					"H3",
+					"I3"
+				],
+				[
+					"I3",
+					"I4"
+				],
+				[
+					"K3",
+					"K4"
+				],
+				[
+					"I4",
+					"J4"
+				],
+				[
+					"K4",
+					"K5"
+				],
+				[
+					"L4",
+					"L5"
+				],
+				[
+					"I5",
+					"J5"
+				],
+				[
+					"I5",
+					"I6"
+				],
+				[
+					"J5",
+					"K5"
+				],
+				[
+					"L5",
+					"L6"
+				],
+				[
+					"I6",
+					"I7"
+				],
+				[
+					"J6",
+					"K6"
+				],
+				[
+					"J6",
+					"J7"
+				],
+				[
+					"K6",
+					"L6"
+				],
+				[
+					"E7",
+					"E8"
+				],
+				[
+					"F7",
+					"F8"
+				],
+				[
+					"G7",
+					"G8"
+				],
+				[
+					"I7",
+					"I8"
+				],
+				[
+					"J7",
+					"J8"
+				],
+				[
+					"E8",
+					"E9"
+				],
+				[
+					"F8",
+					"F9"
+				],
+				[
+					"G8",
+					"G9"
+				],
+				[
+					"I8",
+					"I9"
+				],
+				[
+					"J8",
+					"J9"
+				],
+				[
+					"B9",
+					"C9"
+				],
+				[
+					"B9",
+					"B10"
+				],
+				[
+					"E9",
+					"E10"
+				],
+				[
+					"F9",
+					"F10"
+				],
+				[
+					"I9",
+					"I10"
+				],
+				[
+					"J9",
+					"K9"
+				],
+				[
+					"J9",
+					"J10"
+				],
+				[
+					"L9",
+					"L10"
+				],
+				[
+					"B10",
+					"B11"
+				],
+				[
+					"E10",
+					"E11"
+				],
+				[
+					"F10",
+					"F11"
+				],
+				[
+					"I10",
+					"I11"
+				],
+				[
+					"J10",
+					"J11"
+				],
+				[
+					"L10",
+					"L11"
+				],
+				[
+					"B11",
+					"B12"
+				],
+				[
+					"E11",
+					"E12"
+				],
+				[
+					"F11",
+					"F12"
+				],
+				[
+					"I11",
+					"I12"
+				],
+				[
+					"J11",
+					"J12"
+				],
+				[
+					"L11",
+					"L12"
+				],
+				[
+					"B12",
+					"B13"
+				],
+				[
+					"C12",
+					"C13"
+				],
+				[
+					"D12",
+					"D13"
+				],
+				[
+					"I12",
+					"I13"
+				],
+				[
+					"J12",
+					"J13"
+				],
+				[
+					"L12",
+					"L13"
+				],
+				[
+					"B13",
+					"B14"
+				],
+				[
+					"C13",
+					"C14"
+				],
+				[
+					"D13",
+					"E13"
+				],
+				[
+					"E13",
+					"F13"
+				],
+				[
+					"F13",
+					"G13"
+				],
+				[
+					"G13",
+					"H13"
+				],
+				[
+					"H13",
+					"I13"
+				],
+				[
+					"J13",
+					"J14"
+				],
+				[
+					"L13",
+					"L14"
+				],
+				[
+					"B14",
+					"B15"
+				],
+				[
+					"C14",
+					"D14"
+				],
+				[
+					"D14",
+					"E14"
+				],
+				[
+					"E14",
+					"F14"
+				],
+				[
+					"F14",
+					"G14"
+				],
+				[
+					"G14",
+					"H14"
+				],
+				[
+					"H14",
+					"I14"
+				],
+				[
+					"I14",
+					"J14"
+				],
+				[
+					"B15",
+					"B16"
+				],
+				[
+					"B16",
+					"C16"
+				],
+				[
+					"C16",
+					"D16"
+				],
+				[
+					"D16",
+					"E16"
+				],
+				[
+					"E16",
+					"F16"
+				],
+				[
+					"F16",
+					"G16"
+				],
+				[
+					"G16",
+					"H16"
+				],
+				[
+					"H16",
+					"I16"
+				],
+				[
+					"I16",
+					"J16"
+				],
+				[
+					"J16",
+					"K16"
+				],
+				[
+					"K16",
+					"L16"
+				]
+			]
+		},
+		{
+			"instance_id": "esp32_c3_supermini_2",
+			"component_id": "esp32_c3_supermini",
+			"pos_mm": [
+				-4.81,
+				757.1,
+				-11.43
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Focus timer in a printed case.\n// Button: pause and go on. The switch turns the LED off for quiet work.\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\n#define SDA_PIN 10     // GPIO8 stays free, it is the LED on the board\n#define SCL_PIN 9\n#define BUTTON_PIN 0\n#define LED_PIN 20\n#define SESSION_MS 1500000  // 25 minutes\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\nint leftMs = SESSION_MS;\nint lastMs = 0;\nint shownSec = -1;\nbool running = true;\nbool wasPressed = false;\n\nvoid printTwoDigits(int value) {\n  if (value < 10) display.print(\"0\");\n  display.print(value);\n}\n\nvoid draw(int sec) {\n  display.clearDisplay();\n  display.setTextSize(1);\n  display.setCursor(0, 0);\n  display.print(\"FOCUS\");\n  display.setCursor(86, 0);\n  if (sec == 0) display.print(\"   DONE\");\n  else if (running) display.print(\"RUNNING\");\n  else display.print(\" PAUSED\");\n  display.setTextSize(4);\n  display.setCursor(4, 17);\n  printTwoDigits(sec / 60);\n  display.print(\":\");\n  printTwoDigits(sec % 60);\n  display.drawRect(0, 54, 128, 10, SSD1306_WHITE);\n  display.fillRect(2, 56, map(leftMs, 0, SESSION_MS, 0, 124), 6, SSD1306_WHITE);\n  display.display();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  Wire.begin(SDA_PIN, SCL_PIN);\n  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n  display.setTextColor(SSD1306_WHITE);\n  Serial.println(\"Focus timer: 25 minutes\");\n}\n\nvoid loop() {\n  int now = millis();\n  if (running) leftMs = max(0, leftMs - (now - lastMs));\n  lastMs = now;\n\n  bool pressed = digitalRead(BUTTON_PIN) == LOW;\n  if (pressed && !wasPressed) {\n    if (leftMs == 0) {\n      leftMs = SESSION_MS;\n      running = true;\n    } else {\n      running = !running;\n    }\n    shownSec = -1;\n    if (running) Serial.println(\"running\");\n    else Serial.println(\"paused\");\n  }\n  wasPressed = pressed;\n\n  int sec = (leftMs + 999) / 1000;\n  if (sec != shownSec) {\n    shownSec = sec;\n    draw(sec);\n  }\n  if (leftMs > 0) digitalWrite(LED_PIN, running);\n  else digitalWrite(LED_PIN, (now / 250) % 2 == 0);  // blinks when the time is over\n  delay(10);\n}\n",
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"3V3": "C1",
+					"5V": "A1",
+					"GND": "B1",
+					"GPIO0_ADC": "H1",
+					"GPIO10": "F7",
+					"GPIO1_ADC": "G1",
+					"GPIO20_RX": "G7",
+					"GPIO21_TX": "H7",
+					"GPIO2_ADC": "F1",
+					"GPIO3_ADC": "E1",
+					"GPIO4_SCK": "D1",
+					"GPIO5_MISO": "A7",
+					"GPIO6_MOSI": "B7",
+					"GPIO7_CS": "C7",
+					"GPIO8": "D7",
+					"GPIO9_SCL": "E7"
+				}
+			}
+		},
+		{
+			"instance_id": "oled_ssd1306_096_3",
+			"component_id": "oled_ssd1306_096",
+			"pos_mm": [
+				-5.08,
+				757.1,
+				20.39
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"GND": "C12",
+					"SCL": "E12",
+					"SDA": "F12",
+					"VCC": "D12"
+				}
+			}
+		},
+		{
+			"instance_id": "button_tactile_6mm_4",
+			"component_id": "button_tactile_6mm",
+			"pos_mm": [
+				11.43,
+				754.6,
+				-15.24
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"1A": "J1",
+					"1B": "L1",
+					"2A": "J4",
+					"2B": "L4"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_5",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				-3.81,
+				754.6,
+				1.27
+			],
+			"rot_y_deg": 180.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"LEAD_A": "G9",
+					"LEAD_B": "C9"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_6",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				12.7,
+				756.1,
+				1.27
+			],
+			"rot_y_deg": 180.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"A": "L9",
+					"K": "K9"
+				}
+			}
+		},
+		{
+			"instance_id": "switch_toggle_7",
+			"component_id": "switch_toggle",
+			"pos_mm": [
+				13.97,
+				754.6,
+				16.51
+			],
+			"rot_y_deg": 270.0,
+			"switch_on": true,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"1": "L14",
+					"2": "L16"
+				}
+			}
+		}
+	],
+	"wires": [],
+	"enclosure": {
+		"params": {
+			"wall_thickness_mm": 2.4,
+			"floor_thickness_mm": 2.4,
+			"lid_thickness_mm": 2.4,
+			"padding_mm": 2.0,
+			"clearance_mm": 0.4,
+			"standoff_height_mm": 5.0,
+			"standoff_outer_d_mm": 6.0,
+			"standoff_hole_d_mm": 2.4,
+			"lid_lip_height_mm": 3.0,
+			"lid_style": "snap_lip",
+			"vent_slots": false
+		},
+		"preview_mode": "solid",
+		"color_preset": "deep_slate",
+		"board_seated": true
+	}
+}

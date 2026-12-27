@@ -17,8 +17,12 @@ extends RefCounted
 
 signal history_changed
 
+## Numbers that differ by less than this share are the same.
+const SAME_SHARE: float = 0.000001
 const DEFAULT_MAX_ENTRIES: int = 100
 const DEFAULT_COALESCE_WINDOW_MSEC: int = 800
+## Everything about the printed box. Only these can be undone inside of the Enclosure Studio, where the bench is out of sight.
+const SCOPE_ENCLOSURE: StringName = &"enclosure"
 
 var max_entries: int = DEFAULT_MAX_ENTRIES
 var coalesce_window_msec: int = DEFAULT_COALESCE_WINDOW_MSEC
@@ -37,6 +41,8 @@ class Command:
 	extends RefCounted
 
 	var label: String = ""
+	## What the command belongs to, such as SCOPE_ENCLOSURE, or "".
+	var scope: StringName = &""
 	var merge_key: String = ""
 	## Optional comparable snapshots (floats, Vector3, Color, Array...) used to detect no-op edits.
 	var state_before: Variant = null
@@ -85,13 +91,18 @@ static func make_command(
 	return cmd
 
 
+## Like is_equal_approx(), which takes all numbers below 0.00001 for the same. A capacitor of 100 nF is one of them.
+static func is_same_number(a: float, b: float) -> bool:
+	return absf(a - b) <= SAME_SHARE * maxf(absf(a), absf(b))
+
+
 ## Approximate structural equality for command state snapshots.
 static func states_equal(a: Variant, b: Variant) -> bool:
 	if typeof(a) != typeof(b):
 		return false
 	match typeof(a):
 		TYPE_FLOAT:
-			return is_equal_approx(a as float, b as float)
+			return is_same_number(a as float, b as float)
 		TYPE_VECTOR3:
 			return (a as Vector3).is_equal_approx(b as Vector3)
 		TYPE_COLOR:
@@ -133,6 +144,15 @@ func get_undo_label() -> String:
 ## Label of the action `redo()` would re-apply ("" when empty).
 func get_redo_label() -> String:
 	return _redo_stack.back().label if not _redo_stack.is_empty() else ""
+
+
+## Scope of the action `undo()` would revert.
+func get_undo_scope() -> StringName:
+	return _undo_stack.back().scope if not _undo_stack.is_empty() else &""
+
+
+func get_redo_scope() -> StringName:
+	return _redo_stack.back().scope if not _redo_stack.is_empty() else &""
 
 
 ## True while an undo/redo callback is running (pushes are ignored in that window).

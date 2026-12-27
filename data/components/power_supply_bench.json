@@ -1,0 +1,32 @@
+{
+  "id": "power_supply_bench",
+  "name": "Bench Power Supply 30V 3A",
+  "category": "Boards",
+  "description": "Adjustable lab power supply with a live display. V-SET holds the voltage (CV) until the circuit wants more than I-LIM. Then the current stays at the limit and the voltage drops (CC), so a wiring mistake or a bare LED at 20 mA does no harm. POS and NEG belong to no ground: wire NEG to the GND of your board. OUT switches the output on and off.",
+  "specs": {
+    "interface": "Power (0–30V floating)",
+    "badge": "0–30V · CV/CC",
+    "v_range_v": "0–30 V",
+    "i_limit_range_a": "0.01–3.00 A",
+    "r_internal_ohm": 0.02,
+    "floating_output": true,
+    "cc_cv_protection": true,
+    "compatible_boards": "Uno R3/Nano V3: 6–12V on VIN and GND. Breadboard circuits and 5V modules: set the voltage they need",
+    "incompatible_with": "The current limit does not protect against too much voltage: check V-SET before you connect a board or module."
+  },
+  "dimensions_mm": {
+    "x": 92.0,
+    "y": 52.0,
+    "z": 64.0
+  },
+  "blockout_color": "#2B2E34",
+  "pins": [
+    { "id": "NEG", "pos_mm": [19.5, 20.0, 25.5], "type": "analog", "male_pin": false },
+    { "id": "POS", "pos_mm": [35.5, 20.0, 25.5], "type": "analog", "male_pin": false }
+  ],
+  "enclosure_cutouts": [],
+  "panel_mountable": false,
+  "simulation": {
+    "type": "bench_supply"
+  }
+}

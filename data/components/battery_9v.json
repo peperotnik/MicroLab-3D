@@ -1,0 +1,37 @@
+{
+  "id": "battery_9v",
+  "name": "9V Battery",
+  "category": "Boards",
+  "description": "9 V block battery (6F22) lying on its side with a snap connector. It supplies 9.0 V between +9V and GND, for VIN of an Uno R3 or Nano V3. Too much for 3.3 V and 5 V modules, and for boards without a VIN regulator.",
+  "specs": {
+    "interface": "Power (9V)",
+    "badge": "9V · VIN only",
+    "voltage_v": 9.0,
+    "r_int_ohm": 1.0,
+    "max_current_ma": 500,
+    "compatible_boards": "Uno R3/Nano V3 (VIN and GND)",
+    "incompatible_with": "Incompatible directly with 3.3V/5V modules (OLED, HC-SR04, DS18B20, SG90, Buzzer) and boards without a 6–12V VIN regulator (ESP32 family, STM32 Blue Pill). Use with Uno R3/Nano V3 VIN."
+  },
+  "dimensions_mm": {
+    "x": 54.0,
+    "y": 17.5,
+    "z": 26.5
+  },
+  "model_path": "res://assets/models/boards/battery_9v.glb",
+  "blockout_color": "#23262B",
+  "pins": [
+    { "id": "+9V", "pos_mm": [23.5, 17.5, -6.35], "type": "power" },
+    { "id": "GND", "pos_mm": [23.5, 17.5, 6.35], "type": "gnd" }
+  ],
+  "enclosure_cutouts": [
+    { "kind": "battery", "shape": "rect", "face": "bottom", "pos_mm": [0.0, 0.0, 0.0], "size_mm": [56.0, 28.5] }
+  ],
+  "simulation": {
+    "type": "battery",
+    "voltage_v": 9.0,
+    "pin_voltages": {
+      "+9V": 9.0,
+      "GND": 0.0
+    }
+  }
+}

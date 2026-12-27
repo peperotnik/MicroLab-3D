@@ -109,7 +109,7 @@ func set_mode(mode: MeterMode) -> void:
 ## Places the red probe first and the black probe second. With both already placed, a new
 ## measurement starts with the red probe.
 func place_probe(comp: ComponentInstance, pin_id: String) -> bool:
-	if not _active or not _is_probeable(comp, pin_id):
+	if not _active or not is_probeable(comp, pin_id):
 		return false
 	if has_red_probe() and has_black_probe():
 		_forget_probes()
@@ -144,11 +144,11 @@ func has_black_probe() -> bool:
 
 
 func get_red_label() -> String:
-	return _describe(_red_component, _red_pin_id)
+	return describe_pin(_red_component, _red_pin_id)
 
 
 func get_black_label() -> String:
-	return _describe(_black_component, _black_pin_id)
+	return describe_pin(_black_component, _black_pin_id)
 
 
 func get_red_probe() -> MultimeterProbe:
@@ -198,9 +198,9 @@ func refresh() -> void:
 	_continuity = false
 	if _active:
 		if not has_red_probe():
-			_detail = "Click a pin to place the Red (+) probe"
+			_detail = tr("Click a pin to place the Red (+) probe")
 		elif not has_black_probe():
-			_detail = "Click a pin to place the Black (-) probe"
+			_detail = tr("Click a pin to place the Black (-) probe")
 		elif _simulator != null:
 			_measure()
 	if _continuity and not had_continuity and _beeper != null and SoundEffects.can_play():
@@ -240,32 +240,37 @@ func _measure() -> void:
 	)
 	if _mode == MeterMode.RESISTANCE:
 		_text = format_resistance(_value)
-		_detail = "Resistance between probes" if is_finite(_value) else "Open circuit"
+		_detail = tr("Resistance between probes") if is_finite(_value) else tr("Open circuit")
 		return
 	_continuity = _value <= CONTINUITY_MAX_OHM
 	_text = "ON" if _continuity else "OFF"
 	if is_finite(_value):
-		_detail = "%s (limit %.0f Ω)" % [format_resistance(_value), CONTINUITY_MAX_OHM]
+		_detail = tr("%s (limit %.0f Ω)") % [format_resistance(_value), CONTINUITY_MAX_OHM]
 	else:
-		_detail = "Open circuit"
+		_detail = tr("Open circuit")
 
 
 func _measure_voltage() -> void:
 	if not _simulator.is_running():
-		_detail = "Start the simulation (P) to measure voltage"
+		_detail = tr("Start the simulation (P) to measure voltage")
 		return
 	if _simulator.has_short_circuit():
-		_detail = "Short circuit: supply is cut off"
+		_detail = tr("Short circuit: supply is cut off")
 		return
 	var red: Dictionary = _simulator.get_pin_state(_red_component.instance_id, _red_pin_id)
 	var black: Dictionary = _simulator.get_pin_state(_black_component.instance_id, _black_pin_id)
-	for entry: Array in [["Red", red], ["Black", black]]:
-		if String((entry[1] as Dictionary)["state"]) == "floating":
-			_detail = "%s probe is on a floating pin" % entry[0]
-			return
-	_value = float(red["voltage_v"]) - float(black["voltage_v"])
+	if String(red["state"]) == "floating":
+		_detail = tr("Red probe is on a floating pin")
+		return
+	if String(black["state"]) == "floating":
+		_detail = tr("Black probe is on a floating pin")
+		return
+	_value = CircuitSolution.get_difference_v(red, black)
+	if is_nan(_value):
+		_detail = tr("The probes are on two separate circuits: no common GND")
+		return
 	_text = format_voltage(_value)
-	_detail = "Red (+) relative to Black (-)"
+	_detail = tr("Red (+) relative to Black (-)")
 
 
 func _forget_probes() -> void:
@@ -278,16 +283,16 @@ func _forget_probes() -> void:
 
 ## Removes probes whose component was deleted (or replaced by loading a project).
 func _drop_missing_probes() -> void:
-	if has_red_probe() and not _is_probeable(_red_component, _red_pin_id):
+	if has_red_probe() and not is_probeable(_red_component, _red_pin_id):
 		_red_component = null
 		_red_pin_id = ""
-	if has_black_probe() and not _is_probeable(_black_component, _black_pin_id):
+	if has_black_probe() and not is_probeable(_black_component, _black_pin_id):
 		_black_component = null
 		_black_pin_id = ""
 
 
 # `comp` is untyped because it may already have been freed.
-static func _is_probeable(comp: Variant, pin_id: String) -> bool:
+static func is_probeable(comp: Variant, pin_id: String) -> bool:
 	if not is_instance_valid(comp):
 		return false
 	var inst: ComponentInstance = comp as ComponentInstance
@@ -301,17 +306,18 @@ static func _is_probeable(comp: Variant, pin_id: String) -> bool:
 
 
 static func _place_probe_node(probe: MultimeterProbe, comp: Variant, pin_id: String) -> void:
-	probe.visible = not pin_id.is_empty() and _is_probeable(comp, pin_id)
+	probe.visible = not pin_id.is_empty() and is_probeable(comp, pin_id)
 	if probe.visible:
 		var inst: ComponentInstance = comp as ComponentInstance
 		var tip_mm: Vector3 = inst.get_pin_collider_world_position_mm(pin_id)
-		probe.set_tip_position_mm(tip_mm, tip_mm - inst.get_position_mm())
+		# The drawn position: a part on a flipped board is not at its resting pose
+		probe.set_tip_position_mm(tip_mm, tip_mm - Units.to_mm_v3(inst.position))
 
 
-static func _describe(comp: Variant, pin_id: String) -> String:
-	if pin_id.is_empty() or not _is_probeable(comp, pin_id):
+static func describe_pin(comp: Variant, pin_id: String) -> String:
+	if pin_id.is_empty() or not is_probeable(comp, pin_id):
 		return ""
-	return "%s · %s" % [(comp as ComponentInstance).component_data.name, pin_id]
+	return "%s · %s" % [(comp as ComponentInstance).component_data.get_localized_name(), pin_id]
 
 
 ## A short sine tone with soft edges, generated in memory (16-bit mono).

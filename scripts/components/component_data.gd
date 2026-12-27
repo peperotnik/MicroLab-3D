@@ -21,16 +21,23 @@ const VALID_PIN_TYPES: PackedStringArray = [
 	"analog",
 ]
 
-## Pins a simulated part must declare so CircuitSimulator can address its terminals.
-const SIM_REQUIRED_PINS: Dictionary = {
-	"potentiometer": ["PIN_1", "WIPER", "PIN_3"],
-	"rgb_led": ["R", "G", "B", "GND"],
-	"buzzer": ["POS", "NEG"],
-	"oled_ssd1306": ["GND", "VCC", "SCL", "SDA"],
-	"ds18b20": ["GND", "VCC", "DQ"],
-	"servo": ["VCC", "GND", "PWM"],
-	"hcsr04": ["VCC", "TRIG", "ECHO", "GND"],
-}
+## Sides of a part that an enclosure wall can face, as seen from the front (+Z).
+const CUTOUT_FACES: PackedStringArray = ["front", "back", "left", "right", "top", "bottom"]
+## What an opening is for. Optional: parts from before the enclosure generator do not have to say it.
+const CUTOUT_KINDS: PackedStringArray = [
+	"usb", "power_jack", "display", "button", "led", "shaft", "switch", "sensor", "sound", "servo", "battery", "mounting",
+]
+## The kinds that people look at, listen to or turn from the outside, see is_panel_mountable().
+const PANEL_KINDS: PackedStringArray = ["display", "button", "led", "shaft", "switch", "sound"]
+
+## Logic level of a board whose JSON gives neither logic_v nor voltage_v, and the reading of a 12-bit
+## analogRead() at that level.
+const DEFAULT_LOGIC_V: float = 3.3
+const DEFAULT_ADC_MAX: int = 4095
+## Frequency of analogWrite() on boards that do not say.
+const DEFAULT_PWM_HZ: float = 1000.0
+## 16 bits, the most that an Arduino analogRead() returns.
+const ADC_MAX_LIMIT: int = 65535
 
 ## Rated range, room temperature and lowest supply voltage of a DS18B20, used where its JSON leaves them out.
 const DS18B20_MIN_TEMP_C: float = -55.0
@@ -59,6 +66,35 @@ const PERFBOARD_PAD_TYPE: String = "analog"
 ## Holes of a breadboard's terminal strips. Its rails have the type their JSON gives them.
 const BREADBOARD_HOLE_TYPE: String = "gpio"
 
+## Pin pitch of breadboards, perfboards and through-hole parts, and how exactly a part must keep it.
+const MOUNT_PITCH_MM: float = 2.54
+const MOUNT_TOLERANCE_MM: float = 0.05
+
+## Fields of "specs", all optional. See _parse_specs().
+const SPEC_TEXTS: PackedStringArray = [
+	"mcu", "arch", "interface", "badge", "compatible_boards", "incompatible_with", "incompatible_notes", "notes", "type",
+]
+const SPEC_COUNTS: PackedStringArray = [
+	"clock_mhz", "flash_kb", "sram_kb", "eeprom_bytes", "max_pin_ma", "max_total_ma", "sram_overhead_bytes", "max_current_ma",
+	"hfe", "max_collector_ma", "max_power_mw", "switch_ms",
+]
+const SPEC_VOLTS: PackedStringArray = [
+	"logic_v_tolerant_max", "vin_min_v", "vin_max_v", "vcc_min_v", "vcc_max_v", "signal_out_v", "logic_v_max", "voltage_v",
+	"v_max_v", "forward_v", "v_reverse_max_v", "v_be_v", "v_ce_sat_v", "v_ceo_max_v", "v_gs_th_v", "v_ds_max_v", "coil_v", "coil_max_v",
+	"pull_in_v", "drop_out_v", "armature_max_v",
+]
+const SPEC_OHMS: PackedStringArray = ["r_int_ohm", "r_internal_ohm", "esr_ohm", "r_ds_on_ohm", "coil_ohm", "contact_ohm", "open_ohm"]
+const SPEC_AMPERES: PackedStringArray = ["max_drain_a", "max_contact_a"]
+const SPEC_FARADS: PackedStringArray = ["capacitance_default_uf"]
+## Fields that name one pin of the part.
+const SPEC_PINS: PackedStringArray = ["supply_pin", "return_pin"]
+const SPEC_ADC_BITS: Array[int] = [10, 12]
+const KB: int = 1024
+## simulation.type of the parts that are nothing but a source, see ComponentBehavior.get_supply().
+const BATTERY_SIM_TYPES: PackedStringArray = ["battery", "battery_cell", BENCH_SUPPLY_SIM_TYPE]
+## simulation.type of the lab power supply, see is_bench_equipment().
+const BENCH_SUPPLY_SIM_TYPE: String = "bench_supply"
+
 var id: String = ""
 var name: String = ""
 var category: String = ""
@@ -76,12 +112,34 @@ var blockout_color_hex: String = "#404D5C"
 var pins: Array[Dictionary] = []
 var internal_nets: Array[PackedStringArray] = []
 var simulation: Dictionary = {}
+## What the data sheet of the real part says, for display, compatibility checks and memory limits. Empty for parts
+## from before they existed, which are never warned about. See _parse_specs().
+var specs: Dictionary = {}
 ## Optional pad grid: { "cols": int, "rows": int, "pitch_mm": float, "origin_offset_mm": Vector2 },
 ## where origin_offset_mm moves the grid center from the board center along X and Z.
 var perfboard_grid: Dictionary = {}
 ## Optional hole layout of a solderless breadboard, see _parse_breadboard_grid(). It generates every
 ## entry of `pins` and `internal_nets`.
 var breadboard_grid: Dictionary = {}
+## Openings that an enclosure needs around this part, such as its USB connector:
+## { "shape": "rect" or "circle", "face": one of CUTOUT_FACES, "pos_mm": Vector3, and "size_mm": Vector2
+## for a rect or "diameter_mm": float for a circle }, and "kind": one of CUTOUT_KINDS where the JSON has it.
+## "through_mm" is there when the part itself fits through the opening: how far it can stick out on a panel.
+## See _parse_enclosure_cutouts().
+var enclosure_cutouts: Array[Dictionary] = []
+## True or false where the JSON says whether the part can be fixed to the inside of an enclosure, null where it leaves
+## that to is_panel_mountable().
+var panel_mountable: Variant = null
+## Holes for the screws that hold a board, { "diameter_mm": float, "positions_mm": Array[Vector2] } with X / Z
+## relative to the middle of the part, or {}. See _parse_mounting_holes().
+var mounting_holes: Dictionary = {}
+## How the part plugs into a breadboard or perfboard, or {} when it does not:
+## { "leads": "wire" or "header", "standoff_mm": float, "legs_mm": float, "footprint_mm": pin ID -> Vector2
+## (X / Z), "optional_pins": PackedStringArray }.
+## Only the pins in the footprint go into holes: "exclude_pins" leaves out headers that point up. The
+## optional ones may also end up where the board has no hole.
+## See _parse_mount() and PinMounting.
+var mount: Dictionary = {}
 var source_path: String = ""
 
 ## Pin ID -> index in `pins`, for parts read from JSON.
@@ -250,11 +308,15 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 				continue
 
 			seen_pin_ids[pid] = true
-			data.pins.append({
+			var pin: Dictionary = {
 				"id": pid,
 				"pos_mm": Vector3(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2])),
 				"type": ptype_val as String,
-			})
+			}
+			# `false` is the same as none and says so for a female header
+			if pin_dict.get("male_pin", null) != null and not is_same(pin_dict["male_pin"], false):
+				_parse_male_pin(pin_dict["male_pin"], pin, errors)
+			data.pins.append(pin)
 
 	# internal_nets: optional array of arrays of >= 2 unique existing pin IDs shorted internally
 	if raw.has("internal_nets") and raw["internal_nets"] != null:
@@ -303,6 +365,27 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 				if group_ok:
 					data.internal_nets.append(cleaned_group)
 
+	# mount: optional through-hole footprint
+	if raw.get("mount", null) != null:
+		_parse_mount(raw["mount"], data, errors)
+
+	# enclosure_cutouts: optional array of openings, all in mm
+	if raw.get("enclosure_cutouts", null) != null:
+		_parse_enclosure_cutouts(raw["enclosure_cutouts"], data, errors)
+
+	# panel_mountable: optional, needs an opening
+	if raw.get("panel_mountable", null) != null:
+		if not raw["panel_mountable"] is bool:
+			errors.append(Loc.t("'panel_mountable' must be true or false."))
+		elif raw["panel_mountable"] and data.enclosure_cutouts.is_empty():
+			errors.append(Loc.t("'panel_mountable' needs an entry in 'enclosure_cutouts'."))
+		else:
+			data.panel_mountable = raw["panel_mountable"]
+
+	# mounting_holes: optional screw holes of a board, all in mm
+	if raw.get("mounting_holes", null) != null:
+		_parse_mounting_holes(raw["mounting_holes"], data, errors)
+
 	# simulation: optional metadata dictionary for live DC circuit simulation
 	if raw.has("simulation") and raw["simulation"] != null:
 		var sim_val: Variant = raw["simulation"]
@@ -331,7 +414,7 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 
 			for num_key: String in [
 				"forward_v", "resistance_ohm", "voltage_v", "max_resistance_ohm",
-				"min_v", "frequency_hz",
+				"min_v", "frequency_hz", "logic_v", "capacitance_f",
 			]:
 				if sim_raw.has(num_key):
 					var nv: Variant = sim_raw[num_key]
@@ -349,6 +432,34 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 				else:
 					sim_clean["default_position"] = float(dp_val)
 
+			if sim_raw.has("adc_max"):
+				var adc_val: Variant = sim_raw["adc_max"]
+				if (
+					not _is_number(adc_val) or float(adc_val) != floorf(float(adc_val))
+					or float(adc_val) < 1.0 or float(adc_val) > ADC_MAX_LIMIT
+				):
+					errors.append("'simulation.adc_max' must be a whole number from 1 to %d." % ADC_MAX_LIMIT)
+					sim_ok = false
+				else:
+					sim_clean["adc_max"] = int(adc_val)
+
+			if sim_raw.has("pwm_hz"):
+				if not _is_number(sim_raw["pwm_hz"]) or float(sim_raw["pwm_hz"]) <= 0.0:
+					errors.append("'simulation.pwm_hz' must be a number > 0.")
+					sim_ok = false
+				else:
+					sim_clean["pwm_hz"] = float(sim_raw["pwm_hz"])
+
+			if sim_raw.has("pwm_hz_by_pin"):
+				var by_pin: Variant = sim_raw["pwm_hz_by_pin"]
+				if not (by_pin is Dictionary) or not (by_pin as Dictionary).keys().all(func(pin_id: Variant) -> bool:
+					return seen_pin_ids.has(pin_id) and _is_number(by_pin[pin_id]) and float(by_pin[pin_id]) > 0.0
+				):
+					errors.append("'simulation.pwm_hz_by_pin' must be an object mapping pin_id -> a number > 0.")
+					sim_ok = false
+				else:
+					sim_clean["pwm_hz_by_pin"] = (by_pin as Dictionary).duplicate()
+
 			if sim_raw.has("common"):
 				var common_val: Variant = sim_raw["common"]
 				if not (common_val is String) or (common_val as String).strip_edges().to_lower() != "cathode":
@@ -358,22 +469,10 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 					sim_clean["common"] = "cathode"
 
 			var sim_type: String = String(sim_clean.get("type", ""))
-			if sim_type == "potentiometer" and not sim_raw.has("max_resistance_ohm"):
-				errors.append("'simulation.max_resistance_ohm' is required for a potentiometer.")
+			var behavior: ComponentBehavior = ComponentBehaviors.create_for_type(sim_type)
+			if not behavior.parse_simulation(sim_raw, sim_clean, errors):
 				sim_ok = false
-			if sim_type == "ds18b20" and not _parse_sensor_range(
-				sim_raw, sim_clean, errors, "temp_c",
-				DS18B20_MIN_TEMP_C, DS18B20_MAX_TEMP_C, DS18B20_DEFAULT_TEMP_C, DS18B20_MIN_V
-			):
-				sim_ok = false
-			if sim_type == "hcsr04" and not _parse_sensor_range(
-				sim_raw, sim_clean, errors, "distance_cm",
-				HCSR04_MIN_DISTANCE_CM, HCSR04_MAX_DISTANCE_CM, HCSR04_DEFAULT_DISTANCE_CM, HCSR04_MIN_V
-			):
-				sim_ok = false
-			if sim_type == "servo" and not _parse_servo(sim_raw, sim_clean, errors):
-				sim_ok = false
-			for req_pin: String in SIM_REQUIRED_PINS.get(sim_type, []):
+			for req_pin: String in behavior.get_required_pins():
 				if not seen_pin_ids.has(req_pin):
 					errors.append("Simulation type '%s' requires pin '%s'." % [sim_type, req_pin])
 					sim_ok = false
@@ -403,6 +502,9 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 					if sim_ok:
 						sim_clean["pin_voltages"] = pv_clean
 
+			if sim_raw.has("external_power") and not _parse_external_power(sim_raw, data, sim_clean, errors):
+				sim_ok = false
+
 			# Preserve any additional custom metadata keys cleanly
 			for extra_k: Variant in sim_raw.keys():
 				var ek: String = String(extra_k)
@@ -411,6 +513,10 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 
 			if sim_ok:
 				data.simulation = sim_clean
+
+	# specs: optional data sheet values
+	if raw.get("specs", null) != null:
+		_parse_specs(raw["specs"], data, errors)
 
 	for i: int in range(data.pins.size()):
 		data._pin_index[data.pins[i]["id"]] = i
@@ -423,57 +529,356 @@ static func from_dict(raw: Dictionary, src_path: String = "") -> Dictionary:
 	}
 
 
-## Validates what a sensor can measure and fills in everything its JSON leaves out. `quantity` ends the
-## names of the fields: "temp_c" reads min_temp_c, max_temp_c and default_temp_c.
-static func _parse_sensor_range(
-	sim_raw: Dictionary, sim_clean: Dictionary, errors: PackedStringArray,
-	quantity: String, lowest: float, highest: float, default_value: float, min_v: float
+## Validates the data sheet values. Unknown fields are kept as they are, like those of "simulation".
+static func _parse_specs(raw: Variant, data: ComponentData, errors: PackedStringArray) -> void:
+	if not (raw is Dictionary):
+		errors.append(Loc.t("'specs' must be an object when provided."))
+		return
+	var error_count: int = errors.size()
+	var clean: Dictionary = (raw as Dictionary).duplicate(true)
+	for key: String in SPEC_TEXTS:
+		if clean.has(key):
+			if not (clean[key] is String) or (clean[key] as String).strip_edges().is_empty():
+				errors.append(Loc.t("'specs.%s' must be a non-empty string.") % key)
+			else:
+				clean[key] = (clean[key] as String).strip_edges()
+	for key: String in SPEC_COUNTS:
+		if clean.has(key):
+			if not _is_whole_number(clean[key]) or float(clean[key]) <= 0.0:
+				errors.append(Loc.t("'specs.%s' must be a whole number > 0.") % key)
+			else:
+				clean[key] = int(clean[key])
+	for key: String in SPEC_VOLTS + SPEC_OHMS + SPEC_AMPERES + SPEC_FARADS:
+		if clean.has(key):
+			if not _is_number(clean[key]) or not is_finite(float(clean[key])) or float(clean[key]) <= 0.0:
+				errors.append(Loc.t("'specs.%s' must be a number > 0.") % key)
+			else:
+				clean[key] = float(clean[key])
+	if clean.has("polarized") and not clean["polarized"] is bool:
+		errors.append(Loc.t("'specs.polarized' must be true or false."))
+	if clean.has("adc_bits"):
+		if not _is_whole_number(clean["adc_bits"]) or not int(clean["adc_bits"]) in SPEC_ADC_BITS:
+			errors.append(Loc.t("'specs.adc_bits' must be 10 or 12."))
+		else:
+			clean["adc_bits"] = int(clean["adc_bits"])
+	if clean.has("pwm_pins"):
+		if not (clean["pwm_pins"] is Array) or not (clean["pwm_pins"] as Array).all(
+			func(pin: Variant) -> bool: return _is_whole_number(pin) and float(pin) >= 0.0
+		):
+			errors.append(Loc.t("'specs.pwm_pins' must be an array of pin numbers."))
+		else:
+			clean["pwm_pins"] = (clean["pwm_pins"] as Array).map(func(pin: Variant) -> int: return int(pin))
+
+	var pin_ids: Array = data.pins.map(func(pin: Dictionary) -> String: return pin["id"])
+	for key: String in SPEC_PINS:
+		if clean.has(key) and not pin_ids.has(clean[key]):
+			errors.append(Loc.t("'specs.%s' must be a pin of the part.") % key)
+	if clean.has("signal_out_pins"):
+		if not (clean["signal_out_pins"] is Array) or not (clean["signal_out_pins"] as Array).all(pin_ids.has):
+			errors.append(Loc.t("'specs.signal_out_pins' must be an array of pins of the part."))
+	if errors.size() > error_count:
+		return
+	for limits: Array in [["vin_min_v", "vin_max_v"], ["vcc_min_v", "vcc_max_v"]]:
+		if clean.has(limits[0]) != clean.has(limits[1]) or float(clean.get(limits[0], 0.0)) > float(clean.get(limits[1], 0.0)):
+			errors.append(Loc.t("'specs' needs both '%s' and '%s', with the lower one first.") % limits)
+			return
+	data.specs = clean
+
+
+static func _is_whole_number(value: Variant) -> bool:
+	return _is_number(value) and is_finite(float(value)) and float(value) == floorf(float(value))
+
+
+## Validates the supply input of a board. Its pin must not be a rail: a "power" type or a fixed voltage
+## would turn the input into a source of its own.
+static func _parse_external_power(
+	sim_raw: Dictionary, data: ComponentData, sim_clean: Dictionary, errors: PackedStringArray
 ) -> bool:
-	var min_key: String = "min_" + quantity
-	var max_key: String = "max_" + quantity
-	var default_key: String = "default_" + quantity
-	var values: Dictionary = {
-		min_key: lowest, max_key: highest, default_key: default_value,
+	var raw: Variant = sim_raw["external_power"]
+	if not (raw is Dictionary):
+		errors.append("'simulation.external_power' must be an object when provided.")
+		return false
+	var pin_id: Variant = raw.get("pin", null)
+	var fixed: Variant = sim_raw.get("pin_voltages", {})
+	var is_input: bool = pin_id is String and data.pins.any(
+		func(pin: Dictionary) -> bool: return pin["id"] == pin_id and not pin["type"] in ["power", "gnd"]
+	)
+	if not is_input or (fixed is Dictionary and (fixed as Dictionary).has(pin_id)):
+		errors.append(
+			"'simulation.external_power.pin' must be a pin that is not typed power or gnd and is not"
+			+ " in 'pin_voltages'."
+		)
+		return false
+	var limits: Array = [raw.get("min_v", null), raw.get("max_v", null)]
+	if not _is_finite_array(limits, 2) or float(limits[0]) <= 0.0 or float(limits[1]) < float(limits[0]):
+		errors.append("'simulation.external_power' needs 'min_v' > 0 and 'max_v' >= 'min_v'.")
+		return false
+	sim_clean["external_power"] = {
+		"pin": pin_id, "min_v": float(limits[0]), "max_v": float(limits[1]),
 	}
-	for key: String in values:
-		if not sim_raw.has(key):
+	return true
+
+
+## Marks a pin that sticks out, so that the connector of a wire is pushed over it instead of into it:
+## { "length_mm": how far the connector goes down from "pos_mm", "axis": where the pin points }.
+static func _parse_male_pin(raw_male: Variant, pin: Dictionary, errors: PackedStringArray) -> void:
+	var length: Variant = raw_male.get("length_mm") if raw_male is Dictionary else null
+	var axis: Variant = raw_male.get("axis", [0, 1, 0]) if raw_male is Dictionary else null
+	if not _is_number(length) or not is_finite(float(length)) or float(length) < 0.0:
+		errors.append("Pin '%s' needs 'male_pin.length_mm' as a number >= 0 mm." % pin["id"])
+		return
+	if not _is_finite_array(axis, 3) or Vector3(axis[0], axis[1], axis[2]).is_zero_approx():
+		errors.append("Pin '%s' needs 'male_pin.axis' as a direction [x, y, z]." % pin["id"])
+		return
+	pin["male_pin"] = {
+		"length_mm": float(length), "axis": Vector3(axis[0], axis[1], axis[2]).normalized(),
+	}
+
+
+## Validates the through-hole footprint. `footprint_mm` lists only the pins whose legs are not straight
+## below their "pos_mm", which stays the point where wires attach. All legs together must lie on the
+## 2.54 mm pitch.
+static func _parse_mount(raw_mount: Variant, data: ComponentData, errors: PackedStringArray) -> void:
+	if not (raw_mount is Dictionary):
+		errors.append("'mount' must be an object when provided.")
+		return
+	var error_count: int = errors.size()
+	if data.has_pin_grid():
+		errors.append("'mount' cannot be used on a board with a pin grid.")
+	var leads: Variant = raw_mount.get("leads", "wire")
+	if not (leads is String and leads in ["wire", "header"]):
+		errors.append("'mount.leads' must be \"wire\" or \"header\".")
+	var standoff: Variant = raw_mount.get("standoff_mm", 0.0)
+	if not _is_number(standoff) or not is_finite(float(standoff)) or float(standoff) < 0.0:
+		errors.append("'mount.standoff_mm' must be a number >= 0 mm.")
+	var legs: Variant = raw_mount.get("legs_mm", 0.0)
+	if not _is_number(legs) or not is_finite(float(legs)) or float(legs) < 0.0:
+		errors.append("'mount.legs_mm' must be a number >= 0 mm.")
+	elif float(legs) > 0.0 and not (leads is String and leads == "header"):
+		errors.append("'mount.legs_mm' needs \"header\" leads.")
+	var raw_footprint: Variant = raw_mount.get("footprint_mm", {})
+	if not (raw_footprint is Dictionary):
+		errors.append("'mount.footprint_mm' must be an object mapping pin_id -> [x, z].")
+	var excluded: Variant = raw_mount.get("exclude_pins", [])
+	if not (excluded is Array):
+		errors.append("'mount.exclude_pins' must be an array of pin IDs.")
+	var raw_optional: Variant = raw_mount.get("optional_pins", [])
+	if not (raw_optional is Array):
+		errors.append("'mount.optional_pins' must be an array of pin IDs.")
+	elif not (raw_optional as Array).is_empty() and not (leads is String and leads == "header"):
+		errors.append("'mount.optional_pins' needs \"header\" leads.")
+	if errors.size() > error_count:
+		return
+
+	var footprint: Dictionary = {}
+	for pin: Dictionary in data.pins:
+		footprint[pin["id"]] = Vector2(pin["pos_mm"].x, pin["pos_mm"].z)
+	for pin_id: Variant in excluded:
+		if not footprint.erase(pin_id):
+			errors.append("'mount.exclude_pins' has the unknown or repeated pin '%s'." % pin_id)
+			return
+	if footprint.size() < 2:
+		errors.append("'mount' needs at least 2 pins.")
+		return
+	for pin_id: Variant in raw_footprint:
+		if not footprint.has(pin_id) or not _is_finite_array(raw_footprint[pin_id], 2):
+			errors.append("'mount.footprint_mm' needs known pin ids with [x, z] in mm, unlike '%s'." % pin_id)
+			return
+		footprint[pin_id] = Vector2(float(raw_footprint[pin_id][0]), float(raw_footprint[pin_id][1]))
+	var optional := PackedStringArray()
+	for pin_id: Variant in raw_optional:
+		if not footprint.has(pin_id) or optional.has(pin_id):
+			errors.append("'mount.optional_pins' has the unknown or repeated pin '%s'." % pin_id)
+			return
+		optional.append(pin_id)
+	if footprint.size() - optional.size() < 2:
+		errors.append("'mount' needs at least 2 pins that are not optional.")
+		return
+
+	var first_mm: Vector2 = footprint.values()[0]
+	var taken: Dictionary = {}
+	for pin_id: String in footprint:
+		var steps: Vector2 = (footprint[pin_id] - first_mm) / MOUNT_PITCH_MM
+		var off_mm: Vector2 = (steps - steps.round()).abs() * MOUNT_PITCH_MM
+		if maxf(off_mm.x, off_mm.y) > MOUNT_TOLERANCE_MM or taken.has(Vector2i(steps.round())):
+			errors.append("'mount' puts pin '%s' off the 2.54 mm pitch or onto another pin." % pin_id)
+			return
+		taken[Vector2i(steps.round())] = true
+	data.mount = {
+		"leads": leads, "standoff_mm": float(standoff), "legs_mm": float(legs), "footprint_mm": footprint,
+		"optional_pins": optional,
+	}
+
+
+## True for parts that plug into a breadboard or perfboard.
+func is_mountable() -> bool:
+	return not mount.is_empty()
+
+
+## The pins that go into holes, in the order of `pins`.
+func get_mount_pins() -> Array[Dictionary]:
+	return pins.filter(func(pin: Dictionary) -> bool: return is_mount_pin(pin["id"]))
+
+
+func is_mount_pin(pin_id: String) -> bool:
+	return is_mountable() and mount["footprint_mm"].has(pin_id)
+
+
+## Height of the underside of the part above its origin: 0.0 for one that lies on the bench, more for a board
+## that stands on its header. What is below goes into the board when the part is mounted.
+func get_mount_underside_mm() -> float:
+	var legs_mm: float = mount["legs_mm"]
+	return legs_mm + float(mount["standoff_mm"]) if legs_mm > 0.0 else 0.0
+
+
+## Where a pin's leg leaves the part, as X / Z relative to its origin.
+func get_mount_offset_mm(pin_id: String) -> Vector2:
+	return mount["footprint_mm"][pin_id]
+
+
+## Validates the openings for an enclosure and stores them only when all are valid. `pos_mm` is the center
+## of the opening on that side of the part, in the coordinates of its pins. The first element of `size_mm`
+## runs along X (Z on the left and right), the second along Y (Z on the top and bottom).
+static func _parse_enclosure_cutouts(
+	raw_cutouts: Variant, data: ComponentData, errors: PackedStringArray
+) -> void:
+	if not (raw_cutouts is Array):
+		errors.append("'enclosure_cutouts' must be an array when provided.")
+		return
+	var error_count: int = errors.size()
+	var cutouts: Array[Dictionary] = []
+	for i: int in range((raw_cutouts as Array).size()):
+		var entry: Variant = raw_cutouts[i]
+		if not (entry is Dictionary):
+			errors.append("Enclosure cutout at index %d must be an object." % i)
 			continue
-		var value: Variant = sim_raw[key]
-		if not _is_number(value) or not (float(value) >= lowest and float(value) <= highest):
-			errors.append("'simulation.%s' must be a number from %d to %d." % [key, lowest, highest])
-			return false
-		values[key] = float(value)
-	if values[min_key] >= values[max_key]:
-		errors.append("'simulation.%s' must be below '%s'." % [min_key, max_key])
-		return false
-	if values[default_key] < values[min_key] or values[default_key] > values[max_key]:
-		errors.append("'simulation.%s' must be between '%s' and '%s'." % [default_key, min_key, max_key])
-		return false
-	sim_clean.merge(values, true)
-	sim_clean["min_v"] = sim_clean.get("min_v", min_v)
-	return true
+		var raw_cutout: Dictionary = entry
+		var shape: Variant = raw_cutout.get("shape", null)
+		if not (shape is String) or not shape in ["rect", "circle"]:
+			errors.append("Enclosure cutout at index %d has an invalid 'shape' (expected: rect, circle)." % i)
+			continue
+		var face: Variant = raw_cutout.get("face", null)
+		if not (face is String) or not CUTOUT_FACES.has(face):
+			errors.append(
+				"Enclosure cutout at index %d has an invalid 'face' (expected: %s)."
+				% [i, ", ".join(CUTOUT_FACES)]
+			)
+			continue
+		var pos: Variant = raw_cutout.get("pos_mm", null)
+		if not _is_finite_array(pos, 3):
+			errors.append("Enclosure cutout at index %d must have 'pos_mm' as a 3-element numeric array." % i)
+			continue
+		var pos_mm := Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+		var half_mm: Vector3 = data.dimensions_mm * 0.5
+		if (pos_mm - Vector3(0.0, half_mm.y, 0.0)).abs().max(half_mm) != half_mm:
+			errors.append("Enclosure cutout at index %d has a 'pos_mm' outside 'dimensions_mm'." % i)
+			continue
+
+		var cutout: Dictionary = { "shape": shape, "face": face, "pos_mm": pos_mm }
+		if raw_cutout.get("kind", null) != null:
+			var kind: Variant = raw_cutout["kind"]
+			if not (kind is String) or not CUTOUT_KINDS.has(kind):
+				errors.append(
+					Loc.t("Enclosure cutout at index %d has an invalid 'kind' (expected: %s).") % [i, ", ".join(CUTOUT_KINDS)]
+				)
+				continue
+			cutout["kind"] = kind
+		if shape == "rect":
+			var size: Variant = raw_cutout.get("size_mm", null)
+			if not _is_finite_array(size, 2) or float(size[0]) <= 0.0 or float(size[1]) <= 0.0:
+				errors.append("Enclosure cutout at index %d needs 'size_mm' as two numbers > 0 mm." % i)
+				continue
+			cutout["size_mm"] = Vector2(float(size[0]), float(size[1]))
+		else:
+			var diameter: Variant = raw_cutout.get("diameter_mm", null)
+			if not _is_number(diameter) or not is_finite(float(diameter)) or float(diameter) <= 0.0:
+				errors.append("Enclosure cutout at index %d needs 'diameter_mm' as a number > 0 mm." % i)
+				continue
+			cutout["diameter_mm"] = float(diameter)
+		if raw_cutout.get("through_mm", null) != null:
+			var through: Variant = raw_cutout["through_mm"]
+			if not _is_number(through) or not is_finite(float(through)) or float(through) <= 0.0:
+				errors.append(Loc.t("Enclosure cutout at index %d needs 'through_mm' as a number > 0 mm.") % i)
+				continue
+			cutout["through_mm"] = float(through)
+		if raw_cutout.has("diameter_mm" if shape == "rect" else "size_mm"):
+			errors.append("Enclosure cutout at index %d mixes 'size_mm' (rect) and 'diameter_mm' (circle)." % i)
+			continue
+		cutouts.append(cutout)
+	if errors.size() == error_count:
+		data.enclosure_cutouts = cutouts
 
 
-## Validates the resting angle of a servo and fills in everything its JSON leaves out.
-static func _parse_servo(
-	sim_raw: Dictionary, sim_clean: Dictionary, errors: PackedStringArray
-) -> bool:
-	var angle: Variant = sim_raw.get("default_angle_deg", SERVO_DEFAULT_ANGLE_DEG)
-	if (
-		not _is_number(angle)
-		or not (float(angle) >= SERVO_MIN_ANGLE_DEG and float(angle) <= SERVO_MAX_ANGLE_DEG)
-	):
-		errors.append("'simulation.default_angle_deg' must be a number from %d to %d." % [
-			SERVO_MIN_ANGLE_DEG, SERVO_MAX_ANGLE_DEG
-		])
-		return false
-	sim_clean["default_angle_deg"] = float(angle)
-	sim_clean["min_v"] = sim_clean.get("min_v", SERVO_MIN_V)
-	return true
+## The opening that decides which side of the part looks out of an enclosure when it is fixed to the inside of it: the
+## first one. {} without any.
+func get_panel_cutout() -> Dictionary:
+	return enclosure_cutouts[0] if not enclosure_cutouts.is_empty() else {}
+
+
+## True for parts that can be fixed to the inside of the lid or a wall. Everything that only has openings for people to
+## see, hear or touch can, unless its JSON says otherwise. A sensor has to say it.
+func is_panel_mountable() -> bool:
+	if panel_mountable != null:
+		return panel_mountable
+	return not enclosure_cutouts.is_empty() and enclosure_cutouts.all(
+		func(cutout: Dictionary) -> bool: return PANEL_KINDS.has(cutout.get("kind", ""))
+	)
+
+
+## Validates the screw holes of a board. Each hole lies inside the outline and clear of the others.
+static func _parse_mounting_holes(raw_holes: Variant, data: ComponentData, errors: PackedStringArray) -> void:
+	if not (raw_holes is Dictionary):
+		errors.append(Loc.t("'mounting_holes' must be an object when provided."))
+		return
+	var diameter: Variant = raw_holes.get("diameter_mm", null)
+	if not _is_number(diameter) or not is_finite(float(diameter)) or float(diameter) <= 0.0:
+		errors.append(Loc.t("'mounting_holes.diameter_mm' must be a number > 0 mm."))
+		return
+	var raw_positions: Variant = raw_holes.get("positions_mm", null)
+	if not (raw_positions is Array) or (raw_positions as Array).is_empty():
+		errors.append(Loc.t("'mounting_holes.positions_mm' must be a non-empty array of [x, z]."))
+		return
+	var diameter_mm: float = float(diameter)
+	var limit_mm: Vector2 = (Vector2(data.dimensions_mm.x, data.dimensions_mm.z) - Vector2.ONE * diameter_mm) * 0.5
+	var positions: Array[Vector2] = []
+	for i: int in (raw_positions as Array).size():
+		var raw_position: Variant = raw_positions[i]
+		if not _is_finite_array(raw_position, 2):
+			errors.append(Loc.t("Mounting hole at index %d must be two numbers in mm.") % i)
+			return
+		var at_mm := Vector2(float(raw_position[0]), float(raw_position[1]))
+		if absf(at_mm.x) > limit_mm.x or absf(at_mm.y) > limit_mm.y:
+			errors.append(Loc.t("Mounting hole at index %d does not fit inside 'dimensions_mm'.") % i)
+			return
+		if positions.any(func(other_mm: Vector2) -> bool: return other_mm.distance_to(at_mm) < diameter_mm):
+			errors.append(Loc.t("Mounting hole at index %d overlaps another one.") % i)
+			return
+		positions.append(at_mm)
+	data.mounting_holes = { "diameter_mm": diameter_mm, "positions_mm": positions }
+
+
+static func _is_finite_array(value: Variant, size: int) -> bool:
+	return (
+		value is Array and (value as Array).size() == size
+		and (value as Array).all(func(item: Variant) -> bool:
+			return _is_number(item) and is_finite(float(item)))
+	)
+
+
+func get_localized_name() -> String:
+	return Loc.t(name)
+
+
+func get_localized_description() -> String:
+	return Loc.t(description)
+
+
+func get_localized_category() -> String:
+	return Loc.t(category)
 
 
 func get_dimensions_text() -> String:
-	return "%s × %s × %s mm" % [
+	return Loc.t("%s × %s × %s mm") % [
 		_format_mm(dimensions_mm.x),
 		_format_mm(dimensions_mm.y),
 		_format_mm(dimensions_mm.z),
@@ -484,11 +889,17 @@ func has_perfboard_grid() -> bool:
 	return not perfboard_grid.is_empty()
 
 
-## True for boards that run a sketch. A power supply is also in "Boards", but it has no signal pins.
+## True for boards that run a sketch. Supplies are also in "Boards", but have no signal pins, or are batteries whose ends are
+## neither power nor gnd.
 func is_mcu_board() -> bool:
-	return category == "Boards" and pins.any(
+	return category == "Boards" and not get_sim_type() in BATTERY_SIM_TYPES and pins.any(
 		func(pin: Dictionary) -> bool: return not (pin["type"] in ["power", "gnd"])
 	)
+
+
+## True for instruments that stand on the bench beside a circuit and never go into its enclosure.
+func is_bench_equipment() -> bool:
+	return get_sim_type() == BENCH_SUPPLY_SIM_TYPE
 
 
 ## Pad name from zero-based indices: column 0 / row 0 is "A1", column 11 / row 15 is "L16".
@@ -821,6 +1232,108 @@ func get_sim_float(key: String, default_val: float = 0.0) -> float:
 		return default_val
 	var v: Variant = simulation[key]
 	return float(v) if _is_number(v) else default_val
+
+
+## Voltage of a HIGH output pin and of a full-scale analogRead(). Boards whose JSON has no logic_v run
+## their logic at voltage_v.
+func get_logic_v() -> float:
+	return get_sim_float("logic_v", get_sim_float("voltage_v", DEFAULT_LOGIC_V))
+
+
+## What analogRead() returns at get_logic_v(): 4095 for 12 bits, 1023 for 10 bits.
+func get_adc_max() -> int:
+	return int(get_sim_float("adc_max", DEFAULT_ADC_MAX))
+
+
+## The supply input of a board, { "pin", "min_v", "max_v" }, or {} when it has none.
+func get_external_power() -> Dictionary:
+	return simulation.get("external_power", {})
+
+
+## Highest voltage that the signal pins of this board survive, or INF where its specs do not say.
+func get_logic_v_tolerant_max() -> float:
+	return float(specs.get("logic_v_tolerant_max", INF))
+
+
+## Numbers of the pins that can do PWM, as a sketch writes them. Empty when every output can.
+func get_pwm_pins() -> Array:
+	return specs.get("pwm_pins", [])
+
+
+## Frequency of analogWrite() on this pin. Two pins of an AVR hang on a faster timer than the others.
+func get_pwm_hz(pin_id: String) -> float:
+	var by_pin: Dictionary = simulation.get("pwm_hz_by_pin", {})
+	return float(by_pin[pin_id]) if by_pin.has(pin_id) else get_sim_float("pwm_hz", DEFAULT_PWM_HZ)
+
+
+func get_eeprom_bytes() -> int:
+	return int(specs.get("eeprom_bytes", 0))
+
+
+## Pin that the supply of this part goes to, and the one it returns from. "" when it has none.
+func get_supply_pin() -> String:
+	return String(specs.get("supply_pin", _find_pin_of_type("power")))
+
+
+func get_return_pin() -> String:
+	return String(specs.get("return_pin", _find_pin_of_type("gnd")))
+
+
+func _find_pin_of_type(type: String) -> String:
+	for pin: Dictionary in pins:
+		if pin["type"] == type:
+			return pin["id"]
+	return ""
+
+
+## What this part must not be combined with, or "".
+func get_restrictions() -> String:
+	return Loc.t(String(specs.get("incompatible_with", specs.get("incompatible_notes", ""))))
+
+
+## One line for lists: "16 MHz · 32 KB Flash · 2 KB SRAM · 5V" for boards, "5V · PWM" for other parts. "" without specs.
+func get_specs_summary() -> String:
+	if specs.has("badge"):
+		return Loc.t(String(specs["badge"]))
+	var parts: PackedStringArray = []
+	if specs.has("clock_mhz"):
+		parts.append(Loc.t("%d MHz") % specs["clock_mhz"])
+	if specs.has("flash_kb"):
+		parts.append(Loc.t("%s Flash") % format_kb(specs["flash_kb"]))
+	if specs.has("sram_kb"):
+		parts.append(Loc.t("%s SRAM") % format_kb(specs["sram_kb"]))
+	if specs.has("mcu"):
+		parts.append(format_volts(get_logic_v()))
+	if specs.has("vcc_min_v"):
+		parts.append(get_supply_range_text())
+	if specs.has("interface"):
+		parts.append(Loc.t(String(specs["interface"])))
+	return " · ".join(parts)
+
+
+## "4.5–5.5V", or "" for a part without a supply range.
+func get_supply_range_text() -> String:
+	if not specs.has("vcc_min_v"):
+		return ""
+	return Loc.t("%.1f–%.1fV") % [specs["vcc_min_v"], specs["vcc_max_v"]]
+
+
+## "5V" or "3.3V".
+static func format_volts(volts: float) -> String:
+	return Loc.t("%sV") % _format_mm(volts)
+
+
+## Formatted number without trailing ".0", e.g. "6", "3.3", "0.25".
+static func format_number(value: float) -> String:
+	return _format_mm(value)
+
+
+## "32 KB" or "4 MB".
+static func format_kb(kilobytes: int) -> String:
+	if kilobytes >= KB and kilobytes % KB == 0:
+		@warning_ignore("integer_division")
+		return Loc.t("%d MB") % (kilobytes / KB)
+	return Loc.t("%d KB") % kilobytes
 
 
 func get_sim_color(key: String = "color", default_col: Color = Color(1.0, 0.16, 0.16)) -> Color:

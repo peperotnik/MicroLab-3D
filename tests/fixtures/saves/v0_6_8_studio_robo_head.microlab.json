@@ -1,0 +1,1268 @@
+{
+	"schema_version": 1,
+	"project_name": "Studio_Robo_Head",
+	"saved_at": "2026-12-26T00:41:29",
+	"components": [
+		{
+			"instance_id": "perfboard_50x70_1",
+			"component_id": "perfboard_50x70",
+			"pos_mm": [
+				0.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 90.0,
+			"solder_pads": [
+				"E2",
+				"F2",
+				"G2",
+				"H2",
+				"I2",
+				"J2",
+				"K2",
+				"L2",
+				"E3",
+				"F3",
+				"G3",
+				"H3",
+				"I3",
+				"J3",
+				"L3",
+				"E4",
+				"F4",
+				"G4",
+				"H4",
+				"J4",
+				"L4",
+				"E5",
+				"F5",
+				"G5",
+				"H5",
+				"I5",
+				"J5",
+				"K5",
+				"L5",
+				"E11",
+				"F11",
+				"G11",
+				"H11",
+				"I11",
+				"J11",
+				"K11",
+				"L11",
+				"J12",
+				"L12",
+				"E13",
+				"F13",
+				"J13",
+				"L13",
+				"A14",
+				"B14",
+				"C14",
+				"D14",
+				"E14",
+				"F14",
+				"G14",
+				"H14",
+				"I14",
+				"J14",
+				"K14",
+				"L14",
+				"A16",
+				"B16",
+				"C16",
+				"D16",
+				"E16",
+				"F16",
+				"G16",
+				"H16",
+				"I16",
+				"J16",
+				"K16",
+				"L16"
+			],
+			"solder_bridges": [
+				[
+					"E2",
+					"F2"
+				],
+				[
+					"F2",
+					"G2"
+				],
+				[
+					"G2",
+					"H2"
+				],
+				[
+					"H2",
+					"I2"
+				],
+				[
+					"I2",
+					"J2"
+				],
+				[
+					"J2",
+					"K2"
+				],
+				[
+					"K2",
+					"L2"
+				],
+				[
+					"L2",
+					"L3"
+				],
+				[
+					"E3",
+					"F3"
+				],
+				[
+					"F3",
+					"G3"
+				],
+				[
+					"G3",
+					"H3"
+				],
+				[
+					"H3",
+					"I3"
+				],
+				[
+					"I3",
+					"J3"
+				],
+				[
+					"J3",
+					"J4"
+				],
+				[
+					"L3",
+					"L4"
+				],
+				[
+					"E4",
+					"F4"
+				],
+				[
+					"F4",
+					"G4"
+				],
+				[
+					"G4",
+					"H4"
+				],
+				[
+					"H4",
+					"H5"
+				],
+				[
+					"J4",
+					"J5"
+				],
+				[
+					"L4",
+					"L5"
+				],
+				[
+					"E5",
+					"F5"
+				],
+				[
+					"F5",
+					"G5"
+				],
+				[
+					"E11",
+					"F11"
+				],
+				[
+					"F11",
+					"G11"
+				],
+				[
+					"J11",
+					"J12"
+				],
+				[
+					"L11",
+					"L12"
+				],
+				[
+					"J12",
+					"J13"
+				],
+				[
+					"L12",
+					"L13"
+				],
+				[
+					"E13",
+					"F13"
+				],
+				[
+					"L13",
+					"L14"
+				],
+				[
+					"A14",
+					"B14"
+				],
+				[
+					"B14",
+					"C14"
+				],
+				[
+					"C14",
+					"D14"
+				],
+				[
+					"D14",
+					"E14"
+				],
+				[
+					"E14",
+					"F14"
+				],
+				[
+					"F14",
+					"G14"
+				],
+				[
+					"G14",
+					"H14"
+				],
+				[
+					"H14",
+					"I14"
+				],
+				[
+					"I14",
+					"J14"
+				],
+				[
+					"J14",
+					"K14"
+				],
+				[
+					"K14",
+					"L14"
+				],
+				[
+					"A16",
+					"B16"
+				],
+				[
+					"B16",
+					"C16"
+				],
+				[
+					"C16",
+					"D16"
+				],
+				[
+					"D16",
+					"E16"
+				],
+				[
+					"E16",
+					"F16"
+				],
+				[
+					"F16",
+					"G16"
+				],
+				[
+					"G16",
+					"H16"
+				],
+				[
+					"H16",
+					"I16"
+				],
+				[
+					"I16",
+					"J16"
+				],
+				[
+					"J16",
+					"K16"
+				],
+				[
+					"K16",
+					"L16"
+				]
+			]
+		},
+		{
+			"instance_id": "esp32_c3_supermini_2",
+			"component_id": "esp32_c3_supermini",
+			"pos_mm": [
+				-1.27,
+				757.1,
+				-9.89
+			],
+			"rot_y_deg": 270.0,
+			"firmware_code": "// Robot head - ESP32-C3 SuperMini\n// The HC-SR04 is its eyes, the display is its mouth. The closer you come, the wider it smiles\n// and the faster its LED blinks. The button on its head changes between mouth and distance.\n// Select the HC-SR04 while this runs and move its Distance slider in the Inspector.\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\n#define SDA_PIN 7      // GPIO8 stays free, it is the LED on the board\n#define SCL_PIN 9\n#define TRIG_PIN 21\n#define ECHO_PIN 20\n#define BUTTON_PIN 0\n#define LED_PIN 3\n#define RANGE_CM 100\n#define CLOSE_CM 15\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\nint cm = 0;            // 0: nothing to see\nint nextLook = 0;\nint nextBlink = 0;\nbool ledOn = false;\nbool showMouth = true;\nbool wasPressed = false;\n\n// Full at the sensor, empty from RANGE_CM on\nint closeness(int width) {\n  if (cm == 0) return 0;\n  return map(constrain(cm, 0, RANGE_CM), 0, RANGE_CM, width, 0);\n}\n\nvoid drawMouth() {\n  if (cm > 0 && cm < CLOSE_CM) {\n    // Too close: \"Oh!\"\n    display.fillCircle(64, 32, 24, SSD1306_WHITE);\n    display.fillCircle(64, 32, 18, SSD1306_BLACK);\n    return;\n  }\n  int bend = closeness(26);\n  for (int x = -48; x <= 48; x += 2) {\n    int y = 44 - bend * x * x / 2304;\n    display.fillCircle(64 + x, y, 3, SSD1306_WHITE);\n  }\n}\n\nvoid drawDistance() {\n  display.setTextSize(1);\n  display.setCursor(0, 0);\n  display.print(\"DISTANCE\");\n  display.setTextSize(4);\n  display.setCursor(4, 16);\n  if (cm > 0) display.print(cm);\n  else display.print(\"---\");\n  display.setTextSize(2);\n  display.setCursor(100, 30);\n  display.print(\"cm\");\n  display.drawRect(0, 52, 128, 12, SSD1306_WHITE);\n  display.fillRect(2, 54, closeness(124), 8, SSD1306_WHITE);\n}\n\nvoid draw() {\n  display.clearDisplay();\n  if (showMouth) drawMouth();\n  else drawDistance();\n  display.display();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  Wire.begin(SDA_PIN, SCL_PIN);\n  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n  display.setTextColor(SSD1306_WHITE);\n  Serial.println(\"Hello, I am a robot\");\n}\n\nvoid loop() {\n  int now = millis();\n  bool pressed = digitalRead(BUTTON_PIN) == LOW;\n  if (pressed && !wasPressed) {\n    showMouth = !showMouth;\n    nextLook = 0;\n  }\n  wasPressed = pressed;\n\n  if (now >= nextLook) {\n    nextLook = now + 100;\n    int seen = int(hcsr04.readCm(TRIG_PIN, ECHO_PIN) + 0.5);\n    if (seen < 0) seen = 0;\n    if (seen != cm) {\n      Serial.print(seen);\n      Serial.println(\" cm\");\n    }\n    cm = seen;\n    draw();\n  }\n\n  if (cm == 0 || cm > RANGE_CM) {\n    ledOn = false;\n  } else if (now >= nextBlink) {\n    ledOn = !ledOn;\n    nextBlink = now + constrain(cm * 8, 60, 800);\n  }\n  digitalWrite(LED_PIN, ledOn);\n  delay(10);\n}\n",
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"3V3": "L11",
+					"GPIO0_ADC": "G11",
+					"GPIO10": "I5",
+					"GPIO1_ADC": "H11",
+					"GPIO20_RX": "H5",
+					"GPIO21_TX": "G5",
+					"GPIO2_ADC": "I11",
+					"GPIO3_ADC": "J11",
+					"GPIO4_SCK": "K11",
+					"GPIO7_CS": "L5",
+					"GPIO8": "K5",
+					"GPIO9_SCL": "J5"
+				}
+			}
+		},
+		{
+			"instance_id": "sensor_hcsr04_3",
+			"component_id": "sensor_hcsr04",
+			"pos_mm": [
+				-70.0,
+				753.0,
+				-30.0
+			],
+			"rot_y_deg": 0.0,
+			"distance_cm": 40.0,
+			"panel_mount": {
+				"face": "left",
+				"u_mm": 0.0,
+				"v_mm": 44.0,
+				"rot_deg": 0
+			}
+		},
+		{
+			"instance_id": "oled_ssd1306_096_4",
+			"component_id": "oled_ssd1306_096",
+			"pos_mm": [
+				-70.0,
+				753.0,
+				6.0
+			],
+			"rot_y_deg": 0.0,
+			"panel_mount": {
+				"face": "left",
+				"u_mm": 0.0,
+				"v_mm": 18.0,
+				"rot_deg": 0
+			}
+		},
+		{
+			"instance_id": "button_tactile_6mm_5",
+			"component_id": "button_tactile_6mm",
+			"pos_mm": [
+				-84.0,
+				753.0,
+				36.0
+			],
+			"rot_y_deg": 0.0,
+			"panel_mount": {
+				"face": "top",
+				"u_mm": 6.0,
+				"v_mm": 14.0,
+				"rot_deg": 90
+			}
+		},
+		{
+			"instance_id": "resistor_220_6",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				11.43,
+				754.6,
+				-3.81
+			],
+			"rot_y_deg": 270.0,
+			"mount": {
+				"host_id": "perfboard_50x70_1",
+				"holes": {
+					"LEAD_A": "J13",
+					"LEAD_B": "F13"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_7",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				-56.0,
+				753.0,
+				36.0
+			],
+			"rot_y_deg": 0.0,
+			"panel_mount": {
+				"face": "top",
+				"u_mm": 6.0,
+				"v_mm": -14.0,
+				"rot_deg": 0
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "esp32_c3_supermini_2",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "L16",
+			"color": "#33373d"
+		},
+		{
+			"from_instance_id": "sensor_hcsr04_3",
+			"from_pin_id": "VCC",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "C14",
+			"color": "#d8342c"
+		},
+		{
+			"from_instance_id": "sensor_hcsr04_3",
+			"from_pin_id": "TRIG",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E5",
+			"color": "#2fa35a"
+		},
+		{
+			"from_instance_id": "sensor_hcsr04_3",
+			"from_pin_id": "ECHO",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E4",
+			"color": "#8a5cd6"
+		},
+		{
+			"from_instance_id": "sensor_hcsr04_3",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "C16",
+			"color": "#33373d"
+		},
+		{
+			"from_instance_id": "oled_ssd1306_096_4",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "D16",
+			"color": "#33373d"
+		},
+		{
+			"from_instance_id": "oled_ssd1306_096_4",
+			"from_pin_id": "VCC",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "D14",
+			"color": "#d8342c"
+		},
+		{
+			"from_instance_id": "oled_ssd1306_096_4",
+			"from_pin_id": "SCL",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E3",
+			"color": "#e0b420"
+		},
+		{
+			"from_instance_id": "oled_ssd1306_096_4",
+			"from_pin_id": "SDA",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E2",
+			"color": "#2f6fd6"
+		},
+		{
+			"from_instance_id": "button_tactile_6mm_5",
+			"from_pin_id": "1A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E11",
+			"color": "#2fa35a"
+		},
+		{
+			"from_instance_id": "button_tactile_6mm_5",
+			"from_pin_id": "2A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "F16",
+			"color": "#33373d"
+		},
+		{
+			"from_instance_id": "led_5mm_red_7",
+			"from_pin_id": "A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "E13",
+			"color": "#f07824"
+		},
+		{
+			"from_instance_id": "led_5mm_red_7",
+			"from_pin_id": "K",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "G16",
+			"color": "#33373d"
+		}
+	],
+	"enclosure": {
+		"params": {
+			"wall_thickness_mm": 2.4,
+			"floor_thickness_mm": 2.4,
+			"lid_thickness_mm": 2.4,
+			"padding_mm": 2.0,
+			"clearance_mm": 0.4,
+			"standoff_height_mm": 6.0,
+			"standoff_outer_d_mm": 6.0,
+			"standoff_hole_d_mm": 2.4,
+			"lid_lip_height_mm": 3.0,
+			"lid_style": "snap_lip",
+			"vent_slots": false,
+			"corner_radius_mm": 8.0,
+			"expand_left_mm": 6.0,
+			"expand_top_mm": 44.0,
+			"corner_style": "fillet"
+		},
+		"preview_mode": "solid",
+		"color_preset": "lab_white",
+		"board_seated": true,
+		"enclosure_mode": "studio",
+		"studio": {
+			"shapes": [
+				{
+					"id": "shape_1",
+					"name": "Head",
+					"primitive": "rounded_box",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						33.64,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						64.8,
+						72.08,
+						78.8
+					],
+					"corner_radius_mm": 8.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_2",
+					"name": "Flat bottom",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						-1.5,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						66.8,
+						3.0,
+						80.8
+					],
+					"corner_radius_mm": 1.347,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_3",
+					"name": "Jaw",
+					"primitive": "wedge",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						-37.9,
+						4.5,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						-90.0,
+						0.0
+					],
+					"size_mm": [
+						46.0,
+						9.0,
+						13.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_4",
+					"name": "Brow",
+					"primitive": "wedge",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						-34.9,
+						60.6,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						-90.0,
+						180.0
+					],
+					"size_mm": [
+						58.0,
+						7.0,
+						7.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_5",
+					"name": "Eye ring right",
+					"primitive": "tube",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						-32.4,
+						46.4,
+						-13.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						90.0
+					],
+					"size_mm": [
+						22.5,
+						4.0,
+						22.5
+					],
+					"corner_radius_mm": 1.796,
+					"wall_thickness_mm": 2.4,
+					"segments": 36,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_6",
+					"name": "Eye ring left",
+					"primitive": "tube",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						-32.4,
+						46.4,
+						13.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						90.0
+					],
+					"size_mm": [
+						22.5,
+						4.0,
+						22.5
+					],
+					"corner_radius_mm": 1.796,
+					"wall_thickness_mm": 2.4,
+					"segments": 36,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_7",
+					"name": "Ear right",
+					"primitive": "cylinder",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						38.0,
+						-42.9
+					],
+					"rot_deg": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						28.0,
+						9.0,
+						28.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 36,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_8",
+					"name": "Ear bracket right",
+					"primitive": "wedge",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						23.7,
+						-42.9
+					],
+					"rot_deg": [
+						0.0,
+						180.0,
+						180.0
+					],
+					"size_mm": [
+						20.0,
+						9.0,
+						9.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_9",
+					"name": "Ear cap right",
+					"primitive": "dome",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						38.0,
+						-49.8
+					],
+					"rot_deg": [
+						-90.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						16.0,
+						5.0,
+						16.0
+					],
+					"corner_radius_mm": 2.245,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_10",
+					"name": "Antenna right",
+					"primitive": "cylinder",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						70.0,
+						-44.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						5.0,
+						44.0,
+						5.0
+					],
+					"corner_radius_mm": 2.245,
+					"wall_thickness_mm": 2.245,
+					"segments": 24,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_11",
+					"name": "Antenna tip right",
+					"primitive": "dome",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						93.25,
+						-44.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						5.0,
+						2.5,
+						5.0
+					],
+					"corner_radius_mm": 1.122,
+					"wall_thickness_mm": 2.245,
+					"segments": 24,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_12",
+					"name": "Ear left",
+					"primitive": "cylinder",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						38.0,
+						42.9
+					],
+					"rot_deg": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						28.0,
+						9.0,
+						28.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 36,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_13",
+					"name": "Ear bracket left",
+					"primitive": "wedge",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						23.7,
+						42.9
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						180.0
+					],
+					"size_mm": [
+						20.0,
+						9.0,
+						9.0
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_14",
+					"name": "Ear cap left",
+					"primitive": "dome",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						38.0,
+						49.8
+					],
+					"rot_deg": [
+						90.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						16.0,
+						5.0,
+						16.0
+					],
+					"corner_radius_mm": 2.245,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_15",
+					"name": "Antenna left",
+					"primitive": "cylinder",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						70.0,
+						44.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						5.0,
+						44.0,
+						5.0
+					],
+					"corner_radius_mm": 2.245,
+					"wall_thickness_mm": 2.245,
+					"segments": 24,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_16",
+					"name": "Antenna tip left",
+					"primitive": "dome",
+					"operation": "solid",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						93.25,
+						44.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						5.0,
+						2.5,
+						5.0
+					],
+					"corner_radius_mm": 1.122,
+					"wall_thickness_mm": 2.245,
+					"segments": 24,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_17",
+					"name": "Head cavity",
+					"primitive": "rounded_box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						36.14,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						60.0,
+						67.48,
+						74.0
+					],
+					"corner_radius_mm": 5.6,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_18",
+					"name": "Room for lid",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						0.0,
+						67.88,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						66.8,
+						6.0,
+						80.8
+					],
+					"corner_radius_mm": 2.694,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_19",
+					"name": "Air slot 1",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						32.4,
+						34.0,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						6.0,
+						2.4,
+						30.0
+					],
+					"corner_radius_mm": 1.077,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_20",
+					"name": "Air slot 2",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						32.4,
+						41.0,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						6.0,
+						2.4,
+						30.0
+					],
+					"corner_radius_mm": 1.077,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_21",
+					"name": "Air slot 3",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "base",
+					"pos_mm": [
+						32.4,
+						48.0,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						6.0,
+						2.4,
+						30.0
+					],
+					"corner_radius_mm": 1.077,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_22",
+					"name": "Skull",
+					"primitive": "rounded_box",
+					"operation": "solid",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						59.68,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						64.8,
+						20.0,
+						78.8
+					],
+					"corner_radius_mm": 8.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_23",
+					"name": "Room for head",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						56.88,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						66.8,
+						16.0,
+						80.8
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_24",
+					"name": "Lip",
+					"primitive": "rounded_box",
+					"operation": "solid",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						63.88,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						59.2,
+						18.0,
+						73.2
+					],
+					"corner_radius_mm": 5.2,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_25",
+					"name": "Lip cavity",
+					"primitive": "rounded_box",
+					"operation": "hole",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						57.88,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						56.0,
+						14.0,
+						70.0
+					],
+					"corner_radius_mm": 3.6,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_26",
+					"name": "Lip end",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						55.38,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						66.8,
+						13.0,
+						80.8
+					],
+					"corner_radius_mm": 3.0,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				},
+				{
+					"id": "shape_27",
+					"name": "Flat top",
+					"primitive": "box",
+					"operation": "hole",
+					"layer": "lid",
+					"pos_mm": [
+						0.0,
+						70.28,
+						0.0
+					],
+					"rot_deg": [
+						0.0,
+						0.0,
+						0.0
+					],
+					"size_mm": [
+						66.8,
+						6.0,
+						80.8
+					],
+					"corner_radius_mm": 2.694,
+					"wall_thickness_mm": 2.4,
+					"segments": 32,
+					"visible": true,
+					"locked": false
+				}
+			],
+			"include_auto_standoffs": true,
+			"include_auto_cutouts": true,
+			"lid_split_y_mm": 64.88,
+			"board_pos_mm": [
+				3.0,
+				8.4,
+				0.0
+			],
+			"color_preset": "lab_white"
+		}
+	}
+}

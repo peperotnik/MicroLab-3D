@@ -14,6 +14,10 @@ const DEFAULT_SFX_ENABLED: bool = true
 const DEFAULT_SFX_VOLUME: float = 0.7
 const DEFAULT_AMBIENT_ENABLED: bool = true
 const DEFAULT_AMBIENT_VOLUME: float = 0.35
+## A LightingBuilder.Mode: daylight.
+const DEFAULT_WORKSHOP_LIGHTING: int = 0
+const DEFAULT_LANGUAGE: String = "en"
+const SUPPORTED_LANGUAGES: PackedStringArray = ["en", "uk"]
 
 const MIN_MSAA_3D: int = 0
 const MAX_MSAA_3D: int = 2
@@ -27,6 +31,7 @@ const MIN_SFX_VOLUME: float = 0.0
 const MAX_SFX_VOLUME: float = 1.0
 const MIN_AMBIENT_VOLUME: float = 0.0
 const MAX_AMBIENT_VOLUME: float = 1.0
+const MAX_WORKSHOP_LIGHTING: int = 1
 
 ## Overridable path so headless unit tests can use a temporary config file.
 var config_path: String = "user://settings.cfg"
@@ -56,10 +61,26 @@ var ambient_enabled: bool = DEFAULT_AMBIENT_ENABLED
 var ambient_volume: float = DEFAULT_AMBIENT_VOLUME:
 	set(value):
 		ambient_volume = clampf(value, MIN_AMBIENT_VOLUME, MAX_AMBIENT_VOLUME)
+## Lights of the workshop, a LightingBuilder.Mode (applied by the Workshop).
+var workshop_lighting: int = DEFAULT_WORKSHOP_LIGHTING:
+	set(value):
+		workshop_lighting = clampi(value, 0, MAX_WORKSHOP_LIGHTING)
+## UI language code ("en" or "uk"). Applied via TranslationServer.set_locale().
+var language: String = DEFAULT_LANGUAGE:
+	set(value):
+		language = value if SUPPORTED_LANGUAGES.has(value) else DEFAULT_LANGUAGE
+## Project file that was open last, for the main menu. It is no preference, so reset_defaults() keeps it.
+var last_opened_project: String = ""
+
+
+func _init() -> void:
+	# Override OS locale detection immediately so fresh installs and headless tests start in English.
+	TranslationServer.set_locale(DEFAULT_LANGUAGE)
 
 
 func _ready() -> void:
 	load_settings()
+	TranslationServer.set_locale(language)
 	apply_settings()
 
 
@@ -79,6 +100,9 @@ func load_settings() -> void:
 	sfx_volume = float(cfg.get_value("audio", "sfx_volume", DEFAULT_SFX_VOLUME))
 	ambient_enabled = bool(cfg.get_value("audio", "ambient_enabled", DEFAULT_AMBIENT_ENABLED))
 	ambient_volume = float(cfg.get_value("audio", "ambient_volume", DEFAULT_AMBIENT_VOLUME))
+	workshop_lighting = int(cfg.get_value("graphics", "workshop_lighting", DEFAULT_WORKSHOP_LIGHTING))
+	language = str(cfg.get_value("locale", "language", DEFAULT_LANGUAGE))
+	last_opened_project = str(cfg.get_value("project", "last_opened_project", ""))
 
 
 func save_settings() -> void:
@@ -93,13 +117,31 @@ func save_settings() -> void:
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "ambient_enabled", ambient_enabled)
 	cfg.set_value("audio", "ambient_volume", ambient_volume)
+	cfg.set_value("graphics", "workshop_lighting", workshop_lighting)
+	cfg.set_value("locale", "language", language)
+	cfg.set_value("project", "last_opened_project", last_opened_project)
 
 	var err: Error = cfg.save(config_path)
 	if err != OK:
 		push_warning("Settings: failed to save config to %s (error %d)" % [config_path, err])
 
 
+## Remembers a project of the user, also for the next start.
+func remember_project(path: String) -> void:
+	if path != last_opened_project:
+		last_opened_project = path
+		save_settings()
+
+
+## "" when the last project is not there any more.
+func get_last_opened_project() -> String:
+	return last_opened_project if FileAccess.file_exists(last_opened_project) else ""
+
+
 func apply_settings() -> void:
+	if TranslationServer.get_locale() != language:
+		TranslationServer.set_locale(language)
+
 	if is_inside_tree():
 		var viewport: Viewport = get_viewport()
 		if viewport != null:
@@ -133,6 +175,8 @@ func reset_defaults() -> void:
 	sfx_volume = DEFAULT_SFX_VOLUME
 	ambient_enabled = DEFAULT_AMBIENT_ENABLED
 	ambient_volume = DEFAULT_AMBIENT_VOLUME
+	workshop_lighting = DEFAULT_WORKSHOP_LIGHTING
+	language = DEFAULT_LANGUAGE
 	apply_settings()
 	save_settings()
 

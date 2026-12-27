@@ -1,5 +1,5 @@
 extends SceneTree
-## Comprehensive headless unit & integration test suite for the workbench and undo:
+## Workbench & undo: comprehensive headless unit & integration test suite:
 ## 1. Grid Snapping (2.54 / 1.0 / 5.0 mm math, placement/move snap, ESDMatGrid visibility toggle,
 ##    and workbench boundary clamping across ESD mat 753 mm & tabletop 750 mm)
 ## 2. Duplicate (Ctrl+D) unique instance_id generation, grid-snapped offset & corner inward clamping
@@ -7,7 +7,7 @@ extends SceneTree
 ## 4. CommandHistory (Undo / Redo) for Place, Move, Rotate, Delete (exact instance_id + attached wire
 ##    restoration + CircuitGraph recomputation), Duplicate, Wire Add/Delete/Recolor, and stack clear
 ##    on load_project()
-## 5. All 18 starter components loading cleanly from ComponentRegistry (including led_5mm_red,
+## 5. All 36 starter components loading cleanly from ComponentRegistry (including led_5mm_red,
 ##    button_tactile_6mm, resistor_220, power_supply_5v) + simulation schema validation
 ## 6. CircuitSimulator: power propagation through breadboard internal_nets + resistor + tactile button,
 ##    LED ON when button pressed & OFF when released, overcurrent warning without resistor,
@@ -41,9 +41,9 @@ func _process(_delta: float) -> bool:
 	_cleanup_temp_projects()
 
 	if _failures == 0:
-		print("=== Workbench and Undo Tests === ALL %d CHECKS PASSED" % _checks)
+		print("=== Workbench & Undo Tests: ALL %d CHECKS PASSED ===" % _checks)
 	else:
-		printerr("=== Workbench and Undo Tests === %d / %d CHECKS FAILED" % [_failures, _checks])
+		printerr("=== Workbench & Undo Tests: %d / %d CHECKS FAILED ===" % [_failures, _checks])
 	quit(1 if _failures > 0 else 0)
 	return true
 
@@ -450,12 +450,12 @@ func _test_command_history_undo_redo_and_project_load() -> void:
 
 
 # ---------------------------------------------------------------------------
-# 5. All 18 Components Loading Cleanly from ComponentRegistry
+# 5. All 30 Components Loading Cleanly from ComponentRegistry
 # ---------------------------------------------------------------------------
 func _test_all_components_in_registry() -> void:
 	var reg := ComponentRegistry.new()
 	var loaded_count: int = reg.load_from_directory()
-	_check_i("ComponentRegistry loads all 18 components", loaded_count, 18)
+	_check_i("ComponentRegistry loads all 36 components", loaded_count, 36)
 	_check("ComponentRegistry reports zero validation errors", reg.get_errors().is_empty())
 
 	var expected_ids: PackedStringArray = [

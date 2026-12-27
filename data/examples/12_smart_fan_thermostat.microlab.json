@@ -1,0 +1,301 @@
+{
+	"schema_version": 1,
+	"project_name": "Smart_Fan_Thermostat",
+	"saved_at": "2026-12-27T19:25:09",
+	"components": [
+		{
+			"instance_id": "breadboard_830_1",
+			"component_id": "breadboard_830",
+			"pos_mm": [
+				0.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "arduino_uno_2",
+			"component_id": "arduino_uno",
+			"pos_mm": [
+				0.0,
+				753.0,
+				40.0
+			],
+			"rot_y_deg": 0.0,
+			"firmware_code": "// Smart fan thermostat - Uno R3\n// DS18B20: DQ to D4. IRLZ44N: gate to D9 through 220 ohm, 10 kohm from the gate to GND.\n// The motor has its own 5 V supply, a 1N4007 across its terminals, and shares GND with the board.\n// Select the DS18B20 while this runs and move its Temperature slider in the Inspector.\n#define SENSOR_PIN 4\n#define FAN_PIN 9      // a hardware PWM pin\n#define STATUS_LED 7\n\n#define FAN_ON_C 26.0\n#define FULL_SPEED_C 45.0\n#define SLOWEST 64     // a quarter of 255: a real motor needs a push to start\n#define READ_MS 100\n#define REPORT_MS 1000\n\nint reportAt = 0;\n\nint getFanLevel(float tempC) {\n  if (tempC < FAN_ON_C) return 0;\n  float share = constrain((tempC - FAN_ON_C) / (FULL_SPEED_C - FAN_ON_C), 0.0, 1.0);\n  return SLOWEST + int(share * (255 - SLOWEST));\n}\n\nvoid report(float tempC, int level) {\n  Serial.print(\"Temp: \");\n  Serial.print(tempC);\n  Serial.print(\" C  Fan: \");\n  Serial.print(level * 100 / 255);\n  Serial.println(\" %\");\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(FAN_PIN, OUTPUT);\n  pinMode(STATUS_LED, OUTPUT);\n  Serial.println(\"Thermostat ready: fan from 26 C, full speed at 45 C\");\n}\n\nvoid loop() {\n  float tempC = ds18b20.readTempC(SENSOR_PIN);  // -127 without a sensor\n  int level = getFanLevel(tempC);\n  analogWrite(FAN_PIN, level);\n  digitalWrite(STATUS_LED, level > 0);\n\n  if (millis() >= reportAt) {\n    report(tempC, level);\n    reportAt = millis() + REPORT_MS;\n  }\n  delay(READ_MS);\n}\n"
+		},
+		{
+			"instance_id": "sensor_ds18b20_3",
+			"component_id": "sensor_ds18b20",
+			"pos_mm": [
+				-70.0,
+				753.0,
+				26.0
+			],
+			"rot_y_deg": 270.0,
+			"temperature_c": 31.0
+		},
+		{
+			"instance_id": "power_supply_5v_4",
+			"component_id": "power_supply_5v",
+			"pos_mm": [
+				62.0,
+				753.0,
+				-100.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"instance_id": "motor_dc_3_6v_5",
+			"component_id": "motor_dc_3_6v",
+			"pos_mm": [
+				122.0,
+				753.0,
+				-62.0
+			],
+			"rot_y_deg": 270.0
+		},
+		{
+			"instance_id": "mosfet_n_irlz44n_6",
+			"component_id": "mosfet_n_irlz44n",
+			"pos_mm": [
+				12.7,
+				764.0,
+				-52.584
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"G": "J36",
+					"D": "J37",
+					"S": "J38"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_7",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				10.16,
+				762.5,
+				-37.922
+			],
+			"rot_y_deg": 270.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "F36",
+					"LEAD_B": "D36"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_8",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				5.08,
+				762.5,
+				-44.965
+			],
+			"rot_y_deg": 0.0,
+			"resistance_ohm": 10000.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "G32",
+					"LEAD_B": "G36"
+				}
+			}
+		},
+		{
+			"instance_id": "diode_1n4007_9",
+			"component_id": "diode_1n4007",
+			"pos_mm": [
+				17.78,
+				762.5,
+				-47.505
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"ANODE": "H37",
+					"CATHODE": "H41"
+				}
+			}
+		},
+		{
+			"instance_id": "resistor_220_10",
+			"component_id": "resistor_220",
+			"pos_mm": [
+				35.56,
+				762.5,
+				-30.879
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"LEAD_A": "C44",
+					"LEAD_B": "C48"
+				}
+			}
+		},
+		{
+			"instance_id": "led_5mm_red_11",
+			"component_id": "led_5mm_red",
+			"pos_mm": [
+				41.91,
+				764.0,
+				-33.419
+			],
+			"rot_y_deg": 0.0,
+			"mount": {
+				"host_id": "breadboard_830_1",
+				"holes": {
+					"A": "D48",
+					"K": "D49"
+				}
+			}
+		}
+	],
+	"wires": [
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_POS_21",
+			"color": "#db1f1f",
+			"bends_mm": [
+				[
+					-4.4,
+					775.0,
+					23.3
+				]
+			]
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_23",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "power_supply_5v_4",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_POS_42",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "power_supply_5v_4",
+			"from_pin_id": "GND",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_46",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_48",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_48",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D9",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A36",
+			"color": "#f0c419"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "J32",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_M",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "G38",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_NEG_35",
+			"color": "#1f1f24",
+			"bends_mm": [
+				[
+					23.2,
+					773.5,
+					-45.0
+				],
+				[
+					23.2,
+					773.5,
+					-59.0
+				],
+				[
+					27.9,
+					773.5,
+					-59.0
+				]
+			]
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "J41",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_POS_36",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "motor_dc_3_6v_5",
+			"from_pin_id": "POS",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_TOP_POS_50",
+			"color": "#f2801f"
+		},
+		{
+			"from_instance_id": "motor_dc_3_6v_5",
+			"from_pin_id": "NEG",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "F37",
+			"color": "#338cf2"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D7",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "A44",
+			"color": "#40c766"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "A49",
+			"to_instance_id": "breadboard_830_1",
+			"to_pin_id": "RAIL_BOT_NEG_41",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_POS_9",
+			"to_instance_id": "sensor_ds18b20_3",
+			"to_pin_id": "VCC",
+			"color": "#db1f1f"
+		},
+		{
+			"from_instance_id": "breadboard_830_1",
+			"from_pin_id": "RAIL_BOT_NEG_11",
+			"to_instance_id": "sensor_ds18b20_3",
+			"to_pin_id": "GND",
+			"color": "#1f1f24"
+		},
+		{
+			"from_instance_id": "arduino_uno_2",
+			"from_pin_id": "D4",
+			"to_instance_id": "sensor_ds18b20_3",
+			"to_pin_id": "DQ",
+			"color": "#d8dade"
+		}
+	]
+}
