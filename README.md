@@ -2,7 +2,7 @@
 
 # MicroLab 3D
 
-A 3D electronics workshop for Windows. Place boards and parts on a workbench, wire or solder them, write a C/C++ microcontroller sketch, and watch the circuit run. Built with Godot 4.8.
+A 3D electronics workshop built with Godot 4.8. Place boards and parts on a workbench, wire or solder them, write a C/C++ microcontroller sketch, and watch the circuit run.
 
 **Version 0.8.5** · [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
 
@@ -102,6 +102,7 @@ What it does not do:
 - A crowded bench with a capacitor on a PWM pin can run slower than real time. The view stays smooth, the circuit just takes a little longer.
 
 ## Run it
+Prebuilt releases are built and tested on Windows. Running from source in Godot 4.8 should also work on Linux and macOS (if you hit any OS specific issues, please open an issue).
 
 1. Install [Godot 4.8 stable](https://godotengine.org/download) (standard build).
 2. Clone this repository.
@@ -168,7 +169,7 @@ While the simulation runs, click a button to press it or a toggle switch to flip
 
 ## Projects
 
-Projects are saved as `.microlab.json` files in `%APPDATA%\Godot\app_userdata\MicroLab 3D\projects\`. **New Workshop** asks for a name, and from then on your project is saved by itself about two seconds after each change, and when you leave. The built-in examples are never overwritten: the first change to one creates your own copy there.
+Projects are saved as `.microlab.json` files (on Windows, in `%APPDATA%\Godot\app_userdata\MicroLab 3D\projects\`; on Linux/macOS, in Godot's `user://projects/` directory). **New Workshop** asks for a name, and from then on your project is saved by itself about two seconds after each change, and when you leave. The built-in examples are never overwritten: the first change to one creates your own copy there.
 
 ## License
 
