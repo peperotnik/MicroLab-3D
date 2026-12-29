@@ -6,7 +6,7 @@ extends SceneTree
 ## Exit code 0 = all passed, 1 = failure.
 
 const SAVES: String = "res://tests/fixtures/saves/"
-const VERSION: String = "0.8.5"
+const VERSION: String = "0.9.0"
 const SUPPLY: String = "power_supply_5v"
 const BATTERY: String = "battery_9v"
 const CELL: String = "battery_aa_1v5"
@@ -251,14 +251,14 @@ func _test_release() -> void:
 func _test_every_part() -> void:
 	var registry: ComponentRegistry = _registry()
 	_check_eq("No errors in the parts", registry.get_errors(), PackedStringArray())
-	_check_eq("36 parts", registry.get_count(), 36)
+	_check_eq("41 parts", registry.get_count(), 41)
 	var b: Bench = _open_bench()
 	var placed: int = 0
 	for data: ComponentData in registry.get_all():
 		var part: ComponentInstance = b.add(data.id)
 		placed += int(part != null)
 		_check(data.id + " has a body", part != null and not part.find_children("*", "MeshInstance3D", true, false).is_empty())
-	_check_eq("All placed", placed, 36)
+	_check_eq("All placed", placed, 41)
 	b.run()
 	b.steps(0.5)
 	_check("Loose parts warn of nothing: %s" % [b.sim.get_warnings()], b.is_quiet())
@@ -894,7 +894,7 @@ func _watch(b: Bench, sec: float, seen: Dictionary) -> void:
 func _test_examples() -> void:
 	var b: Bench = _open_bench()
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("14 examples", examples.size(), 14)
+	_check_eq("16 examples", examples.size(), 16)
 	_check("Strict about GND", b.sim.strict_common_ground)
 	for example: Dictionary in examples:
 		var tag: String = example["file_name"]

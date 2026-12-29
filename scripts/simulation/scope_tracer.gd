@@ -399,24 +399,45 @@ static func _get_ripple(ripple: Ripple, time_sec: float) -> float:
 	return ripple.line.get_volts(fposmod(time_sec - ripple.start_sec, ripple.period_sec))
 
 
-## Puts a pulse on a line that is LOW there.
+## Puts a pulse on a line that is LOW there, or replaces the level when `pulse.is_absolute` is set.
 static func _add_pulse(line: Line, pulse: SignalState.Pulse, key: String, ref_key: String) -> void:
-	var high_v: float = pulse.get_volts(key) - (pulse.get_volts(ref_key) if not ref_key.is_empty() else 0.0)
-	if high_v == 0.0 or line.times_sec.is_empty():
+	if line.times_sec.is_empty():
 		return
 	var start_sec: float = maxf(pulse.start_sec, line.times_sec[0])
 	var end_sec: float = minf(pulse.end_sec, line.times_sec[-1])
 	if end_sec <= start_sec:
 		return
+	var target_v: float
+	if pulse.is_absolute:
+		var has_key: bool = pulse.has_pin(key)
+		var has_ref: bool = not ref_key.is_empty() and pulse.has_pin(ref_key)
+		if not has_key and not has_ref:
+			return
+		var key_v: float = pulse.get_volts(key) if has_key else line.get_volts(start_sec)
+		if is_nan(key_v):
+			key_v = 0.0
+		var ref_v: float = pulse.get_volts(ref_key) if has_ref else 0.0
+		target_v = key_v - ref_v
+	else:
+		var high_v: float = pulse.get_volts(key) - (pulse.get_volts(ref_key) if not ref_key.is_empty() else 0.0)
+		if high_v == 0.0:
+			return
+		var base_v: float = line.get_volts(start_sec)
+		if is_nan(base_v):
+			base_v = 0.0
+		target_v = base_v + high_v
 	var from: int = line.times_sec.bsearch(start_sec, false)
 	var to: int = line.times_sec.bsearch(end_sec)
-	var low_v: float = line.get_volts(start_sec)
-	if is_nan(low_v):
-		low_v = 0.0
+	var before_v: float = line.get_volts(start_sec)
+	if is_nan(before_v):
+		before_v = 0.0
+	var after_v: float = line.get_volts(end_sec)
+	if is_nan(after_v):
+		after_v = before_v
 	var times_sec: PackedFloat64Array = line.times_sec.slice(0, from)
 	var volts: PackedFloat64Array = line.volts.slice(0, from)
 	times_sec.append_array([start_sec, start_sec, end_sec, end_sec])
-	volts.append_array([low_v, low_v + high_v, low_v + high_v, low_v])
+	volts.append_array([before_v, target_v, target_v, after_v])
 	times_sec.append_array(line.times_sec.slice(to))
 	volts.append_array(line.volts.slice(to))
 	line.times_sec = times_sec

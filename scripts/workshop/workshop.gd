@@ -393,6 +393,10 @@ func get_simulator() -> CircuitSimulator:
 	return _simulator
 
 
+func get_bus_manager() -> BusManager:
+	return _simulator.get_bus_manager() if _simulator != null else null
+
+
 func get_mcu_simulation() -> McuSimulation:
 	return _mcu
 

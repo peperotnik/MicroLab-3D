@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/test_gadgets_and_examples.gd
 ## It measures time, so run it alone. Exit code 0 = all passed, 1 = failure. With `-- _test_name`, only that part is run.
 
-const VERSION: String = "0.8.5"
+const VERSION: String = "0.9.0"
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1920, 1080)]
@@ -329,18 +329,22 @@ func _test_release() -> void:
 
 func _test_catalog() -> void:
 	var registry := ComponentRegistry.new()
-	_check_eq("36 parts", registry.load_from_directory(), 36)
+	_check_eq("41 parts", registry.load_from_directory(), 41)
 	_check_eq("No errors", registry.get_errors().size(), 0)
 	_check_eq("5 categories", registry.get_categories().size(), 5)
 	_check_eq("6 pin types", ComponentData.VALID_PIN_TYPES.size(), 6)
-	_check_eq("11 presets", FirmwarePresets.PRESET_IDS.size(), 11)
-	_check_eq("14 examples", ProjectSerializer.list_example_projects().size(), 14)
+	_check_eq("16 presets", FirmwarePresets.PRESET_IDS.size(), 16)
+	_check_eq("16 examples", ProjectSerializer.list_example_projects().size(), 16)
 	var parts: Array[ComponentData] = registry.get_all()
 	_check_eq("6 programmable boards", parts.filter(func(part: ComponentData) -> bool: return part.is_mcu_board()).size(), 6)
-	_check_eq("31 parts have openings", parts.filter(func(part: ComponentData) -> bool: return not part.enclosure_cutouts.is_empty()).size(), 31)
+	_check_eq("36 parts have openings", parts.filter(func(part: ComponentData) -> bool: return not part.enclosure_cutouts.is_empty()).size(), 36)
 	await _open_workshop()
 	var board: ComponentInstance = _inter.place_component_at_mm(PERFBOARD, 0.0, 150.0, 0)
 	_check("A perfboard", board != null)
+	# Expand the box enough for wider displays (such as the 80 mm 16x2 LCD) to sit on the lid
+	var enc_params: EnclosureParams = _hud.get_enclosure_panel().get_params()
+	enc_params.expand_left_mm = 20.0
+	enc_params.expand_right_mm = 20.0
 	var panel_parts: int = 0
 	for data: ComponentData in parts:
 		var tag: String = data.id
@@ -366,9 +370,11 @@ func _test_catalog() -> void:
 			_workshop.mount_to_face(part, "")
 		_inter.select_component(part)
 		_inter.delete_selected()
+	enc_params.expand_left_mm = 0.0
+	enc_params.expand_right_mm = 0.0
 	for id: String in NEW_PARTS:
 		_check(id + " goes on a panel", registry.get_component(id).is_panel_mountable())
-	print("    %d of 36 parts can be fixed to the lid or a wall" % panel_parts)
+	print("    %d of 41 parts can be fixed to the lid or a wall" % panel_parts)
 
 
 ## With a language that marks every text, anything that stays without the mark was not handed to tr() or Loc.t().
@@ -385,9 +391,9 @@ func _test_translations() -> void:
 	TranslationServer.set_locale(PSEUDO_LOCALE)
 	_check_eq("The marked language is on", Loc.t("Speed"), MARK + "Speed")
 
-	for id: String in FirmwarePresets.PRESET_IDS.slice(-4):
+	for id: String in FirmwarePresets.PRESET_IDS.slice(7, 11):
 		_check(id + ": the preset is translated", Loc.t(FirmwarePresets.PRESET_NAMES[id]).begins_with(MARK))
-	for entry: Dictionary in ProjectSerializer.list_example_projects().slice(-4):
+	for entry: Dictionary in ProjectSerializer.list_example_projects().slice(10, 14):
 		for badge: String in OpenProjectPanel.get_badges(entry):
 			_check("%s: badge %s is translated" % [entry["file_name"], badge], badge.begins_with(MARK))
 
@@ -456,7 +462,7 @@ func _test_brand_names() -> void:
 		var text: String = FileAccess.get_file_as_string(path)
 		# Case matters: the examples name the part "arduino_uno" by its ID, which saved projects depend on
 		_check(path.get_file() + " is read and names no brand", not text.is_empty() and not text.contains("Arduino"))
-	for id: String in FirmwarePresets.PRESET_IDS.slice(-4):
+	for id: String in FirmwarePresets.PRESET_IDS.slice(7, 11):
 		_check(id + ": name", not String(FirmwarePresets.PRESET_NAMES[id]).containsn("arduino"))
 		for board: String in FirmwarePresets.BOARD_PINS:
 			var code: String = FirmwarePresets.get_code(id, _registry.get_component(board))
@@ -974,7 +980,7 @@ func _play(seen: Dictionary) -> int:
 
 func _test_examples() -> void:
 	var originals: Dictionary = _hash_examples()
-	_check_eq("14 files", originals.size(), 14)
+	_check_eq("16 files", originals.size(), 16)
 	await _open_workshop()
 	var autosave: AutosaveManager = _workshop.get_autosave()
 	var played: int = 0
@@ -1248,7 +1254,7 @@ func _test_layout_fit() -> void:
 		library.set_collapsed(false)
 		await _frames(10)
 		_check("%s: the drawer fits: %s" % [tag, library.get_panel().get_global_rect()], window.encloses(library.get_panel().get_global_rect()))
-		_check_eq(tag + ": 36 parts in the drawer", library.get_visible_component_ids().size(), 36)
+		_check_eq(tag + ": 41 parts in the drawer", library.get_visible_component_ids().size(), 41)
 		for id: String in library.get_visible_component_ids():
 			var row: Button = library.get_item_button(id)
 			var scroll: ScrollContainer = _find_scroll(row)
@@ -1286,7 +1292,7 @@ func _test_layout_fit() -> void:
 		await _frames(5)
 		var dialog: Rect2 = (panel.get_node("Center/Panel") as Control).get_global_rect()
 		_check("%s: the gallery fits: %s" % [tag, dialog], window.encloses(dialog))
-		_check_eq(tag + ": 14 examples", panel.get_example_count(), 14)
+		_check_eq(tag + ": 16 examples", panel.get_example_count(), 16)
 		var new_card: Rect2 = panel.get_new_card().get_global_rect()
 		var new_label: Control = panel.get_new_card().find_child("NewProjectLabel", true, false)
 		_check_eq(tag + ": no saved projects here", panel.get_project_count(), 0)

@@ -2,6 +2,27 @@
 
 All notable changes to MicroLab 3D. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.9.0]
+
+Multi-board I2C, SPI, and UART communication, oscilloscope live bus decoding, five new panel-mountable displays, and two showcase examples. **41 parts, 16 examples, and 16 firmware presets in all.**
+
+### Added
+
+- **Real I2C, SPI, and UART board-to-board buses (`BusManager`):**
+  - **I2C (`Wire.h`):** master and slave modes (`begin(addr)`, `onReceive`, `onRequest`, custom pins `Wire.begin(sda, scl)`), ACK/NACK over real wired nets, and common-GND enforcement. I2C bus scanners detect both slave boards and built-in I2C displays (`0x3C` OLED, `0x27`/`0x3F` 16×2 LCD).
+  - **SPI (`SPI.h` + software SPI):** hardware master transfers (`transfer`, `transfer16`, `SPISettings`), `MOSI` ↔ `MISO` loopback, active-LOW `CS` gating, and peripheral device hooks.
+  - **UART (`Serial`, `Serial1`, `SoftwareSerial.h`):** TX → RX crossover between boards, baud mismatch detection with garbled bytes + non-blocking warning, and common-GND enforcement while keeping the Serial Monitor intact.
+- **Oscilloscope Live Bus Decoder (`LiveBusDecoder`):** compact collapsible **Bus** bar in the oscilloscope header supporting `I2C`, `SPI`, and `UART` decoding matched by electrical net root, rendering aligned protocol pills (`S`, `0x27 W ACK`, `TX:0x55 / RX:0x00`, `'H' 0x48`) alongside synthesized bit waveforms without triggering autosave or example copies.
+- **5 new panel-mountable display components (36 → 41 parts):**
+  - **16×2 Character LCD (I2C):** HD44780 + PCF8574 backpack with Inspector-configurable `0x27` / `0x3F` I2C address, 5×8 dot matrix, 8 custom character slots, `LiquidCrystal_I2C.h`, and dynamic backlight MNA current.
+  - **1.8" Color SPI TFT (160×128):** RGB565 ST7735-compatible color display driven via `Adafruit_GFX.h` + `Adafruit_ST7735.h` or `TFT.h` with streamed SPI SRAM (~96 B, runs on 2 KB AVR boards), 3.3–5.5 V supply, 5 V-tolerant logic, `BL` backlight control, and dirty-flagged per-instance texture updates.
+  - **8×8 LED Matrix Module (MAX7219):** 64-dot red matrix over 3-wire SPI (`LedControl.h`), intensity control, dynamic MNA current (up to 325 mA), and live SPI bus decoding.
+  - **4-Digit 7-Segment Display (TM1637):** 4-digit red clock display with center colon (`TM1637Display.h`) over proprietary 2-wire `CLK`/`DIO` (intentionally invisible to I2C scanners) and dynamic MNA current.
+  - **WS2812B 12-LED RGB Ring:** circular 12-LED addressable ring with `DOUT` → `DIN` daisy-chaining to additional rings or strips (up to 64 LEDs) and dynamic MNA current.
+- **5 new board-aware firmware presets (11 → 16):** *8×8 Matrix Icon*, *TM1637 4-Digit Clock*, *WS2812B 12-LED Ring Spinner*, *16×2 LCD Status*, and *1.8" TFT Dashboard* across all six boards.
+- **2 new showcase examples (14 → 16):** *Dual Board UART LCD* (`15_dual_board_uart_lcd`, two Nano V3 boards streaming live DS18B20 temperature over UART to a 16×2 I2C LCD and TM1637 with saved UART/I2C scope probes) and *Color TFT Matrix Dashboard* (`16_color_tft_matrix_dashboard`, Uno R3 + KY-023 joystick driving a 160×128 color SPI TFT, 8×8 LED matrix, and 12-LED WS2812B ring with saved SPI scope probes).
+- **English & Ukrainian:** the new parts, bus decoder, firmware presets and examples are translated into both languages, and the Parts drawer finds them by either name.
+
 ## [0.8.5]
 
 The Gadget Pack: six parts that sense, move and light up, four examples that play with them, and four starter sketches. 36 parts and 14 examples in all.

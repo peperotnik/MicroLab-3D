@@ -1,12 +1,15 @@
 class_name Ws2812bBehavior
 extends ComponentBehavior
-## A stick of addressable RGB LEDs on one data line. The chips keep the last colors that a sketch sent for as long as they have a
-## supply, and shine only with enough of it. What they draw depends on these colors, see get_load_ohm().
+## Addressable WS2812B RGB LEDs on one data line (linear strip or circular ring with optional DOUT cascade).
+## The chips keep the last colors that a sketch sent for as long as they have a supply, and shine only with
+## enough of it. What they draw depends on these colors, see get_load_ohm().
 
 const STATE: StringName = &"ws2812b"
 const DEFAULT_LED_COUNT: int = 8
-const MAX_LED_COUNT: int = 8
+const MAX_LED_COUNT: int = 64
 const DEFAULT_MIN_V: float = 3.0
+const LAYOUT_STRIP: String = "strip"
+const LAYOUT_RING: String = "ring"
 ## At NOMINAL_V: all dark, and what one LED takes on top of that in full white.
 const NOMINAL_V: float = 5.0
 const QUIESCENT_A: float = 0.002
@@ -23,6 +26,17 @@ const PACKAGE_MM: float = 5.0
 const PACKAGE_TOP_MM: float = 3.1
 const LENS_RADIUS_MM: float = 1.95
 const LENS_HEIGHT_MM: float = 0.22
+
+## Circular ring geometry (37 mm outer diameter, 23 mm inner hole, 12 evenly spaced 5050 SMD LEDs).
+const RING_OUTER_RADIUS_MM: float = 18.5
+const RING_INNER_RADIUS_MM: float = 11.5
+const RING_LED_RADIUS_MM: float = 15.6
+const RING_PACKAGE_MM: float = 4.0
+const RING_PACKAGE_TOP_MM: float = 3.0
+const RING_LENS_RADIUS_MM: float = 1.55
+const RING_CAP_RADIUS_MM: float = 12.6
+const RING_START_ANGLE_DEG: float = 195.0
+
 const PCB_COLOR := Color(0.012, 0.013, 0.017)
 ## The milky silicone over the dark chips.
 const OFF_COLOR := Color(0.34, 0.33, 0.27)
@@ -51,13 +65,34 @@ func parse_simulation(sim_raw: Dictionary, sim_clean: Dictionary, errors: Packed
 	if not is_finite_number(count) or float(count) != floorf(float(count)) or float(count) < 1.0 or float(count) > MAX_LED_COUNT:
 		errors.append(Loc.t("'simulation.led_count' must be a whole number from 1 to %d.") % MAX_LED_COUNT)
 		return false
+	var layout: Variant = sim_raw.get("layout", LAYOUT_STRIP)
+	if not (layout is String) or not String(layout) in [LAYOUT_STRIP, LAYOUT_RING]:
+		errors.append(Loc.t("'simulation.layout' must be \"strip\" or \"ring\"."))
+		return false
 	sim_clean["led_count"] = int(count)
 	sim_clean["min_v"] = sim_clean.get("min_v", DEFAULT_MIN_V)
+	sim_clean["layout"] = String(layout)
 	return true
 
 
 func get_led_count() -> int:
 	return int(data.simulation.get("led_count", DEFAULT_LED_COUNT))
+
+
+func is_ring_layout() -> bool:
+	return String(data.simulation.get("layout", LAYOUT_STRIP)) == LAYOUT_RING
+
+
+func has_dout() -> bool:
+	return data != null and not data.get_pin("DOUT").is_empty()
+
+
+## Pixels passed downstream on DOUT (pixels led_count..N-1) when chained to another ring or strip.
+func get_cascade_frame(frame: PackedInt32Array) -> PackedInt32Array:
+	var count: int = get_led_count()
+	if not has_dout() or frame.size() <= count:
+		return PackedInt32Array()
+	return frame.slice(count)
 
 
 # ---------------------------------------------------------------------------
@@ -68,12 +103,19 @@ func has_top_label() -> bool:
 
 
 func build_model(parent: Node3D) -> void:
-	PartMesh.add_model(parent, data, _draw)
+	PartMesh.add_model(parent, data, _draw_ring if is_ring_layout() else _draw)
+	var base_lens := StandardMaterial3D.new()
+	base_lens.roughness = LENS_ROUGHNESS
+	base_lens.metallic = 0.0
+	base_lens.emission_enabled = false
 	for i: int in get_led_count():
-		var material := StandardMaterial3D.new()
-		material.roughness = LENS_ROUGHNESS
+		var material := base_lens.duplicate() as StandardMaterial3D
 		_lenses.append(material)
-		PartMesh.add_piece(parent, data, "PixelLens%d" % i, _draw_lens.bind(i), material)
+		PartMesh.add_piece(
+			parent, data, "PixelLens%d" % i,
+			_draw_ring_lens.bind(i) if is_ring_layout() else _draw_lens.bind(i),
+			material
+		)
 	_show_colors()
 
 
@@ -89,6 +131,15 @@ func _draw_pins(pins: PartMesh) -> void:
 
 static func _get_led_x_mm(index: int) -> float:
 	return FIRST_LED_X_MM + index * LED_PITCH_MM
+
+
+func _get_ring_led_angle_rad(index: int) -> float:
+	return deg_to_rad(RING_START_ANGLE_DEG + float(index) * 360.0 / float(get_led_count()))
+
+
+func _get_ring_led_pos_mm(index: int) -> Vector2:
+	var angle: float = _get_ring_led_angle_rad(index)
+	return Vector2(cos(angle), sin(angle)) * RING_LED_RADIUS_MM
 
 
 ## A black board with eight white packages. The chip and its bond wires are under the lens of each.
@@ -125,6 +176,56 @@ func _draw_lens(piece: PartMesh, index: int) -> void:
 	piece.cylinder(
 		PartMaterials.silk(), LENS_RADIUS_MM, LENS_HEIGHT_MM,
 		Vector3(_get_led_x_mm(index), PACKAGE_TOP_MM + LENS_HEIGHT_MM * 0.5, 0.0), 0.1, 28
+	)
+
+
+## Circular matte black PCB ring with 12 evenly spaced 5050 SMD RGB LEDs and 4 cardinal header pads.
+func _draw_ring(body: PartMesh, silk: PartMesh) -> void:
+	var ink: Material = PartMaterials.silk()
+	var package: Material = PartMaterials.make(Color(0.58, 0.58, 0.56), 0.8)
+	var notch_mat: Material = PartMaterials.make(Color(0.16, 0.16, 0.16), 0.9)
+	body.drilled_board(
+		PartMaterials.solder_mask(PCB_COLOR, 0.75), PartMaterials.board_edge(),
+		PartMesh.circle(RING_OUTER_RADIUS_MM, Vector2.ZERO, 48), PCB_TOP_MM, 0.0,
+		PackedVector2Array([Vector2.ZERO]), RING_INNER_RADIUS_MM
+	)
+	var count: int = get_led_count()
+	for i: int in count:
+		var angle: float = _get_ring_led_angle_rad(i)
+		var pos2: Vector2 = _get_ring_led_pos_mm(i)
+		var led_xf := Transform3D(Basis(Vector3.UP, -angle), Vector3(pos2.x, 0.0, pos2.y))
+		body.at = led_xf
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			body.box(
+				PartMaterials.tin(), Vector3(0.4, 0.45, 0.7),
+				Vector3(corner.x * (RING_PACKAGE_MM * 0.5 - 0.15), PCB_TOP_MM + 0.225, corner.y * 1.15)
+			)
+		body.box(
+			package, Vector3(RING_PACKAGE_MM, RING_PACKAGE_TOP_MM - PCB_TOP_MM, RING_PACKAGE_MM),
+			Vector3(0.0, (RING_PACKAGE_TOP_MM + PCB_TOP_MM) * 0.5, 0.0), 0.14
+		)
+		silk.at = led_xf
+		silk.disc(notch_mat, 0.26, 0.0, Vector3(-1.5, RING_PACKAGE_TOP_MM, 1.5), 10)
+		# Small decoupling capacitor along the inner track
+		var cap_pos := Vector2(cos(angle), sin(angle)) * RING_CAP_RADIUS_MM
+		body.at = Transform3D(Basis(Vector3.UP, -angle + PI * 0.5), Vector3(cap_pos.x, 0.0, cap_pos.y))
+		BoardDetails.passive(body, 0.0, 0.0, PCB_TOP_MM, true, false, 1.3)
+	body.at = Transform3D.IDENTITY
+	silk.at = Transform3D.IDENTITY
+
+	for pin: Dictionary in data.pins:
+		var pos_mm: Vector3 = pin["pos_mm"]
+		silk.disc(PartMaterials.gold(), 0.95, 0.0, Vector3(pos_mm.x, PCB_TOP_MM, pos_mm.z))
+		var radial := Vector2(pos_mm.x, pos_mm.z).normalized()
+		var label_pos: Vector2 = radial * (RING_OUTER_RADIUS_MM - 1.9)
+		silk.text(ink, pin["id"], 0.85, Vector3(label_pos.x, PCB_TOP_MM, label_pos.y), 3.4)
+
+
+func _draw_ring_lens(piece: PartMesh, index: int) -> void:
+	var pos2: Vector2 = _get_ring_led_pos_mm(index)
+	piece.cylinder(
+		PartMaterials.silk(), RING_LENS_RADIUS_MM, LENS_HEIGHT_MM,
+		Vector3(pos2.x, RING_PACKAGE_TOP_MM + LENS_HEIGHT_MM * 0.5, pos2.y), 0.08, 24
 	)
 
 

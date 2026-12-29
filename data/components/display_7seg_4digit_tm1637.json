@@ -1,0 +1,38 @@
+{
+  "id": "display_7seg_4digit_tm1637",
+  "name": "4-Digit 7-Segment Display (TM1637)",
+  "category": "Displays",
+  "description": "4-digit red 7-segment LED clock display with center colon driven by a TM1637 serial controller over a proprietary 2-wire CLK and DIO interface (not I2C). Power VCC with 3.3–5.5 V, connect common GND, and wire CLK and DIO to any two GPIO pins using the TM1637Display.h library.",
+  "specs": {
+    "type": "4-Digit LED Display",
+    "vcc_min_v": 3.3,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 80,
+    "interface": "2-Wire Serial (CLK / DIO, non-I2C)",
+    "badge": "3.3–5.5 V · 4-Digit + Colon · TM1637",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "TM1637 uses a proprietary 2-wire CLK/DIO protocol and is not an I2C device (it does not respond to I2C bus scanners). Requires a common GND with the controller board; supply above 5.5 V damages the IC."
+  },
+  "dimensions_mm": {
+    "x": 42.0,
+    "y": 11.0,
+    "z": 24.0
+  },
+  "blockout_color": "#14243B",
+  "pins": [
+    { "id": "CLK", "pos_mm": [-18.0, 5.5, -3.81], "type": "gpio", "male_pin": { "length_mm": 2.35 } },
+    { "id": "DIO", "pos_mm": [-18.0, 5.5, -1.27], "type": "gpio", "male_pin": { "length_mm": 2.35 } },
+    { "id": "VCC", "pos_mm": [-18.0, 5.5, 1.27], "type": "power", "male_pin": { "length_mm": 2.35 } },
+    { "id": "GND", "pos_mm": [-18.0, 5.5, 3.81], "type": "gnd", "male_pin": { "length_mm": 2.35 } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [3.5, 11.0, 0.0], "size_mm": [30.0, 14.0] }
+  ],
+  "simulation": {
+    "type": "tm1637_4digit",
+    "min_v": 3.0
+  }
+}

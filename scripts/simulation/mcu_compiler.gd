@@ -9,7 +9,7 @@ extends RefCounted
 ## BYTE and CHAR hold 8 bits, 0 to 255 and -128 to 127. ARRAY only appears in the bytecode: the compiler
 ## keeps the type of the elements and the size. SERVO, DISPLAY and STRIP are the objects of the built-in
 ## libraries. At run time an object is only its number. The last four hold 16 or 32 bits on every board.
-enum Type { VOID, INT, FLOAT, BOOL, STRING, BYTE, CHAR, ARRAY, SERVO, DISPLAY, STRIP, UINT16, INT16, UINT32, INT32 }
+enum Type { VOID, INT, FLOAT, BOOL, STRING, BYTE, CHAR, ARRAY, SERVO, DISPLAY, STRIP, UINT16, INT16, UINT32, INT32, SOFT_SERIAL, LED_MATRIX, TM1637, LCD_I2C, TFT }
 
 enum Op {
 	CONST,  ## push constants[arg]
@@ -134,6 +134,128 @@ enum Native {
 	STRIP_LENGTH,
 	STRIP_COLOR,
 	STRIP_COLOR_HSV,
+	# Wire (I2C)
+	WIRE_BEGIN_TRANSMISSION,
+	WIRE_END_TRANSMISSION,
+	WIRE_WRITE,
+	WIRE_REQUEST_FROM,
+	WIRE_AVAILABLE,
+	WIRE_READ,
+	WIRE_PEEK,
+	WIRE_ON_RECEIVE,
+	WIRE_ON_REQUEST,
+	WIRE_END,
+	# SPI
+	SPI_BEGIN,
+	SPI_END,
+	SPI_BEGIN_TRANSACTION,
+	SPI_END_TRANSACTION,
+	SPI_TRANSFER,
+	SPI_TRANSFER16,
+	SPI_SET_BIT_ORDER,
+	SPI_SET_DATA_MODE,
+	SPI_SET_CLOCK_DIVIDER,
+	SPI_SETTINGS,
+	# Serial extra + Serial1
+	SERIAL_WRITE,
+	SERIAL_END,
+	SERIAL1_BEGIN,
+	SERIAL1_END,
+	SERIAL1_PRINT,
+	SERIAL1_PRINTLN,
+	SERIAL1_WRITE,
+	SERIAL1_AVAILABLE,
+	SERIAL1_READ,
+	SERIAL1_PEEK,
+	SERIAL1_READ_STRING,
+	SERIAL1_READ_STRING_UNTIL,
+	SERIAL1_PARSE_INT,
+	SERIAL1_PARSE_FLOAT,
+	# SoftwareSerial
+	SOFT_SERIAL_NEW,
+	SOFT_SERIAL_BEGIN,
+	SOFT_SERIAL_END,
+	SOFT_SERIAL_PRINT,
+	SOFT_SERIAL_PRINTLN,
+	SOFT_SERIAL_WRITE,
+	SOFT_SERIAL_AVAILABLE,
+	SOFT_SERIAL_READ,
+	SOFT_SERIAL_PEEK,
+	SOFT_SERIAL_READ_STRING,
+	SOFT_SERIAL_READ_STRING_UNTIL,
+	SOFT_SERIAL_PARSE_INT,
+	SOFT_SERIAL_PARSE_FLOAT,
+	SOFT_SERIAL_LISTEN,
+	# LedControl (MAX7219 8x8 LED Matrix over 3-wire software SPI)
+	MATRIX_NEW,
+	MATRIX_SHUTDOWN,
+	MATRIX_INTENSITY,
+	MATRIX_CLEAR,
+	MATRIX_SET_LED,
+	MATRIX_SET_ROW,
+	MATRIX_SET_COL,
+	MATRIX_DEVICE_COUNT,
+	MATRIX_SCAN_LIMIT,
+	# TM1637Display (4-digit 7-segment over 2-wire CLK/DIO, non-I2C)
+	TM1637_NEW,
+	TM1637_BRIGHTNESS,
+	TM1637_SHOW_DEC,
+	TM1637_SHOW_DEC_EX,
+	TM1637_SET_SEGMENTS,
+	TM1637_CLEAR,
+	TM1637_ENCODE_DIGIT,
+	# LiquidCrystal_I2C (16x2 character LCD over I2C)
+	LCD_NEW,
+	LCD_INIT,
+	LCD_BACKLIGHT,
+	LCD_NO_BACKLIGHT,
+	LCD_SET_BACKLIGHT,
+	LCD_CLEAR,
+	LCD_HOME,
+	LCD_SET_CURSOR,
+	LCD_PRINT,
+	LCD_PRINTLN,
+	LCD_WRITE,
+	LCD_CREATE_CHAR,
+	LCD_DISPLAY,
+	LCD_NO_DISPLAY,
+	# Adafruit_ST7735 / TFT (160x128 RGB565 color SPI TFT)
+	TFT_NEW,
+	TFT_INIT,
+	TFT_SET_ROTATION,
+	TFT_WIDTH,
+	TFT_HEIGHT,
+	TFT_FILL_SCREEN,
+	TFT_DRAW_PIXEL,
+	TFT_DRAW_LINE,
+	TFT_DRAW_FAST_HLINE,
+	TFT_DRAW_FAST_VLINE,
+	TFT_DRAW_RECT,
+	TFT_FILL_RECT,
+	TFT_DRAW_ROUND_RECT,
+	TFT_FILL_ROUND_RECT,
+	TFT_DRAW_CIRCLE,
+	TFT_FILL_CIRCLE,
+	TFT_DRAW_TRIANGLE,
+	TFT_FILL_TRIANGLE,
+	TFT_SET_CURSOR,
+	TFT_SET_TEXT_COLOR,
+	TFT_SET_TEXT_SIZE,
+	TFT_SET_TEXT_WRAP,
+	TFT_PRINT,
+	TFT_PRINTLN,
+	TFT_COLOR565,
+	TFT_INVERT_DISPLAY,
+	TFT_BACKGROUND,
+	TFT_STROKE,
+	TFT_NO_STROKE,
+	TFT_FILL,
+	TFT_NO_FILL,
+	TFT_TEXT,
+	TFT_RECT_ALIAS,
+	TFT_LINE_ALIAS,
+	TFT_CIRCLE_ALIAS,
+	TFT_POINT_ALIAS,
 }
 
 ## Name -> [Native, fewest arguments, most arguments].
@@ -172,7 +294,29 @@ const NATIVES: Dictionary = {
 	"tone": [Native.TONE, 2, 3],
 	"noTone": [Native.NO_TONE, 1, 1],
 	"Wire.begin": [Native.WIRE_BEGIN, 0, 3],
+	"Wire.end": [Native.WIRE_END, 0, 0],
 	"Wire.setClock": [Native.WIRE_SET_CLOCK, 1, 1],
+	"Wire.beginTransmission": [Native.WIRE_BEGIN_TRANSMISSION, 1, 1],
+	"Wire.endTransmission": [Native.WIRE_END_TRANSMISSION, 0, 1],
+	"Wire.write": [Native.WIRE_WRITE, 1, 2],
+	"Wire.requestFrom": [Native.WIRE_REQUEST_FROM, 2, 3],
+	"Wire.available": [Native.WIRE_AVAILABLE, 0, 0],
+	"Wire.read": [Native.WIRE_READ, 0, 0],
+	"Wire.peek": [Native.WIRE_PEEK, 0, 0],
+	"Wire.onReceive": [Native.WIRE_ON_RECEIVE, 1, 1],
+	"Wire.onRequest": [Native.WIRE_ON_REQUEST, 1, 1],
+	"SPI.begin": [Native.SPI_BEGIN, 0, 4],
+	"SPI.end": [Native.SPI_END, 0, 0],
+	"SPI.beginTransaction": [Native.SPI_BEGIN_TRANSACTION, 0, 3],
+	"SPI.endTransaction": [Native.SPI_END_TRANSACTION, 0, 0],
+	"SPI.transfer": [Native.SPI_TRANSFER, 1, 1],
+	"SPI.transfer16": [Native.SPI_TRANSFER16, 1, 1],
+	"SPI.setBitOrder": [Native.SPI_SET_BIT_ORDER, 1, 1],
+	"SPI.setDataMode": [Native.SPI_SET_DATA_MODE, 1, 1],
+	"SPI.setClockDivider": [Native.SPI_SET_CLOCK_DIVIDER, 1, 1],
+	"SPISettings": [Native.SPI_SETTINGS, 0, 3],
+	"Serial.write": [Native.SERIAL_WRITE, 1, 2],
+	"Serial.end": [Native.SERIAL_END, 0, 0],
 	"Serial.available": [Native.SERIAL_AVAILABLE, 0, 0],
 	"Serial.read": [Native.SERIAL_READ, 0, 0],
 	"Serial.peek": [Native.SERIAL_PEEK, 0, 0],
@@ -180,6 +324,18 @@ const NATIVES: Dictionary = {
 	"Serial.readStringUntil": [Native.SERIAL_READ_STRING_UNTIL, 1, 1],
 	"Serial.parseInt": [Native.SERIAL_PARSE_INT, 0, 0],
 	"Serial.parseFloat": [Native.SERIAL_PARSE_FLOAT, 0, 0],
+	"Serial1.begin": [Native.SERIAL1_BEGIN, 1, 4],
+	"Serial1.end": [Native.SERIAL1_END, 0, 0],
+	"Serial1.print": [Native.SERIAL1_PRINT, 1, 1],
+	"Serial1.println": [Native.SERIAL1_PRINTLN, 0, 1],
+	"Serial1.write": [Native.SERIAL1_WRITE, 1, 2],
+	"Serial1.available": [Native.SERIAL1_AVAILABLE, 0, 0],
+	"Serial1.read": [Native.SERIAL1_READ, 0, 0],
+	"Serial1.peek": [Native.SERIAL1_PEEK, 0, 0],
+	"Serial1.readString": [Native.SERIAL1_READ_STRING, 0, 0],
+	"Serial1.readStringUntil": [Native.SERIAL1_READ_STRING_UNTIL, 1, 1],
+	"Serial1.parseInt": [Native.SERIAL1_PARSE_INT, 0, 0],
+	"Serial1.parseFloat": [Native.SERIAL1_PARSE_FLOAT, 0, 0],
 	"digitalPinToInterrupt": [Native.DIGITAL_PIN_TO_INTERRUPT, 1, 1],
 	"attachInterrupt": [Native.ATTACH_INTERRUPT, 3, 3],
 	"detachInterrupt": [Native.DETACH_INTERRUPT, 1, 1],
@@ -196,16 +352,31 @@ const NATIVES: Dictionary = {
 ## Object without a class of its own -> the header that brings it.
 const OBJECT_HEADERS: Dictionary = {
 	"Wire": "Wire.h",
+	"SPI": "SPI.h",
 	"EEPROM": "EEPROM.h",
 }
-## The argument of attachInterrupt() that is the name of a function, without parentheses.
-const ISR_ARGUMENT: int = 1
+## Standalone built-in function -> the header that brings it.
+const FUNCTION_HEADERS: Dictionary = {
+	"SPISettings": "SPI.h",
+}
+## Built-ins that take a callback function name without (): Native -> [argument index, expected param count, caller name].
+const CALLBACK_ARGUMENTS: Dictionary = {
+	Native.ATTACH_INTERRUPT: [1, 0, "attachInterrupt"],
+	Native.WIRE_ON_RECEIVE: [0, 1, "Wire.onReceive"],
+	Native.WIRE_ON_REQUEST: [0, 0, "Wire.onRequest"],
+}
 
 ## Name of a library class -> its type and the header that brings it.
 const CLASSES: Dictionary = {
 	"Servo": [Type.SERVO, "Servo.h"],
 	"Adafruit_SSD1306": [Type.DISPLAY, "Adafruit_SSD1306.h"],
 	"Adafruit_NeoPixel": [Type.STRIP, "Adafruit_NeoPixel.h"],
+	"SoftwareSerial": [Type.SOFT_SERIAL, "SoftwareSerial.h"],
+	"LedControl": [Type.LED_MATRIX, "LedControl.h"],
+	"TM1637Display": [Type.TM1637, "TM1637Display.h"],
+	"LiquidCrystal_I2C": [Type.LCD_I2C, "LiquidCrystal_I2C.h"],
+	"Adafruit_ST7735": [Type.TFT, "Adafruit_ST7735.h"],
+	"TFT": [Type.TFT, "TFT.h"],
 }
 ## Functions of the objects, as in NATIVES. A fourth entry is passed on as the second value.
 const METHODS: Dictionary = {
@@ -248,10 +419,99 @@ const METHODS: Dictionary = {
 		"Color": [Native.STRIP_COLOR, 3, 3],
 		"ColorHSV": [Native.STRIP_COLOR_HSV, 1, 3],
 	},
+	Type.SOFT_SERIAL: {
+		"begin": [Native.SOFT_SERIAL_BEGIN, 1, 1],
+		"end": [Native.SOFT_SERIAL_END, 0, 0],
+		"print": [Native.SOFT_SERIAL_PRINT, 1, 1],
+		"println": [Native.SOFT_SERIAL_PRINTLN, 0, 1],
+		"write": [Native.SOFT_SERIAL_WRITE, 1, 2],
+		"available": [Native.SOFT_SERIAL_AVAILABLE, 0, 0],
+		"read": [Native.SOFT_SERIAL_READ, 0, 0],
+		"peek": [Native.SOFT_SERIAL_PEEK, 0, 0],
+		"readString": [Native.SOFT_SERIAL_READ_STRING, 0, 0],
+		"readStringUntil": [Native.SOFT_SERIAL_READ_STRING_UNTIL, 1, 1],
+		"parseInt": [Native.SOFT_SERIAL_PARSE_INT, 0, 0],
+		"parseFloat": [Native.SOFT_SERIAL_PARSE_FLOAT, 0, 0],
+		"listen": [Native.SOFT_SERIAL_LISTEN, 0, 0],
+	},
+	Type.LED_MATRIX: {
+		"shutdown": [Native.MATRIX_SHUTDOWN, 2, 2],
+		"setIntensity": [Native.MATRIX_INTENSITY, 2, 2],
+		"clearDisplay": [Native.MATRIX_CLEAR, 1, 1],
+		"setLed": [Native.MATRIX_SET_LED, 4, 4],
+		"setRow": [Native.MATRIX_SET_ROW, 3, 3],
+		"setColumn": [Native.MATRIX_SET_COL, 3, 3],
+		"getDeviceCount": [Native.MATRIX_DEVICE_COUNT, 0, 0],
+		"setScanLimit": [Native.MATRIX_SCAN_LIMIT, 2, 2],
+	},
+	Type.TM1637: {
+		"setBrightness": [Native.TM1637_BRIGHTNESS, 1, 2],
+		"showNumberDec": [Native.TM1637_SHOW_DEC, 1, 4],
+		"showNumberDecEx": [Native.TM1637_SHOW_DEC_EX, 1, 5],
+		"setSegments": [Native.TM1637_SET_SEGMENTS, 1, 3],
+		"clear": [Native.TM1637_CLEAR, 0, 0],
+		"encodeDigit": [Native.TM1637_ENCODE_DIGIT, 1, 1],
+	},
+	Type.LCD_I2C: {
+		"init": [Native.LCD_INIT, 0, 0],
+		"begin": [Native.LCD_INIT, 0, 2],
+		"backlight": [Native.LCD_BACKLIGHT, 0, 0],
+		"noBacklight": [Native.LCD_NO_BACKLIGHT, 0, 0],
+		"setBacklight": [Native.LCD_SET_BACKLIGHT, 1, 1],
+		"clear": [Native.LCD_CLEAR, 0, 0],
+		"home": [Native.LCD_HOME, 0, 0],
+		"setCursor": [Native.LCD_SET_CURSOR, 2, 2],
+		"print": [Native.LCD_PRINT, 1, 1],
+		"println": [Native.LCD_PRINTLN, 0, 1],
+		"write": [Native.LCD_WRITE, 1, 1],
+		"createChar": [Native.LCD_CREATE_CHAR, 2, 2],
+		"display": [Native.LCD_DISPLAY, 0, 0],
+		"noDisplay": [Native.LCD_NO_DISPLAY, 0, 0],
+	},
+	Type.TFT: {
+		"initR": [Native.TFT_INIT, 0, 1],
+		"initB": [Native.TFT_INIT, 0, 0],
+		"begin": [Native.TFT_INIT, 0, 1],
+		"setRotation": [Native.TFT_SET_ROTATION, 1, 1],
+		"width": [Native.TFT_WIDTH, 0, 0],
+		"height": [Native.TFT_HEIGHT, 0, 0],
+		"fillScreen": [Native.TFT_FILL_SCREEN, 1, 1],
+		"drawPixel": [Native.TFT_DRAW_PIXEL, 3, 3],
+		"drawLine": [Native.TFT_DRAW_LINE, 5, 5],
+		"drawFastHLine": [Native.TFT_DRAW_FAST_HLINE, 4, 4],
+		"drawFastVLine": [Native.TFT_DRAW_FAST_VLINE, 4, 4],
+		"drawRect": [Native.TFT_DRAW_RECT, 5, 5],
+		"fillRect": [Native.TFT_FILL_RECT, 5, 5],
+		"drawRoundRect": [Native.TFT_DRAW_ROUND_RECT, 6, 6],
+		"fillRoundRect": [Native.TFT_FILL_ROUND_RECT, 6, 6],
+		"drawCircle": [Native.TFT_DRAW_CIRCLE, 4, 4],
+		"fillCircle": [Native.TFT_FILL_CIRCLE, 4, 4],
+		"drawTriangle": [Native.TFT_DRAW_TRIANGLE, 7, 7],
+		"fillTriangle": [Native.TFT_FILL_TRIANGLE, 7, 7],
+		"setCursor": [Native.TFT_SET_CURSOR, 2, 2],
+		"setTextColor": [Native.TFT_SET_TEXT_COLOR, 1, 2],
+		"setTextSize": [Native.TFT_SET_TEXT_SIZE, 1, 1],
+		"setTextWrap": [Native.TFT_SET_TEXT_WRAP, 1, 1],
+		"print": [Native.TFT_PRINT, 1, 1],
+		"println": [Native.TFT_PRINTLN, 0, 1],
+		"color565": [Native.TFT_COLOR565, 3, 3],
+		"invertDisplay": [Native.TFT_INVERT_DISPLAY, 1, 1],
+		"background": [Native.TFT_BACKGROUND, 1, 3],
+		"stroke": [Native.TFT_STROKE, 3, 3],
+		"noStroke": [Native.TFT_NO_STROKE, 0, 0],
+		"fill": [Native.TFT_FILL, 3, 3],
+		"noFill": [Native.TFT_NO_FILL, 0, 0],
+		"text": [Native.TFT_TEXT, 3, 3],
+		"rect": [Native.TFT_RECT_ALIAS, 4, 4],
+		"line": [Native.TFT_LINE_ALIAS, 4, 4],
+		"circle": [Native.TFT_CIRCLE_ALIAS, 3, 3],
+		"point": [Native.TFT_POINT_ALIAS, 2, 2],
+	},
 }
 ## Those that also work without an object, as in Adafruit_NeoPixel::Color(255, 0, 0).
 const STATIC_METHODS: Dictionary = {
 	Type.STRIP: ["Color", "ColorHSV"],
+	Type.TFT: ["color565"],
 }
 ## Place of the I2C bus among the arguments of an Adafruit_SSD1306: width, height, &Wire, reset pin and two
 ## bus speeds.
@@ -298,15 +558,57 @@ const NATIVE_TYPES: Dictionary = {
 	Native.STRIP_LENGTH: Type.INT,
 	Native.STRIP_COLOR: Type.INT,
 	Native.STRIP_COLOR_HSV: Type.INT,
+	Native.WIRE_END_TRANSMISSION: Type.INT,
+	Native.WIRE_WRITE: Type.INT,
+	Native.WIRE_REQUEST_FROM: Type.INT,
+	Native.WIRE_AVAILABLE: Type.INT,
+	Native.WIRE_READ: Type.INT,
+	Native.WIRE_PEEK: Type.INT,
+	Native.SPI_TRANSFER: Type.BYTE,
+	Native.SPI_TRANSFER16: Type.UINT16,
+	Native.SPI_SETTINGS: Type.INT,
+	Native.SERIAL_WRITE: Type.INT,
+	Native.SERIAL1_WRITE: Type.INT,
+	Native.SERIAL1_AVAILABLE: Type.INT,
+	Native.SERIAL1_READ: Type.INT,
+	Native.SERIAL1_PEEK: Type.INT,
+	Native.SERIAL1_READ_STRING: Type.STRING,
+	Native.SERIAL1_READ_STRING_UNTIL: Type.STRING,
+	Native.SERIAL1_PARSE_INT: Type.INT,
+	Native.SERIAL1_PARSE_FLOAT: Type.FLOAT,
+	Native.SOFT_SERIAL_WRITE: Type.INT,
+	Native.SOFT_SERIAL_AVAILABLE: Type.INT,
+	Native.SOFT_SERIAL_READ: Type.INT,
+	Native.SOFT_SERIAL_PEEK: Type.INT,
+	Native.SOFT_SERIAL_READ_STRING: Type.STRING,
+	Native.SOFT_SERIAL_READ_STRING_UNTIL: Type.STRING,
+	Native.SOFT_SERIAL_PARSE_INT: Type.INT,
+	Native.SOFT_SERIAL_PARSE_FLOAT: Type.FLOAT,
+	Native.SOFT_SERIAL_LISTEN: Type.BOOL,
+	Native.MATRIX_DEVICE_COUNT: Type.INT,
+	Native.TM1637_ENCODE_DIGIT: Type.BYTE,
+	Native.LCD_WRITE: Type.INT,
+	Native.TFT_WIDTH: Type.INT,
+	Native.TFT_HEIGHT: Type.INT,
+	Native.TFT_COLOR565: Type.UINT16,
 }
 ## Position of the argument that is shown as text, where a char is a character and not a number.
 const TEXT_ARGUMENTS: Dictionary = {
 	Native.SERIAL_PRINT: 0,
 	Native.SERIAL_PRINTLN: 0,
+	Native.SERIAL1_PRINT: 0,
+	Native.SERIAL1_PRINTLN: 0,
+	Native.SOFT_SERIAL_PRINT: 0,
+	Native.SOFT_SERIAL_PRINTLN: 0,
 	Native.OLED_PRINT: 1,
 	Native.OLED_PRINTLN: 0,
 	Native.DISPLAY_PRINT: 0,
 	Native.DISPLAY_PRINTLN: 0,
+	Native.LCD_PRINT: 0,
+	Native.LCD_PRINTLN: 0,
+	Native.TFT_PRINT: 0,
+	Native.TFT_PRINTLN: 0,
+	Native.TFT_TEXT: 0,
 }
 ## Built-in functions with everyday names. A sketch may use these names for its own functions and
 ## variables, as sketches written before they were built in do.
@@ -342,6 +644,57 @@ const CONSTANTS: Dictionary = {
 	"NEO_RGBW": 0xC6,
 	"NEO_KHZ800": 0x0000,
 	"NEO_KHZ400": 0x0100,
+	# SPI bit order, modes and clock dividers
+	"MSBFIRST": 1,
+	"LSBFIRST": 0,
+	"SPI_MODE0": 0,
+	"SPI_MODE1": 1,
+	"SPI_MODE2": 2,
+	"SPI_MODE3": 3,
+	"SPI_CLOCK_DIV2": 2,
+	"SPI_CLOCK_DIV4": 4,
+	"SPI_CLOCK_DIV8": 8,
+	"SPI_CLOCK_DIV16": 16,
+	"SPI_CLOCK_DIV32": 32,
+	"SPI_CLOCK_DIV64": 64,
+	"SPI_CLOCK_DIV128": 128,
+	# Hardware UART config constant (ESP32 / Arduino Serial1.begin)
+	"SERIAL_8N1": 6,
+	# TM1637Display 7-segment bitmask constants
+	"SEG_A": 0x01,
+	"SEG_B": 0x02,
+	"SEG_C": 0x04,
+	"SEG_D": 0x08,
+	"SEG_E": 0x10,
+	"SEG_F": 0x20,
+	"SEG_G": 0x40,
+	"SEG_DP": 0x80,
+	# ST7735 / ST77XX RGB565 color & init constants
+	"ST77XX_BLACK": 0x0000,
+	"ST77XX_WHITE": 0xFFFF,
+	"ST77XX_RED": 0xF800,
+	"ST77XX_GREEN": 0x07E0,
+	"ST77XX_BLUE": 0x001F,
+	"ST77XX_CYAN": 0x07FF,
+	"ST77XX_MAGENTA": 0xF81F,
+	"ST77XX_YELLOW": 0xFFE0,
+	"ST77XX_ORANGE": 0xFC00,
+	"ST7735_BLACK": 0x0000,
+	"ST7735_WHITE": 0xFFFF,
+	"ST7735_RED": 0xF800,
+	"ST7735_GREEN": 0x07E0,
+	"ST7735_BLUE": 0x001F,
+	"ST7735_CYAN": 0x07FF,
+	"ST7735_MAGENTA": 0xF81F,
+	"ST7735_YELLOW": 0xFFE0,
+	"ST7735_ORANGE": 0xFC00,
+	"INITR_GREENTAB": 0x00,
+	"INITR_REDTAB": 0x01,
+	"INITR_BLACKTAB": 0x02,
+	"INITR_18GREENTAB": 0x00,
+	"INITR_18REDTAB": 0x01,
+	"INITR_18BLACKTAB": 0x02,
+	"INITR_MINI160x80": 0x04,
 }
 
 ## int and long are 64-bit here. The types with their size in the name wrap around like the real ones.
@@ -535,6 +888,11 @@ var _headers: Dictionary = {}
 var _servo_count: int = 0
 var _has_display: bool = false
 var _strip_count: int = 0
+var _soft_serial_count: int = 0
+var _led_matrix_count: int = 0
+var _tm1637_count: int = 0
+var _lcd_i2c_count: int = 0
+var _tft_count: int = 0
 ## True when _parse_type() has just read a type with `long` in it. It only matters for the size in memory.
 var _is_long: bool = false
 
@@ -731,6 +1089,9 @@ func _top_level() -> void:
 	if _is_class():
 		_parse_objects()
 		return
+	if _is("SPISettings") and _is_word(1):
+		_parse_spi_settings_var()
+		return
 	var is_const: bool = _parse_qualifiers()
 	if not _is_type():
 		_unexpected_type()
@@ -827,6 +1188,16 @@ func _parse_objects() -> void:
 			_make_display(class_text, object_name, line)
 		elif type == Type.STRIP:
 			_make_strip(class_text, object_name, line)
+		elif type == Type.SOFT_SERIAL:
+			_make_soft_serial(class_text, object_name, line)
+		elif type == Type.LED_MATRIX:
+			_make_led_matrix(class_text, object_name, line)
+		elif type == Type.TM1637:
+			_make_tm1637(class_text, object_name, line)
+		elif type == Type.LCD_I2C:
+			_make_lcd_i2c(class_text, object_name, line)
+		elif type == Type.TFT:
+			_make_tft(class_text, object_name, line)
 		else:
 			shape = _parse_dimensions(object_name, true)
 			_make_servos(object_name, shape, line)
@@ -928,6 +1299,153 @@ func _make_strip(class_text: String, object_name: String, line: int) -> void:
 		_program.globals.append({
 			"type": Type.BYTE, "is_long": false, "count": length * BYTES_PER_PIXEL, "is_const": false,
 		})
+
+
+## Leaves a SoftwareSerial object handle on the stack. Constructor: SoftwareSerial name(rxPin, txPin);
+func _make_soft_serial(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_soft_serial_count, line)
+	_soft_serial_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count != 2:
+		_fail(
+			tr("'%s' needs RX and TX pins: %s %s(rxPin, txPin);") % [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.SOFT_SERIAL_NEW, count + 1, line)
+
+
+## Leaves a LedControl handle on the stack. Constructor: LedControl name(dinPin, clkPin, csPin, numDevices);
+func _make_led_matrix(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_led_matrix_count, line)
+	_led_matrix_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count < 3 or count > 4:
+		_fail(
+			tr("'%s' needs DIN, CLK, CS pins and device count: %s %s(dinPin, clkPin, csPin, 1);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.MATRIX_NEW, count + 1, line)
+
+
+## Leaves a TM1637Display handle on the stack. Constructor: TM1637Display name(clkPin, dioPin);
+func _make_tm1637(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_tm1637_count, line)
+	_tm1637_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count != 2:
+		_fail(
+			tr("'%s' needs CLK and DIO pins: %s %s(clkPin, dioPin);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.TM1637_NEW, count + 1, line)
+
+
+## Leaves a LiquidCrystal_I2C handle on the stack. Constructor: LiquidCrystal_I2C lcd(0x27, 16, 2);
+func _make_lcd_i2c(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_lcd_i2c_count, line)
+	_lcd_i2c_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count < 1 or count > 3:
+		_fail(
+			tr("'%s' needs an I2C address and dimensions: %s %s(0x27, 16, 2);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.LCD_NEW, count + 1, line)
+
+
+## Leaves an Adafruit_ST7735 or TFT handle on the stack.
+## Constructors: Adafruit_ST7735 tft(cs, dc, rst); or 5-arg software SPI (cs, dc, mosi, sclk, rst);
+func _make_tft(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_tft_count, line)
+	_tft_count += 1
+	# Pass is_tft_alias flag (1 for TFT.h landscape default, 0 for Adafruit_ST7735 portrait default)
+	_emit_const(1 if class_text == "TFT" else 0, line)
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count < 2 or count > 5 or count == 4:
+		_fail(
+			tr("'%s' needs CS, DC, RST pins (or CS, DC, MOSI, SCLK, RST): %s %s(10, 9, 8);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.TFT_NEW, count + 2, line)
+
+
+## Supports `SPISettings cfg(1000000, MSBFIRST, SPI_MODE0);` as an int holding packed SPI settings.
+func _parse_spi_settings_var() -> void:
+	var line: int = _line()
+	_advance()
+	if not _headers.has("SPI.h"):
+		_fail(tr("'%s' needs #include <%s> at the top of the sketch") % ["SPISettings", "SPI.h"], line)
+	var var_name: String = _expect_name()
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count > 3:
+		_fail(tr("%s() takes %d to %d arguments, not %d") % ["SPISettings", 0, 3, count], line)
+	_emit(Op.NATIVE, Native.SPI_SETTINGS, count, line)
+	var variable: Variable = _declare(var_name, Type.INT, PackedInt32Array(), line)
+	_note_global(variable)
+	_emit_store(variable, line)
+	_emit(Op.POP)
+	_expect(";")
 
 
 func _declare(var_name: String, type: Type, shape: PackedInt32Array, line: int) -> Variable:
@@ -1191,10 +1709,21 @@ func _check_functions() -> void:
 				_check_argument(function, function.parameters[i], arguments[i], call[2])
 	for used: Array in _interrupt_functions:
 		var function: Function = _program.functions[used[0]]
+		var expected_params: int = int(used[2]) if used.size() > 2 else 0
+		var caller_name: String = String(used[3]) if used.size() > 3 else "attachInterrupt"
 		if function.entry < 0:
 			_fail(tr("Unknown function %s()") % function.name, used[1])
-		elif function.type != Type.VOID or not function.params.is_empty():
-			_fail(tr("An interrupt can only call a function without parameters: void %s()") % function.name, used[1])
+		elif expected_params == 0 and (function.type != Type.VOID or not function.params.is_empty()):
+			if caller_name == "attachInterrupt":
+				_fail(tr("An interrupt can only call a function without parameters: void %s()") % function.name, used[1])
+			else:
+				_fail(tr("%s() needs a function without parameters: void %s()") % [caller_name, function.name], used[1])
+		elif expected_params == 1 and (
+			function.type != Type.VOID or function.params.size() != 1
+			or not function.parameters[0].shape.is_empty()
+			or function.parameters[0].type in [Type.FLOAT, Type.STRING]
+		):
+			_fail(tr("%s() needs a function taking one int: void %s(int count)") % [caller_name, function.name], used[1])
 
 
 ## An array can only be passed for an array of the same kind, because the function works on the original.
@@ -1304,6 +1833,8 @@ func _parse_statement() -> void:
 		_fail(tr("'else' without a matching 'if'"), line)
 	elif _is_class():
 		_parse_objects()
+	elif _is("SPISettings") and _is_word(1):
+		_parse_spi_settings_var()
 	elif _is_word() and _is_word(1) and not UNSUPPORTED.has(_values[_pos]):
 		_unexpected_type()
 	elif not _accept(";"):
@@ -1928,9 +2459,9 @@ func _parse_call(function_name: String, line: int) -> Value:
 	if has_error():
 		return Value.new(Type.INT)
 	var object_name: String = function_name.get_slice(".", 0) if function_name.contains(".") else ""
-	var header: String = OBJECT_HEADERS.get(object_name, "")
+	var header: String = OBJECT_HEADERS.get(object_name, FUNCTION_HEADERS.get(function_name, ""))
 	if not header.is_empty() and not _headers.has(header):
-		_fail(tr("'%s' needs #include <%s> at the top of the sketch") % [object_name, header], line)
+		_fail(tr("'%s' needs #include <%s> at the top of the sketch") % [object_name if not object_name.is_empty() else function_name, header], line)
 	if not native.is_empty():
 		return _emit_native(function_name, native, arguments, line)
 	if function_name.contains("."):
@@ -1997,10 +2528,9 @@ func _parse_arguments(native: Array, parameters: Array[Variable], line: int) -> 
 	var has_more: bool = not _is(")")
 	while has_more:
 		var i: int = arguments.size()
-		var is_function: bool = (
-			not native.is_empty() and native[0] == Native.ATTACH_INTERRUPT and i == ISR_ARGUMENT
-		)
-		var value: Value = _parse_function_name() if is_function else _parse_value()
+		var cb_spec: Array = CALLBACK_ARGUMENTS.get(native[0], []) if not native.is_empty() else []
+		var is_function: bool = not cb_spec.is_empty() and i == int(cb_spec[0])
+		var value: Value = _parse_function_name(int(cb_spec[1]), String(cb_spec[2])) if is_function else _parse_value()
 		var is_text: bool = (
 			TEXT_ARGUMENTS.get(native[0], -1) == i if not native.is_empty()
 			else i < parameters.size() and parameters[i].get_stored_type() == Type.STRING
@@ -2014,21 +2544,27 @@ func _parse_arguments(native: Array, parameters: Array[Variable], line: int) -> 
 	return arguments
 
 
-## `onPress` or `&onPress` in attachInterrupt(). Leaves the index of the function on the stack.
-func _parse_function_name() -> Value:
+## `onPress` or `&onPress` in attachInterrupt(), Wire.onReceive(), or Wire.onRequest(). Leaves the function index on stack.
+func _parse_function_name(expected_params: int = 0, caller_name: String = "attachInterrupt") -> Value:
 	_accept("&")
 	var line: int = _line()
 	var function_name: String = _values[_pos] if _is_word() else ""
 	if function_name.is_empty() or KEYWORDS.has(function_name) or TYPES.has(function_name):
 		_unexpected(tr("Expected the name of a function before %s"))
 	elif _find_variable(function_name) != null:
-		_fail(tr("'%s' is a variable: attachInterrupt() needs the name of a function") % function_name, line)
+		if caller_name == "attachInterrupt":
+			_fail(tr("'%s' is a variable: attachInterrupt() needs the name of a function") % function_name, line)
+		else:
+			_fail(tr("'%s' is a variable: %s() needs the name of a function") % [function_name, caller_name], line)
 	elif not _function_index.has(function_name):
 		_fail(tr("Unknown function %s()") % function_name, line)
 	elif _is("(", 1):
-		_fail(tr("attachInterrupt() needs only the name of the function: write %s without ()") % function_name, line)
+		if caller_name == "attachInterrupt":
+			_fail(tr("attachInterrupt() needs only the name of the function: write %s without ()") % function_name, line)
+		else:
+			_fail(tr("%s() needs only the name of the function: write %s without ()") % [caller_name, function_name], line)
 	else:
-		_interrupt_functions.append([_function_index[function_name], line])
+		_interrupt_functions.append([_function_index[function_name], line, expected_params, caller_name])
 		_emit_const(_function_index[function_name], line)
 		_advance()
 	return Value.new(Type.INT)
@@ -2038,8 +2574,23 @@ func _parse_function_name() -> Value:
 func _emit_native(
 	function_name: String, native: Array, arguments: Array[Value], line: int, hidden: int = 0
 ) -> Value:
-	for value: Value in arguments:
-		_need_single(value, line)
+	var allow_buffer_0: bool = (
+		(
+			arguments.size() == 2
+			and native[0] in [Native.WIRE_WRITE, Native.SERIAL_WRITE, Native.SERIAL1_WRITE, Native.SOFT_SERIAL_WRITE]
+		)
+		or (arguments.size() >= 1 and native[0] == Native.TM1637_SET_SEGMENTS)
+	) and arguments[0].is_array() and arguments[0].shape.size() == 1
+	var allow_buffer_1: bool = (
+		arguments.size() == 2
+		and native[0] == Native.LCD_CREATE_CHAR
+		and arguments[1].is_array()
+		and arguments[1].shape.size() == 1
+	)
+	for i: int in range(arguments.size()):
+		if (allow_buffer_0 and i == 0) or (allow_buffer_1 and i == 1):
+			continue
+		_need_single(arguments[i], line)
 	var count: int = arguments.size()
 	var fewest: int = native[1]
 	var most: int = native[2]

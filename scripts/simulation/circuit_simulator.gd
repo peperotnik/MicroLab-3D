@@ -155,6 +155,16 @@ var _contacts := PackedByteArray()
 var _signal_pulses: Array[SignalState.Pulse] = []
 ## Key of a TRIG pin -> time at which the last ECHO after it ends.
 var _echo_ends_sec: Dictionary = {}
+## Real multi-board I2C, SPI, and UART bus router + oscilloscope event recorder.
+var _bus_manager := BusManager.new()
+
+
+func get_bus_manager() -> BusManager:
+	return _bus_manager
+
+
+func has_step_listener() -> bool:
+	return _step_listener.is_valid()
 
 
 func is_running() -> bool:
@@ -214,13 +224,30 @@ func add_distance_read(trig_key: String, logic_v: float, time_sec: float) -> voi
 		_echo_ends_sec[trig_key] = maxf(_echo_ends_sec.get(trig_key, -INF), echo_sec + length_sec)
 
 
-func _add_pulse(start_sec: float, length_sec: float, volts: Dictionary) -> void:
+func _add_pulse(start_sec: float, length_sec: float, volts: Dictionary, is_absolute: bool = false) -> void:
 	var pulse := SignalState.Pulse.new()
 	pulse.start_sec = start_sec
 	pulse.end_sec = start_sec + length_sec
 	pulse.volts = volts
 	pulse.topology = _topology
+	pulse.is_absolute = is_absolute
 	_signal_pulses.append(pulse)
+
+
+## Adds an absolute-voltage synthesized bus pulse (I2C/SPI/UART) while the oscilloscope is listening.
+func add_bus_pulse(start_sec: float, length_sec: float, volts: Dictionary) -> void:
+	if not _step_listener.is_valid() or _network == null or _topology == null:
+		return
+	_add_pulse(start_sec, length_sec, volts, true)
+
+
+## True when a pin sits on an active bus net (used by Oscilloscope to show clean idle logic levels).
+func is_bus_line(pin_key: String) -> bool:
+	return _bus_manager.is_bus_line(pin_key)
+
+
+func get_bus_idle_v(pin_key: String) -> float:
+	return _bus_manager.get_bus_idle_v(pin_key)
 
 
 ## The pulses since the last call, in the order of their start.
@@ -260,6 +287,7 @@ func start(
 	_echo_ends_sec.clear()
 	_button_states.clear()
 	_mcu_boards.clear()
+	_bus_manager.clear_events()
 	_discharge()
 	_repair()
 	evaluate(components, wires, graph)
@@ -272,6 +300,8 @@ func stop(components: Array[ComponentInstance]) -> void:
 	_sources = null
 	_button_states.clear()
 	_mcu_boards.clear()
+	_bus_manager.reset()
+	_bus_manager.sync_circuit(self, null, null, null)
 	_discharge()
 	_repair()
 	_clear_eval_state()
@@ -355,15 +385,22 @@ func set_mcu_state(
 		}
 
 
-## True when one of these frames would change the colors of a strip. All others need no new solution.
+## True when one of these frames would change the colors of a strip or cascaded ring/strip chain. All others need no new solution.
 func takes_frames(instance_id: String, frames: Dictionary) -> bool:
 	if frames.is_empty() or _network == null or _topology.loads.is_empty():
 		return false
 	var frames_by_root: Dictionary = {}
 	_add_frames(frames_by_root, instance_id, frames, _sources)
+	_propagate_ws2812b_cascade(frames_by_root, _sources, null)
 	return _topology.loads.any(func(edge: Dictionary) -> bool:
 		var sent: Dictionary = frames_by_root.get(_topology.links.get(edge["part"], ""), {})
-		return not sent.is_empty() and (edge["load"] as ComponentBehavior).wants_frame(sent["colors"]))
+		if sent.is_empty():
+			return false
+		var ground_island: int = _get_root_island(String(sent["ground"]), null)
+		var part_island: int = _get_root_island(String(edge["b"]), null)
+		if ground_island < 0 or ground_island != part_island:
+			return false
+		return (edge["load"] as ComponentBehavior).wants_frame(sent["colors"]))
 
 
 ## Forgets what the sketch of a board did, as when it lost its supply.
@@ -493,6 +530,34 @@ func get_buzzer_state(instance_id: String) -> Dictionary:
 ## { "powered", "vcc_v", "i2c_connected" }.
 func get_oled_state(instance_id: String) -> Dictionary:
 	return _solution.get_state(OledBehavior.STATE, instance_id).duplicate()
+
+
+## Live state of an 8x8 LED matrix (MAX7219), see LedMatrixBehavior.get_matrix_state().
+func get_matrix_state(instance_id: String) -> Dictionary:
+	return _solution.get_state(LedMatrixBehavior.STATE, instance_id).duplicate(true)
+
+
+## Live state of a 4-digit 7-segment TM1637 display, see Tm1637Behavior.get_tm1637_state().
+func get_tm1637_state(instance_id: String) -> Dictionary:
+	return _solution.get_state(Tm1637Behavior.STATE, instance_id).duplicate(true)
+
+
+## Live state of a 16x2 I2C character LCD, see Lcd16x2Behavior.get_lcd_state().
+func get_lcd_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_lcd_16x2():
+				return comp.get_lcd_state()
+	return _solution.get_state(Lcd16x2Behavior.STATE, instance_id).duplicate(true)
+
+
+## Live state of a 1.8" 160x128 color SPI TFT display, see TftSpiBehavior.get_tft_state().
+func get_tft_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_tft_spi():
+				return comp.get_tft_state()
+	return _solution.get_state(TftSpiBehavior.STATE, instance_id).duplicate(true)
 
 
 ## { "powered", "vcc_v", "readable" } of a DS18B20. It is readable while it is powered and nothing else
@@ -710,6 +775,15 @@ func refresh_parts() -> bool:
 		has_changed = true
 	if has_changed:
 		_show_heat()
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			var behavior: ComponentBehavior = comp.get_behavior()
+			if behavior is Lcd16x2Behavior and (behavior as Lcd16x2Behavior).is_display_dirty():
+				(behavior as Lcd16x2Behavior).flush_display()
+				(behavior as Lcd16x2Behavior)._report(_solution)
+			elif behavior is TftSpiBehavior and (behavior as TftSpiBehavior).is_display_dirty():
+				(behavior as TftSpiBehavior).flush_display()
+				(behavior as TftSpiBehavior)._report(_solution)
 	return has_changed
 
 
@@ -1069,6 +1143,7 @@ func _solve_topology() -> void:
 		_thermal.clear_loads()
 		_coils_v.clear()
 		_cut_power(sources.short_roots, sources.fault_a)
+		_bus_manager.sync_circuit(self, topology, _solution, null)
 		return
 	if _network.is_timed():
 		_capacitor_a = _network.get_capacitor_currents(sources.all)
@@ -1087,6 +1162,7 @@ func _solve_topology() -> void:
 	solution.highest_v = period.highest_v
 	_report_pin_states(sources, period)
 	_update_parts(sources, period)
+	_bus_manager.sync_circuit(self, topology, solution, sources)
 
 
 func _get_load_ohms() -> PackedFloat64Array:
@@ -1097,12 +1173,13 @@ func _get_load_ohms() -> PackedFloat64Array:
 
 
 ## Hands the parts with a changing load their voltage and the frames that have just arrived. Data needs a common ground, like any
-## other signal. Returns true when a load changed.
+## other signal. Propagates WS2812B DOUT -> DIN cascade frames cleanly across chained rings and strips. Returns true when a load changed.
 func _update_loads(sources: Sources, period: CircuitNetwork.Period) -> bool:
 	var frames_by_root: Dictionary = {}
 	for board_id: String in _mcu_boards:
 		if _solution.is_board_powered(board_id):
 			_add_frames(frames_by_root, board_id, _mcu_boards[board_id]["frames"], sources)
+	_propagate_ws2812b_cascade(frames_by_root, sources, period)
 	var has_changed: bool = false
 	for edge: Dictionary in _topology.loads:
 		var supply_v: float = float(period.eff_v.get(edge["a"], 0.0)) - float(period.eff_v.get(edge["b"], 0.0))
@@ -1110,8 +1187,74 @@ func _update_loads(sources: Sources, period: CircuitNetwork.Period) -> bool:
 		var colors := PackedInt32Array()
 		if not sent.is_empty() and period.islands.get(sent["ground"], -1) == period.islands.get(edge["b"], -2):
 			colors = sent["colors"]
-		has_changed = (edge["load"] as ComponentBehavior).update_load(supply_v, colors) or has_changed
+		var load_behavior := edge["load"] as ComponentBehavior
+		if load_behavior is TftSpiBehavior:
+			has_changed = (load_behavior as TftSpiBehavior).update_backlight(period, _topology) or has_changed
+		has_changed = load_behavior.update_load(supply_v, colors) or has_changed
 	return has_changed
+
+
+## Island index of a net root from either the active Period or the last reported pin states (-1 when unknown).
+func _get_root_island(root: String, period: CircuitNetwork.Period) -> int:
+	if root.is_empty():
+		return -1
+	if period != null:
+		return int(period.islands.get(root, -1))
+	var state: Dictionary = _states_by_root.get(root, {})
+	return int(state.get("island", -1))
+
+
+## Propagates overflow pixels (led_count..N-1) from powered WS2812B parts with a DOUT pin (e.g. ws2812b_ring_12)
+## to downstream DIN nets while verifying common GND and guarding against DOUT -> DIN feedback cycles.
+func _propagate_ws2812b_cascade(
+	frames_by_root: Dictionary, sources: Sources, period: CircuitNetwork.Period
+) -> void:
+	if frames_by_root.is_empty() or _topology == null:
+		return
+	var propagated: Dictionary = {}
+	var progressed: bool = true
+	while progressed:
+		progressed = false
+		for edge: Dictionary in _topology.loads:
+			var part_id: String = String(edge["part"])
+			if propagated.has(part_id):
+				continue
+			if not edge["load"] is Ws2812bBehavior:
+				continue
+			var ws := edge["load"] as Ws2812bBehavior
+			if not ws.has_dout():
+				continue
+			var din_root: String = String(_topology.links.get(part_id, ""))
+			var sent: Dictionary = frames_by_root.get(din_root, {})
+			if sent.is_empty():
+				continue
+			var sent_island: int = _get_root_island(String(sent["ground"]), period)
+			var part_island: int = _get_root_island(String(edge["b"]), period)
+			if sent_island < 0 or sent_island != part_island:
+				continue
+			var supply_v: float = (
+				float(period.eff_v.get(edge["a"], 0.0)) - float(period.eff_v.get(edge["b"], 0.0))
+				if period != null else ws.vcc_v
+			)
+			if not ws._is_listening(supply_v):
+				continue
+			propagated[part_id] = true
+			var cascade: PackedInt32Array = ws.get_cascade_frame(sent["colors"])
+			if cascade.is_empty():
+				continue
+			var dout_key: String = CircuitGraph.make_pin_key(part_id, "DOUT")
+			if _solution.dead_pins.has(dout_key) or not _topology.has_key(dout_key):
+				continue
+			var dout_root: String = _topology.find(dout_key)
+			if dout_root == din_root:
+				continue
+			var spread: Dictionary = _spread_over_resistors(
+				{ dout_root: { "colors": cascade, "ground": edge["b"] } }, sources
+			)
+			for r: String in spread:
+				if not frames_by_root.has(r):
+					frames_by_root[r] = spread[r]
+					progressed = true
 
 
 ## Adds node -> { "colors", "ground" } for every node that these frames reach. Like a tone they pass through resistors.

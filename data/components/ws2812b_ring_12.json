@@ -1,0 +1,41 @@
+{
+  "id": "ws2812b_ring_12",
+  "name": "WS2812B 12-LED RGB Ring",
+  "category": "Displays",
+  "description": "Circular dark matte PCB ring carrying 12 addressable 5050 RGB LEDs with DIN input and DOUT cascade output for daisy-chaining additional rings or strips. Power VCC with 3.5–5.5 V, share GND with the controller board, and drive animations over the single-wire WS2812B data protocol. Each LED draws up to 60 mA at full white (720 mA total).",
+  "specs": {
+    "type": "Addressable RGB LED Ring",
+    "vcc_min_v": 3.5,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "led_count": 12,
+    "max_current_ma": 720,
+    "interface": "1-Wire Digital (DIN / DOUT)",
+    "badge": "3.5–5.5 V · 12× RGB Ring",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "All 12 LEDs in full white draw 720 mA: feed VCC from a dedicated 5 V rail or bench supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs."
+  },
+  "dimensions_mm": {
+    "x": 37.0,
+    "y": 4.5,
+    "z": 37.0
+  },
+  "blockout_color": "#15171C",
+  "pins": [
+    { "id": "VCC", "pos_mm": [0.0, 4.5, -13.8], "type": "power", "male_pin": { "length_mm": 2.85 } },
+    { "id": "GND", "pos_mm": [0.0, 4.5, 13.8], "type": "gnd", "male_pin": { "length_mm": 2.85 } },
+    { "id": "DIN", "pos_mm": [-13.8, 4.5, 0.0], "type": "gpio", "male_pin": { "length_mm": 2.85 } },
+    { "id": "DOUT", "pos_mm": [13.8, 4.5, 0.0], "type": "gpio", "male_pin": { "length_mm": 2.85 } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "circle", "face": "top", "pos_mm": [0.0, 4.5, 0.0], "diameter_mm": 37.0 }
+  ],
+  "simulation": {
+    "type": "ws2812b",
+    "led_count": 12,
+    "min_v": 3.0,
+    "layout": "ring"
+  }
+}

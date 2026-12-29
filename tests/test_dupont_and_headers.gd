@@ -31,6 +31,11 @@ const MALE_PINS: Dictionary = {
 	"sensor_pir_hc_sr501": [["VCC", "OUT", "GND"], Vector3.UP],
 	"motor_dc_3_6v": [["POS", "NEG"], Vector3.UP],
 	"ws2812b_strip_8": [["VCC", "GND", "DIN"], Vector3.UP],
+	"ws2812b_ring_12": [["VCC", "GND", "DIN", "DOUT"], Vector3.UP],
+	"display_7seg_4digit_tm1637": [["CLK", "DIO", "VCC", "GND"], Vector3.UP],
+	"led_matrix_8x8": [["VCC", "GND", "DIN", "CS", "CLK"], Vector3.BACK],
+	"lcd_16x2_i2c": [["GND", "VCC", "SDA", "SCL"], Vector3.LEFT],
+	"tft_spi_160x128": [["VCC", "GND", "CS", "RST", "DC", "MOSI", "SCK", "BL"], Vector3.UP],
 	"servo_sg90": [["GND", "VCC", "PWM"], Vector3.UP],
 }
 ## Boards whose top pads take the tip of a plug.

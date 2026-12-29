@@ -86,6 +86,15 @@ var _level_spin: SpinBox
 var _time_cursors_button: Button
 var _volt_cursors_button: Button
 var _math_button: Button
+var _bus_toggle_button: Button
+var _bus_bar: HBoxContainer
+var _bus_protocol_buttons: Dictionary = {}
+var _bus_divider: Control
+var _bus_channels_row: HBoxContainer
+## Role -> Button for active protocol channel selectors ("SDA", "SCL", "SCK", "MOSI", "MISO", "CS", "LINE").
+var _bus_channel_buttons: Dictionary = {}
+var _bus_baud_button: Button
+var _bus_bar_expanded: bool = false
 
 var _is_collapsed: bool = false
 ## Where the user put it. It goes back there when there is room again.
@@ -144,6 +153,7 @@ func _init() -> void:
 	_build_card(column)
 	_build_reference(column)
 	_build_bar(_body)
+	_build_bus_bar(_body)
 
 
 func _ready() -> void:
@@ -204,6 +214,20 @@ func retranslate() -> void:
 	if _math_button != null:
 		_math_button.text = tr("Math")
 		_math_button.tooltip_text = tr("Show CH1 − CH2 as a trace of its own, on the scale of CH1")
+	if _bus_toggle_button != null:
+		_bus_toggle_button.tooltip_text = tr("Show or hide the live I2C / SPI / UART bus decoder")
+		_refresh_bus_toggle_label()
+	for proto: String in _bus_protocol_buttons:
+		var btn: Button = _bus_protocol_buttons[proto]
+		if proto == LiveBusDecoder.PROTOCOL_OFF:
+			btn.text = tr("Off")
+			btn.tooltip_text = tr("Disable live bus protocol decoding")
+		else:
+			btn.tooltip_text = tr("Decode live %s frames on the selected channels") % proto
+	for role: String in _bus_channel_buttons:
+		(_bus_channel_buttons[role] as Button).tooltip_text = tr("Channel for %s line. Click to cycle CH1–CH4") % role
+	if _bus_baud_button != null:
+		_bus_baud_button.tooltip_text = tr("UART baud rate for decoding. Click to cycle")
 	if _scope != null and visible:
 		show_scope(_scope)
 
@@ -231,6 +255,7 @@ func show_scope(scope: Oscilloscope) -> void:
 		_show_row(channel)
 	_show_card()
 	_show_probe(_reference, Oscilloscope.Probe.REF)
+	_show_bus_bar()
 	refresh()
 
 
@@ -322,6 +347,45 @@ func get_volt_cursors_button() -> Button:
 
 func get_math_button() -> Button:
 	return _math_button
+
+
+func get_bus_toggle_button() -> Button:
+	return _bus_toggle_button
+
+
+func get_bus_bar() -> HBoxContainer:
+	return _bus_bar
+
+
+func get_bus_protocol_button(protocol: String) -> Button:
+	return _bus_protocol_buttons.get(protocol) as Button
+
+
+func is_bus_bar_expanded() -> bool:
+	return _bus_bar_expanded
+
+
+func set_bus_bar_expanded(expanded: bool) -> void:
+	if _bus_bar_expanded == expanded:
+		return
+	_bus_bar_expanded = expanded
+	if _bus_bar != null:
+		_bus_bar.visible = expanded
+	if _bus_toggle_button != null:
+		_bus_toggle_button.set_pressed_no_signal(expanded)
+	_place()
+	height_changed.emit()
+
+
+## Headless inspection getter for live bus decoder state and UI layout state.
+func get_bus_decoder_state() -> Dictionary:
+	var state: Dictionary = _scope.get_bus_decoder_state() if _scope != null else {
+		"protocol": LiveBusDecoder.PROTOCOL_OFF, "active": false, "bindings": {},
+		"baud_rate": 0, "event_count": 0, "annotation_count": 0,
+		"visible_annotations": [], "all_annotations": [],
+	}
+	state["expanded"] = _bus_bar_expanded
+	return state
 
 
 func get_header() -> Control:
@@ -579,6 +643,11 @@ func _build_header(frame: VBoxContainer) -> void:
 	_auto_button = _make_button("AutoScaleButton", tr("Auto"), tr("Fit the traces and the trigger level to the signals"))
 	_auto_button.pressed.connect(func() -> void: _scope.auto_scale())
 	row.add_child(_auto_button)
+	_bus_toggle_button = _make_button("BusDecoderButton", tr("Bus"), tr("Show or hide the live I2C / SPI / UART bus decoder"))
+	_bus_toggle_button.toggle_mode = true
+	_bus_toggle_button.custom_minimum_size.x = 42.0
+	_bus_toggle_button.pressed.connect(func() -> void: set_bus_bar_expanded(not _bus_bar_expanded))
+	row.add_child(_bus_toggle_button)
 	_collapse_button = _make_icon_button("CollapseButton", IconFactory.RESTORE, tr("Fold up the window"))
 	_collapse_button.pressed.connect(func() -> void: set_collapsed(not _is_collapsed))
 	row.add_child(_collapse_button)
@@ -779,6 +848,105 @@ func _build_bar(parent: Control) -> void:
 	_volt_cursors_button.pressed.connect(func() -> void: _scope.set_volt_cursors(not _scope.has_volt_cursors()))
 	_math_button = _add_toggle(bar, "MathButton", tr("Math"), tr("Show CH1 − CH2 as a trace of its own, on the scale of CH1"))
 	_math_button.pressed.connect(func() -> void: _scope.set_math(not _scope.has_math()))
+
+
+## Compact collapsible bus decoder row (hidden by default so window stays <= 578x350 when Off).
+func _build_bus_bar(parent: Control) -> void:
+	_bus_bar = _add_row(parent)
+	_bus_bar.name = "BusDecoderBar"
+	_bus_bar.add_theme_constant_override("separation", 4)
+	_bus_bar.visible = false
+	for proto: String in LiveBusDecoder.PROTOCOLS:
+		var label_text: String = tr("Off") if proto == LiveBusDecoder.PROTOCOL_OFF else proto
+		var tip: String = tr("Disable live bus protocol decoding") if proto == LiveBusDecoder.PROTOCOL_OFF else (
+			tr("Decode live %s frames on the selected channels") % proto
+		)
+		var btn: Button = _add_toggle(_bus_bar, "Bus%sButton" % proto, label_text, tip)
+		btn.pressed.connect(_on_bus_protocol_pressed.bind(proto))
+		_bus_protocol_buttons[proto] = btn
+	_bus_divider = ThemeBuilder.make_hairline(true)
+	_bus_divider.visible = false
+	_bus_bar.add_child(_bus_divider)
+	_bus_channels_row = _add_row(_bus_bar)
+	_bus_channels_row.name = "BusChannelsRow"
+	_bus_channels_row.add_theme_constant_override("separation", 4)
+	_bus_channels_row.visible = false
+	for role: String in ["SDA", "SCL", "SCK", "MOSI", "MISO", "CS", "LINE"]:
+		var ch_btn: Button = _make_button(
+			"BusCh%sButton" % role, "", tr("Channel for %s line. Click to cycle CH1–CH4") % role
+		)
+		ch_btn.pressed.connect(_on_bus_channel_pressed.bind(role))
+		ch_btn.visible = false
+		_bus_channels_row.add_child(ch_btn)
+		_bus_channel_buttons[role] = ch_btn
+	_bus_baud_button = _make_button(
+		"BusBaudButton", tr("Auto"), tr("UART baud rate for decoding. Click to cycle")
+	)
+	_bus_baud_button.pressed.connect(_on_bus_baud_pressed)
+	_bus_baud_button.visible = false
+	_bus_channels_row.add_child(_bus_baud_button)
+
+
+func _on_bus_protocol_pressed(protocol: String) -> void:
+	if _scope == null:
+		return
+	_scope.set_bus_decoder_protocol(protocol)
+
+
+func _on_bus_channel_pressed(role: String) -> void:
+	if _scope == null:
+		return
+	var next_ch: int = (_scope.get_bus_decoder_channel(role) + 1) % Oscilloscope.CHANNEL_COUNT
+	_scope.set_bus_decoder_channel(role, next_ch)
+
+
+func _on_bus_baud_pressed() -> void:
+	if _scope == null:
+		return
+	var presets: Array[int] = LiveBusDecoder.UART_BAUD_PRESETS
+	var idx: int = presets.find(_scope.get_bus_decoder_baud())
+	var next_baud: int = presets[(idx + 1) % presets.size()]
+	_scope.set_bus_decoder_baud(next_baud)
+
+
+func _refresh_bus_toggle_label() -> void:
+	if _bus_toggle_button == null:
+		return
+	var proto: String = _scope.get_bus_decoder_protocol() if _scope != null else LiveBusDecoder.PROTOCOL_OFF
+	_bus_toggle_button.text = tr("Bus") if proto == LiveBusDecoder.PROTOCOL_OFF else proto
+	_bus_toggle_button.set_pressed_no_signal(_bus_bar_expanded or proto != LiveBusDecoder.PROTOCOL_OFF)
+
+
+func _show_bus_bar() -> void:
+	if _scope == null or _bus_bar == null:
+		return
+	var proto: String = _scope.get_bus_decoder_protocol()
+	_refresh_bus_toggle_label()
+	for p: String in _bus_protocol_buttons:
+		(_bus_protocol_buttons[p] as Button).set_pressed_no_signal(p == proto)
+	var is_active: bool = proto != LiveBusDecoder.PROTOCOL_OFF
+	_bus_divider.visible = is_active
+	_bus_channels_row.visible = is_active
+	var roles: Array[String] = []
+	match proto:
+		LiveBusDecoder.PROTOCOL_I2C:
+			roles = ["SDA", "SCL"]
+		LiveBusDecoder.PROTOCOL_SPI:
+			roles = ["SCK", "MOSI", "MISO", "CS"]
+		LiveBusDecoder.PROTOCOL_UART:
+			roles = ["LINE"]
+	for role: String in _bus_channel_buttons:
+		var btn: Button = _bus_channel_buttons[role]
+		btn.visible = role in roles
+		if btn.visible:
+			var ch: int = _scope.get_bus_decoder_channel(role)
+			var prefix: String = "TX/RX" if role == "LINE" else role
+			btn.text = "%s:%s" % [prefix, Oscilloscope.PROBE_NAMES[ch]]
+			btn.add_theme_color_override("font_color", PAPER_COLORS[ch])
+	_bus_baud_button.visible = proto == LiveBusDecoder.PROTOCOL_UART
+	if _bus_baud_button.visible:
+		var baud: int = _scope.get_bus_decoder_baud()
+		_bus_baud_button.text = tr("Auto") if baud <= 0 else str(baud)
 
 
 static func _add_toggle(parent: Control, button_name: String, text: String, tip: String) -> Button:

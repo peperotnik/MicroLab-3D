@@ -59,6 +59,8 @@ const TIME_TOLERANCE_SEC: float = 0.0000001
 ## An ECHO is never longer than this, and pulses are kept as long as the samples.
 const LONGEST_PULSE_SEC: float = 0.05
 const KEPT_PULSES_SEC: float = 17.0
+## Maximum synthesized pulses retained in memory so sustained bus traffic stays fast.
+const MAX_KEPT_PULSES: int = 1024
 ## The trigger may have ScopeTracer.MAX_NEW_PERIODS worked out in this much simulated time, about a frame.
 const REFILL_SEC: float = 0.016
 
@@ -158,6 +160,7 @@ var _has_volt_cursors: bool = false
 var _cursors_div: Array[float] = DEFAULT_CURSORS_DIV.duplicate()
 var _has_math: bool = false
 var _bus_decoders: Array[ScopeBusDecoder] = []
+var _live_decoder := LiveBusDecoder.new()
 
 var _running: bool = true
 ## "single" has its picture and stopped by itself.
@@ -200,6 +203,7 @@ var _told: Array = []
 
 
 func _init() -> void:
+	_live_decoder.setup(self)
 	for i: int in range(PROBE_COUNT):
 		var probe := OscilloscopeProbe.create("%sProbe" % PROBE_NAMES[i], PROBE_COLORS[i], PROBE_SIDES[i])
 		_probes.append(probe)
@@ -209,6 +213,14 @@ func _init() -> void:
 func setup(simulator: CircuitSimulator) -> void:
 	_simulator = simulator
 	refresh()
+
+
+func get_simulator() -> CircuitSimulator:
+	return _simulator
+
+
+func get_pin_key(probe: int) -> String:
+	return _keys[probe] if probe >= 0 and probe < PROBE_COUNT else ""
 
 
 ## Clicks for placed probes and buttons. Optional.
@@ -624,6 +636,48 @@ func get_bus_decoders() -> Array[ScopeBusDecoder]:
 	return _bus_decoders
 
 
+func get_live_bus_decoder() -> LiveBusDecoder:
+	return _live_decoder
+
+
+## Selects the live bus decoder protocol ("OFF", "I2C", "SPI", "UART"). Never marks the project dirty.
+func set_bus_decoder_protocol(protocol: String) -> void:
+	_live_decoder.set_protocol(protocol)
+	if _live_decoder.is_active():
+		if not _bus_decoders.has(_live_decoder):
+			_bus_decoders.append(_live_decoder)
+	else:
+		_bus_decoders.erase(_live_decoder)
+	_touch()
+
+
+func get_bus_decoder_protocol() -> String:
+	return _live_decoder.get_protocol_mode()
+
+
+func set_bus_decoder_channel(role: String, channel: int) -> void:
+	_live_decoder.set_channel(role, channel)
+	_touch()
+
+
+func get_bus_decoder_channel(role: String) -> int:
+	return _live_decoder.get_channel(role)
+
+
+func set_bus_decoder_baud(baud: int) -> void:
+	_live_decoder.set_uart_baud(baud)
+	_touch()
+
+
+func get_bus_decoder_baud() -> int:
+	return _live_decoder.get_uart_baud()
+
+
+## Headless inspection getter for live decoded frames (no GPU readback required).
+func get_bus_decoder_state() -> Dictionary:
+	return _live_decoder.to_state_dict(get_view())
+
+
 # ---------------------------------------------------------------------------
 # Project file
 # ---------------------------------------------------------------------------
@@ -714,7 +768,16 @@ func get_voltage_v(channel: int) -> float:
 		return 0.0 if ref_key.is_empty() or _simulator.is_sensor_line(ref_key) else -_simulator.get_voltage_by_key(ref_key)
 	if not ref_key.is_empty() and _simulator.is_sensor_line(ref_key):
 		return _simulator.get_voltage_by_key(_keys[channel])
-	return _simulator.get_voltage_by_key(_keys[channel], ref_key)
+	var volts: float = _simulator.get_voltage_by_key(_keys[channel], ref_key)
+	if is_nan(volts) and _simulator.is_bus_line(_keys[channel]):
+		var idle_v: float = _simulator.get_bus_idle_v(_keys[channel])
+		var ref_v: float = 0.0
+		if not ref_key.is_empty():
+			ref_v = _simulator.get_bus_idle_v(ref_key) if _simulator.is_bus_line(ref_key) else _simulator.get_voltage_by_key(ref_key)
+			if is_nan(ref_v):
+				ref_v = 0.0
+		return idle_v - ref_v
+	return volts
 
 
 ## Records what the probes measure now. The simulator does this on its own for each of its steps. Returns false while the scope is
@@ -765,6 +828,8 @@ func _on_steps(first_step: int, steps: int) -> void:
 			break
 	while not _pulses.is_empty() and _pulses[0].end_sec < _last_time_sec - KEPT_PULSES_SEC:
 		_pulses.pop_front()
+	if _pulses.size() > MAX_KEPT_PULSES:
+		_pulses = _pulses.slice(_pulses.size() - MAX_KEPT_PULSES)
 
 
 func _read_probes() -> void:

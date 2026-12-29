@@ -23,8 +23,8 @@ const EN_TRANS_PATH: String = "res://assets/translations/microlab.en.translation
 const UK_TRANS_PATH: String = "res://assets/translations/microlab.uk.translation"
 const CSV_PATH: String = "res://assets/translations/microlab.csv"
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
-const EXPECTED_COMPONENT_COUNT: int = 36
-const EXPECTED_EXAMPLE_COUNT: int = 14
+const EXPECTED_COMPONENT_COUNT: int = 41
+const EXPECTED_EXAMPLE_COUNT: int = 16
 const FIRA_FILES: PackedStringArray = [
 	"res://assets/fonts/FiraSans-Regular.ttf",
 	"res://assets/fonts/FiraSans-Medium.ttf",
@@ -234,7 +234,7 @@ func _test_examples_localized_and_simulating(registry: ComponentRegistry) -> voi
 	print("[2/5] All 14 built-in examples localized in OpenProjectPanel and simulating in uk...")
 	var uk_tr := ResourceLoader.load(UK_TRANS_PATH) as Translation
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("Exactly 14 built-in examples found", examples.size(), EXPECTED_EXAMPLE_COUNT)
+	_check_eq("Exactly 16 built-in examples found", examples.size(), EXPECTED_EXAMPLE_COUNT)
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1600, 900)
@@ -258,7 +258,7 @@ func _test_examples_localized_and_simulating(registry: ComponentRegistry) -> voi
 	panel.retranslate()
 	await _frames(2)
 	var en_cards: Array[ProjectCard] = panel.get_example_cards()
-	_check_eq("OpenProjectPanel renders 14 example cards in en", en_cards.size(), EXPECTED_EXAMPLE_COUNT)
+	_check_eq("OpenProjectPanel renders 16 example cards in en", en_cards.size(), EXPECTED_EXAMPLE_COUNT)
 	var en_names: Array[String] = []
 	var en_descs: Array[String] = []
 	for i: int in range(examples.size()):
@@ -277,7 +277,7 @@ func _test_examples_localized_and_simulating(registry: ComponentRegistry) -> voi
 	panel.retranslate()
 	await _frames(2)
 	var uk_cards: Array[ProjectCard] = panel.get_example_cards()
-	_check_eq("OpenProjectPanel renders 14 example cards in uk", uk_cards.size(), EXPECTED_EXAMPLE_COUNT)
+	_check_eq("OpenProjectPanel renders 16 example cards in uk", uk_cards.size(), EXPECTED_EXAMPLE_COUNT)
 	for i: int in range(examples.size()):
 		var entry: Dictionary = examples[i]
 		var uk_name: String = ProjectCard.get_display_name(entry)

@@ -27,12 +27,49 @@ const INTERRUPT_PINS: Dictionary = {
 }
 const NO_INTERRUPT: int = -1
 
+## Default hardware I2C pins per board: { "sda", "scl" }.
+const DEFAULT_I2C_PINS: Dictionary = {
+	"arduino_uno": { "sda": "A4", "scl": "A5" },
+	"arduino_nano": { "sda": "A4_SDA", "scl": "A5_SCL" },
+	"esp32_c3_supermini": { "sda": "GPIO8", "scl": "GPIO9_SCL" },
+	"esp32_s3_devkitc": { "sda": "GPIO8_SDA", "scl": "GPIO9_SCL" },
+	"esp32_wroom_32": { "sda": "GPIO21_SDA", "scl": "GPIO22_SCL" },
+	"stm32_bluepill": { "sda": "PB7_SDA", "scl": "PB6_SCL" },
+}
+## Default hardware SPI pins per board: { "mosi", "miso", "sck", "ss" }.
+const DEFAULT_SPI_PINS: Dictionary = {
+	"arduino_uno": { "mosi": "D11", "miso": "D12", "sck": "D13", "ss": "D10" },
+	"arduino_nano": { "mosi": "D11", "miso": "D12", "sck": "D13", "ss": "D10" },
+	"esp32_c3_supermini": { "mosi": "GPIO6_MOSI", "miso": "GPIO5_MISO", "sck": "GPIO4_SCK", "ss": "GPIO7_CS" },
+	"esp32_s3_devkitc": { "mosi": "GPIO11_MOSI", "miso": "GPIO13_MISO", "sck": "GPIO12_SCK", "ss": "GPIO10_CS" },
+	"esp32_wroom_32": { "mosi": "GPIO23_MOSI", "miso": "GPIO19_MISO", "sck": "GPIO18_SCK", "ss": "GPIO5_CS" },
+	"stm32_bluepill": { "mosi": "PA7_MOSI", "miso": "PA6_MISO", "sck": "PA5_SCK", "ss": "PA4_NSS" },
+}
+## Default hardware UART0 (Serial) pins per board: { "tx", "rx" }.
+const DEFAULT_UART0_PINS: Dictionary = {
+	"arduino_uno": { "tx": "D1", "rx": "D0" },
+	"arduino_nano": { "tx": "D1_TX", "rx": "D0_RX" },
+	"esp32_c3_supermini": { "tx": "GPIO21_TX", "rx": "GPIO20_RX" },
+	"esp32_s3_devkitc": { "tx": "GPIO43_TX", "rx": "GPIO44_RX" },
+	"esp32_wroom_32": { "tx": "TX0", "rx": "RX0" },
+	"stm32_bluepill": { "tx": "PA9_TX", "rx": "PA10_RX" },
+}
+## Default hardware UART1 (Serial1) pins on multi-UART boards: { "tx", "rx" }. Empty on AVR Uno/Nano.
+const DEFAULT_UART1_PINS: Dictionary = {
+	"esp32_c3_supermini": { "tx": "GPIO21_TX", "rx": "GPIO20_RX" },
+	"esp32_s3_devkitc": { "tx": "GPIO17", "rx": "GPIO18" },
+	"esp32_wroom_32": { "tx": "GPIO17_TX2", "rx": "GPIO16_RX2" },
+	"stm32_bluepill": { "tx": "PA2", "rx": "PA3" },
+}
+
 var _board: ComponentData
 ## Sketch value -> component pin ID.
 var _id_by_value: Dictionary = {}
 var _value_by_id: Dictionary = {}
 ## Part of an ID that only one pin has ("PC13", "SDA") -> component pin ID.
 var _id_by_part: Dictionary = {}
+## Part names shared by multiple pins on this board (e.g. "MOSI" on ESP32-WROOM-32 HSPI + VSPI).
+var _ambiguous_parts: Dictionary = {}
 var _numbered_name: RegEx = RegEx.create_from_string("^(?:GPIO|IO|D)(\\d{1,3})$")
 
 
@@ -63,6 +100,7 @@ func _init(board: ComponentData) -> void:
 	for part: String in part_counts:
 		if part_counts[part] > 1:
 			_id_by_part.erase(part)
+			_ambiguous_parts[part] = true
 
 
 func has_pin(pin_id: String) -> bool:
@@ -95,7 +133,57 @@ func find_by_name(pin_name: String) -> String:
 		var id: String = find_by_value(numbered.get_string(1).to_int())
 		if not id.is_empty():
 			return id
-	return _id_by_part.get(pin_name, "")
+	if _id_by_part.has(pin_name):
+		return _id_by_part[pin_name]
+	if _ambiguous_parts.has(pin_name):
+		return ""
+	# Standard Arduino bus pin aliases (SDA, SCL, MOSI, MISO, SCK, SS) when not ambiguous on this board
+	var i2c: Dictionary = get_default_i2c_pins()
+	if pin_name == "SDA" and i2c.has("sda"):
+		return i2c["sda"]
+	if pin_name == "SCL" and i2c.has("scl"):
+		return i2c["scl"]
+	var spi: Dictionary = get_default_spi_pins()
+	match pin_name:
+		"MOSI":
+			return spi.get("mosi", "")
+		"MISO":
+			return spi.get("miso", "")
+		"SCK":
+			return spi.get("sck", "")
+		"SS":
+			return spi.get("ss", "")
+	return ""
+
+
+## Default hardware I2C pins { "sda", "scl" } for this board, or {}.
+func get_default_i2c_pins() -> Dictionary:
+	if DEFAULT_I2C_PINS.has(_board.id):
+		return (DEFAULT_I2C_PINS[_board.id] as Dictionary).duplicate()
+	var sda: String = ""
+	var scl: String = ""
+	for pin: Dictionary in _board.pins:
+		var pid: String = String(pin["id"])
+		if pid.contains("SDA") and sda.is_empty():
+			sda = pid
+		elif pid.contains("SCL") and scl.is_empty():
+			scl = pid
+	return { "sda": sda, "scl": scl } if not sda.is_empty() and not scl.is_empty() else {}
+
+
+## Default hardware SPI pins { "mosi", "miso", "sck", "ss" } for this board, or {}.
+func get_default_spi_pins() -> Dictionary:
+	if DEFAULT_SPI_PINS.has(_board.id):
+		return (DEFAULT_SPI_PINS[_board.id] as Dictionary).duplicate()
+	return {}
+
+
+## Default hardware UART pins { "tx", "rx" } for port 0 (Serial) or 1 (Serial1), or {}.
+func get_default_uart_pins(port: int = 0) -> Dictionary:
+	var table: Dictionary = DEFAULT_UART0_PINS if port == 0 else DEFAULT_UART1_PINS
+	if table.has(_board.id):
+		return (table[_board.id] as Dictionary).duplicate()
+	return {}
 
 
 ## What digitalPinToInterrupt() gives for a component pin ID.

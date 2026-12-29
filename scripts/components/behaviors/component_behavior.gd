@@ -310,6 +310,18 @@ func get_peak_pins() -> PackedStringArray:
 	return PackedStringArray()
 
 
+## Optional I2C peripheral descriptor for BusManager: { "address": 0x3C, "sda": "SDA", "scl": "SCL", "gnd": "GND",
+## "on_write": Callable, "on_read": Callable }. {} for parts that are not I2C peripherals.
+func get_i2c_device() -> Dictionary:
+	return {}
+
+
+## Optional SPI peripheral descriptor for BusManager: { "mosi": "MOSI", "miso": "MISO", "sck": "SCK", "cs": "CS",
+## "gnd": "GND", "on_transfer": Callable }. {} for parts that are not SPI peripherals.
+func get_spi_device() -> Dictionary:
+	return {}
+
+
 ## Finds the nodes evaluate() will look at. Kept in CircuitTopology.links until the wiring changes.
 func link(_topology: CircuitTopology) -> Variant:
 	return null

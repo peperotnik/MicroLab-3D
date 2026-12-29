@@ -1,0 +1,250 @@
+{
+	"components": [
+		{
+			"component_id": "arduino_uno",
+			"firmware_code": "// Color SPI TFT, 8x8 LED Matrix & 12-LED RGB Ring Dashboard (Uno R3)\n// Tilt the KY-023 joystick in the Inspector while running, or press SW to flip accent theme.\n// Open Oscilloscope (O) -> Bus -> SPI (CH1=SCK, CH2=MOSI, CH3=CS) to inspect live SPI traffic.\n#include <SPI.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_ST7735.h>\n#include <LedControl.h>\n#include <Adafruit_NeoPixel.h>\n\n#define TFT_CS 10\n#define TFT_DC 9\n#define TFT_RST 8\n#define MAT_DIN 7\n#define MAT_CLK 6\n#define MAT_CS 5\n#define RING_PIN 4\n#define RING_LEDS 12\n#define JOY_SW 2\n\nAdafruit_ST7735 tft(TFT_CS, TFT_DC, TFT_RST);\nLedControl lc(MAT_DIN, MAT_CLK, MAT_CS, 1);\nAdafruit_NeoPixel ring(RING_LEDS, RING_PIN, NEO_GRB + NEO_KHZ800);\n\nint lastX = -1;\nint lastY = -1;\nint theme = 0;\nbool wasSw = false;\nint tick = 0;\n\nvoid drawStaticFrame() {\n  tft.fillScreen(ST77XX_BLACK);\n  tft.fillRect(0, 0, 160, 20, ST77XX_BLUE);\n  tft.setCursor(8, 6);\n  tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE);\n  tft.setTextSize(1);\n  tft.print(\"SPI TELEMETRY DASH\");\n\n  tft.drawRect(6, 26, 70, 56, ST77XX_CYAN);\n  tft.setCursor(84, 30);\n  tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);\n  tft.print(\"X AXIS\");\n  tft.drawRect(84, 42, 70, 12, ST77XX_WHITE);\n\n  tft.setCursor(84, 62);\n  tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);\n  tft.print(\"Y AXIS\");\n  tft.drawRect(84, 74, 70, 12, ST77XX_WHITE);\n\n  tft.drawFastHLine(6, 94, 148, ST77XX_GREEN);\n  tft.setCursor(8, 102);\n  tft.setTextColor(ST77XX_GREEN, ST77XX_BLACK);\n  tft.print(\"MATRIX + 12-RING LIVE\");\n}\n\nvoid updateDisplays(int ax, int ay) {\n  int px = map(ax, 0, 1023, 0, 62);\n  int py = map(ay, 0, 1023, 0, 48);\n  int bx = map(ax, 0, 1023, 0, 66);\n  int by = map(ay, 0, 1023, 0, 66);\n  uint16_t accent = ST77XX_CYAN;\n  if (theme != 0) accent = ST77XX_ORANGE;\n\n  // Clear inner radar box and draw target dot + crosshair\n  tft.fillRect(8, 28, 66, 52, ST77XX_BLACK);\n  tft.drawFastHLine(8, 30 + py, 66, ST77XX_GREEN);\n  tft.drawFastVLine(10 + px, 28, 52, ST77XX_GREEN);\n  tft.fillCircle(10 + px, 30 + py, 4, accent);\n\n  // Update X and Y horizontal bar gauges\n  tft.fillRect(86, 44, 66, 8, ST77XX_BLACK);\n  if (bx > 0) tft.fillRect(86, 44, bx, 8, accent);\n  tft.fillRect(86, 76, 66, 8, ST77XX_BLACK);\n  if (by > 0) tft.fillRect(86, 76, by, 8, ST77XX_YELLOW);\n\n  // Update 8x8 MAX7219 matrix cursor (2x2 dot on borderless grid)\n  int mx = constrain(map(ax, 0, 1023, 0, 6), 0, 6);\n  int my = constrain(map(ay, 0, 1023, 0, 6), 0, 6);\n  lc.clearDisplay(0);\n  lc.setLed(0, my, mx, true);\n  lc.setLed(0, my, mx + 1, true);\n  lc.setLed(0, my + 1, mx, true);\n  lc.setLed(0, my + 1, mx + 1, true);\n  // Corner beacons\n  lc.setLed(0, 0, 0, true);\n  lc.setLed(0, 7, 7, true);\n}\n\nvoid updateRing(int ax, int ay) {\n  int head = (tick + map(ax, 0, 1023, 0, RING_LEDS - 1)) % RING_LEDS;\n  int hue = 32000;\n  if (theme != 0) hue = 6000;\n  int level = map(ay, 0, 1023, 40, 220);\n  ring.clear();\n  for (int i = 0; i < 4; i++) {\n    int idx = (head + i) % RING_LEDS;\n    int v = level - i * 45;\n    if (v < 20) v = 20;\n    ring.setPixelColor(idx, ring.ColorHSV(hue + i * 2500, 255, v));\n  }\n  ring.show();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(JOY_SW, INPUT_PULLUP);\n  tft.initR(INITR_BLACKTAB);\n  tft.setRotation(1);\n  lc.shutdown(0, false);\n  lc.setIntensity(0, 8);\n  ring.begin();\n  ring.setBrightness(80);\n  drawStaticFrame();\n  int ax = analogRead(A0);\n  int ay = analogRead(A1);\n  lastX = ax;\n  lastY = ay;\n  updateDisplays(ax, ay);\n  updateRing(ax, ay);\n  Serial.println(\"Color TFT & Matrix Dashboard Ready\");\n}\n\nvoid loop() {\n  int ax = analogRead(A0);\n  int ay = analogRead(A1);\n  bool sw = digitalRead(JOY_SW) == LOW;\n  bool changed = (abs(ax - lastX) > 12) || (abs(ay - lastY) > 12);\n  if (sw && !wasSw) {\n    theme = 1 - theme;\n    changed = true;\n  }\n  wasSw = sw;\n  if (changed) {\n    lastX = ax;\n    lastY = ay;\n    updateDisplays(ax, ay);\n  }\n  updateRing(ax, ay);\n  tick = (tick + 1) % RING_LEDS;\n  delay(80);\n}\n",
+			"instance_id": "arduino_uno_1",
+			"pos_mm": [
+				-10.0,
+				753.0,
+				42.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "joystick_ky023",
+			"instance_id": "joystick_ky023_2",
+			"pos_mm": [
+				-105.0,
+				753.0,
+				42.0
+			],
+			"rot_y_deg": 180.0
+		},
+		{
+			"component_id": "tft_spi_160x128",
+			"instance_id": "tft_spi_160x128_3",
+			"pos_mm": [
+				-62.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "led_matrix_8x8",
+			"instance_id": "led_matrix_8x8_4",
+			"pos_mm": [
+				5.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "ws2812b_ring_12",
+			"instance_id": "ws2812b_ring_12_5",
+			"pos_mm": [
+				72.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"oscilloscope": {
+		"channels": {
+			"CH1": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH2": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH3": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH4": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			}
+		},
+		"math": false,
+		"probes": {
+			"CH1": {
+				"instance_id": "tft_spi_160x128_3",
+				"pin_id": "SCK"
+			},
+			"CH2": {
+				"instance_id": "tft_spi_160x128_3",
+				"pin_id": "MOSI"
+			},
+			"CH3": {
+				"instance_id": "tft_spi_160x128_3",
+				"pin_id": "CS"
+			}
+		},
+		"time_per_div_sec": 0.001,
+		"trigger": {
+			"edge": "rising",
+			"level_v": 2.5,
+			"mode": "auto",
+			"source": "CH1"
+		}
+	},
+	"project_name": "Color_TFT_Matrix_Dashboard",
+	"saved_at": "2026-12-29T17:00:55",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D13",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "SCK"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D11",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "MOSI"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D10",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "CS"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D9",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "DC"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D8",
+			"to_instance_id": "tft_spi_160x128_3",
+			"to_pin_id": "RST"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_5V",
+			"to_instance_id": "led_matrix_8x8_4",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_GND",
+			"to_instance_id": "led_matrix_8x8_4",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D7",
+			"to_instance_id": "led_matrix_8x8_4",
+			"to_pin_id": "DIN"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D6",
+			"to_instance_id": "led_matrix_8x8_4",
+			"to_pin_id": "CLK"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D5",
+			"to_instance_id": "led_matrix_8x8_4",
+			"to_pin_id": "CS"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "IOREF",
+			"to_instance_id": "ws2812b_ring_12_5",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "ws2812b_ring_12_5",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D4",
+			"to_instance_id": "ws2812b_ring_12_5",
+			"to_pin_id": "DIN"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "joystick_ky023_2",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND_2",
+			"to_instance_id": "joystick_ky023_2",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A0",
+			"to_instance_id": "joystick_ky023_2",
+			"to_pin_id": "VRX"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A1",
+			"to_instance_id": "joystick_ky023_2",
+			"to_pin_id": "VRY"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D2",
+			"to_instance_id": "joystick_ky023_2",
+			"to_pin_id": "SW"
+		}
+	]
+}

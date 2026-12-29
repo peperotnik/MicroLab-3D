@@ -76,7 +76,7 @@ const SPEC_TEXTS: PackedStringArray = [
 ]
 const SPEC_COUNTS: PackedStringArray = [
 	"clock_mhz", "flash_kb", "sram_kb", "eeprom_bytes", "max_pin_ma", "max_total_ma", "sram_overhead_bytes", "max_current_ma",
-	"hfe", "max_collector_ma", "max_power_mw", "switch_ms",
+	"hfe", "max_collector_ma", "max_power_mw", "switch_ms", "led_count",
 ]
 const SPEC_VOLTS: PackedStringArray = [
 	"logic_v_tolerant_max", "vin_min_v", "vin_max_v", "vcc_min_v", "vcc_max_v", "signal_out_v", "logic_v_max", "voltage_v",

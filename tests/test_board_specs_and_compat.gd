@@ -25,8 +25,8 @@ const SERVO: String = "servo_sg90"
 const BUZZER: String = "buzzer_piezo_5v"
 const POT: String = "potentiometer_10k"
 
-const PART_COUNT: int = 36
-const EXAMPLE_COUNT: int = 14
+const PART_COUNT: int = 41
+const EXAMPLE_COUNT: int = 16
 ## Board -> [clock_mhz, flash_kb, sram_kb, eeprom_bytes, adc_bits, highest voltage on a pin]
 const BOARDS: Dictionary = {
 	UNO: [16, 32, 2, 1024, 10, 5.5],

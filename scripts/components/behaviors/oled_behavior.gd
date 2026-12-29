@@ -3,6 +3,7 @@ extends ComponentBehavior
 ## An SSD1306 OLED on I2C. It shows what a linked board's sketch draws, or live telemetry.
 
 const STATE: StringName = &"oled"
+const DEFAULT_I2C_ADDRESS: int = 0x3C
 const TITLE_TEXT: String = "MicroLab 3D"
 const I2C_CONNECTED_TEXT: String = "SDA/SCL: CONNECTED"
 const I2C_IDLE_TEXT: String = "I2C: IDLE"
@@ -170,6 +171,17 @@ func set_state(
 
 func reset_visuals() -> void:
 	set_state(false)
+
+
+## Registers the SSD1306 display at its default 7-bit I2C address (0x3C) on BusManager so I2C scanners
+## and Wire transactions see a real ACK when VCC/GND/SDA/SCL are wired with shared common GND.
+func get_i2c_device() -> Dictionary:
+	return {
+		"address": DEFAULT_I2C_ADDRESS,
+		"sda": "SDA",
+		"scl": "SCL",
+		"gnd": "GND",
+	}
 
 
 ## IDs of the MCU boards on which SDA and SCL reach two separate signal pins. Dedicated I2C pins must

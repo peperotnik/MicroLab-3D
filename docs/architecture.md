@@ -6,11 +6,11 @@
 
 | Item | Choice |
 |---|---|
-| Engine | Godot **4.8 stable** (`C:\Godot\Godot_v4.8-stable_win64_console.exe`) |
+| Engine | Godot **4.8 stable** (standard build) |
 | Language | GDScript (static typing preferred) |
 | Renderer | Forward+ (target GPU: NVIDIA RTX 4060 Laptop) |
 | Platform | Windows (desktop) |
-| VCS | Git (`C:\Program Files\Git\cmd\git.exe`) |
+| VCS | Git |
 
 ## 2. Scale Standard (Non-Negotiable)
 
@@ -129,6 +129,8 @@ MicroLab 3D/
 │   │   ├── scope_meter.gd    # frequency, period, duty and voltages of a line (class_name ScopeMeter)
 │   │   ├── scope_columns.gd  # slow lines reduced to columns of pixels, bit by bit (class_name ScopeColumns)
 │   │   ├── scope_bus_decoder.gd # interface for protocol decoders (class_name ScopeBusDecoder)
+│   │   ├── live_bus_decoder.gd # live I2C / SPI / UART decoder wired to BusManager (class_name LiveBusDecoder)
+│   │   ├── bus_manager.gd    # multi-board I2C, SPI & UART electrical bus routing and event log (class_name BusManager)
 │   │   ├── circuit_simulator.gd # gathers sources and nodes, starts boards, reports pin and part states (class_name CircuitSimulator)
 │   │   ├── mna_solver.gd     # Modified Nodal Analysis on plain numbers: branches, sources, islands (class_name MnaSolver)
 │   │   ├── diode_curve.gd    # current and voltage of a diode or LED (class_name DiodeCurve)
@@ -196,7 +198,7 @@ What one kind of part does is in one `ComponentBehavior` subclass: its look, sav
 | `NpnTransistorBehavior`, `MosfetBehavior` (base `TransistorBehavior`), `RelayBehavior` | `transistor_npn`, `mosfet_n`, `relay_spdt` |
 | `TemperatureSensorBehavior`, `DistanceSensorBehavior` (base `SensorBehavior`) | `ds18b20`, `hcsr04` |
 | `JoystickBehavior`, `LdrBehavior`, `PirBehavior` | `joystick`, `ldr`, `pir`, see "Joystick, Photoresistor and Motion Sensor" in section 6 |
-| `DcMotorBehavior`, `Ws2812bBehavior`, `SevenSegmentBehavior` | `dc_motor`, `ws2812b`, `seven_segment`, see "DC Motor, LED Strip and 7-Segment Display" in section 6 |
+| `DcMotorBehavior`, `Ws2812bBehavior`, `SevenSegmentBehavior`, `LedMatrixBehavior`, `Tm1637Behavior`, `Lcd16x2Behavior`, `TftSpiBehavior` | `dc_motor`, `ws2812b` (`ws2812b_strip_8` & `ws2812b_ring_12`), `seven_segment`, `led_matrix_max7219`, `tm1637_4digit`, `lcd_16x2_i2c`, `tft_spi_160x128` |
 | `PowerSourceBehavior`, with `McuBoardBehavior`, `BatteryBehavior` and `BatteryHolderBehavior` on top of it | supplies; boards that can run a sketch; `battery`; `battery_cell` |
 | `ArduinoNanoBehavior`, `ArduinoUnoBehavior`, `Esp32S3Behavior`, `BluePillBehavior` on top of `McuBoardBehavior` | `arduino_nano`, `arduino_uno`, `esp32_s3_devkitc`, `stm32_bluepill`, chosen by component ID in `create_mcu_board()`. They add their look and on-board LED, the Blue Pill also its boot jumpers |
 | `BenchSupplyBehavior` on top of `PowerSourceBehavior` | `power_supply_5v`, chosen by component ID for the same reason |
@@ -220,7 +222,7 @@ What one kind of part does is in one `ComponentBehavior` subclass: its look, sav
 | `get_burn_mark_mm()` | `HeatEffects`: where the board is black after a pin burned out |
 | `needs_external_power()` | `CircuitSimulator`: the board starts each solve switched off |
 | `get_joined_pin_groups()`, `has_pin_contact()` | `CircuitGraph` and `CircuitSimulator` |
-| `get_live_pin_groups()`, `get_resistor_sections()`, `get_junctions()`, `get_capacitor()`, `get_transistor()`, `get_relay()`, `get_switch_pin_groups()`, `get_rails()`, `get_supply()`, `get_signal_output()`, `is_signal_high()`, `get_sec_to_change()`, `advance_time()`, `get_load_ohm()`, `update_load()`, `wants_frame()`, `has_motion()`, `advance_motion()`, `get_peak_pins()`, `link()`, `sync_controls()`, `evaluate()`, `cut_power()` | `CircuitSimulator` only |
+| `get_live_pin_groups()`, `get_resistor_sections()`, `get_junctions()`, `get_capacitor()`, `get_transistor()`, `get_relay()`, `get_switch_pin_groups()`, `get_rails()`, `get_supply()`, `get_signal_output()`, `is_signal_high()`, `get_sec_to_change()`, `advance_time()`, `get_load_ohm()`, `update_load()`, `wants_frame()`, `has_motion()`, `advance_motion()`, `get_peak_pins()`, `get_i2c_device()`, `get_spi_device()`, `link()`, `sync_controls()`, `evaluate()`, `cut_power()` | `CircuitSimulator` / `BusManager` |
 
 - **Adding a kind:** subclass `ComponentBehavior`, override the hooks it needs, and add its `simulation.type` to `ComponentBehaviors.create_for_type()`. State that is saved also needs its check in `ComponentBehaviors.validate_entry()`. A new slider is one `_add_value_section()` call in `InspectorPanel`, an on / off switch one `_add_toggle_section()` call, new read-only rows are one `_add_readout_section()` call. Other controls extend `InspectorEditSection`; a value with a unit and presets extends `InspectorQuantitySection`, as `InspectorResistanceSection` and `InspectorCapacitanceSection` do.
 - **`ComponentInstance`** keeps methods such as `set_wiper_position()` that pass on to the behavior and do nothing on other parts. Ghosts have a behavior too, but every `is_...()` answers false for them.
@@ -246,7 +248,7 @@ English source strings are the keys: `tr("Not powered")` returns the English tex
 - **`tr()` in a `static func` is a parse error**, because it is a method of `Object` and needs an instance. The error also takes down every script that depends on the file.
 - **Formats:** translate the format, then fill it in: `tr("Powered (%.1f V)") % volts`. Never translate a finished text with numbers in it.
 - **Not translated:** Undo keys, node names, pin IDs, JSON values, physical keyboard keycaps (`ControlsPanel` sets `AUTO_TRANSLATE_MODE_DISABLED` on keycap badges so keys like `S` or `Delete` are never rewritten), and anything else that code compares.
-- **Translation pipeline (`assets/translations/`):** `microlab.csv` holds the complete `en` / `uk` catalog (UI, tooltips, hints, diagnostics, all 36 components and their specs/compatibility notes, all 14 built-in example names/descriptions/badges, and the `F1` controls guide). Godot `--import` compiles it into `microlab.en.translation` and `microlab.uk.translation`, registered in `project.godot` (`internationalization/locale/translations`, `fallback="en"`) and exported via `*.translation` in `export_presets.cfg`.
+- **Translation pipeline (`assets/translations/`):** `microlab.csv` holds the complete `en` / `uk` catalog (UI, tooltips, hints, diagnostics, all 41 components and their specs/compatibility notes, all 16 built-in example names/descriptions/badges, all 16 firmware preset titles, and the `F1` controls guide). Godot `--import` compiles it into `microlab.en.translation` and `microlab.uk.translation`, registered in `project.godot` (`internationalization/locale/translations`, `fallback="en"`) and exported via `*.translation` in `export_presets.cfg`.
 - **Language persistence & OS locale override:** `Settings.language` (`["en", "uk"]`, default `"en"`, stored under `[locale]` in `user://settings.cfg`) explicitly calls `TranslationServer.set_locale(language)` on startup so fresh installs and headless tests always begin in English even on non-English OS locales. Switching languages in `SettingsPanel` triggers `NOTIFICATION_TRANSLATION_CHANGED` across all menus, dialogs, Workshop HUD, panels, and Enclosure Studio, which refresh dynamic strings via `retranslate()`.
 - **Bilingual component search:** `ComponentRegistry.filter_components()` matches queries against both localized strings (`ComponentData.get_localized_name()`, category, description) and canonical English fields plus component `id`, so searching `"резистор"`, `"uno"`, or `"ws2812b"` works seamlessly in both locales.
 - **Typography:** upright static `Fira Sans` weights (`Regular`, `Medium`, `SemiBold`, `Bold`) cover Latin, Ukrainian Cyrillic (`Ґ Є І Ї`), and technical symbols (`Ω µ ° × ·`), paired with `JetBrains Mono` for code, serial output, and instrument readouts.
@@ -533,7 +535,7 @@ Every electronic component is defined by a JSON file in `res://data/components/`
 
 **Optional `mounting_holes`:** screw holes of a board, `{ "diameter_mm": > 0, "positions_mm": [[x, z], ...] }`, relative to the middle of the part. Each hole must be inside the outline and must not overlap another. `ComponentData.mounting_holes` holds `Vector2` positions, or is empty. `perfboard_50x70` has four, 3.2 mm wide at (±21.5, ±31.5). `PerfboardBehavior` draws them from its own constants, so change both together. `test_enclosure_generator` checks the values of the part file.
 
-- **Starter Component Library (36 Components, 6 of them programmable boards):** `arduino_nano`, `arduino_uno`, `battery_9v`, `battery_aa_1v5`, `breadboard_830`, `button_tactile_6mm`, `buzzer_piezo_5v`, `capacitor_ceramic`, `capacitor_electrolytic`, `diode_1n4007`, `display_7seg_1digit`, `esp32_c3_supermini` (`.glb` + 16 aligned header pins), `esp32_s3_devkitc`, `esp32_wroom_32` (`.glb` + 38 aligned header pins), `joystick_ky023`, `led_5mm_red`, `led_5mm_rgb`, `mosfet_n_irlz44n`, `motor_dc_3_6v`, `oled_ssd1306_096`, `perfboard_50x70`, `potentiometer_10k`, `power_supply_5v`, `power_supply_bench`, `relay_5v_spdt`, `resistor_10k`, `resistor_220`, `sensor_ds18b20`, `sensor_hcsr04`, `sensor_ldr`, `sensor_pir_hc_sr501`, `servo_sg90`, `stm32_bluepill`, `switch_toggle`, `transistor_npn_2n2222`, and `ws2812b_strip_8`.
+- **Starter Component Library (41 Components, 6 of them programmable boards):** `arduino_nano`, `arduino_uno`, `battery_9v`, `battery_aa_1v5`, `breadboard_830`, `button_tactile_6mm`, `buzzer_piezo_5v`, `capacitor_ceramic`, `capacitor_electrolytic`, `diode_1n4007`, `display_7seg_1digit`, `display_7seg_4digit_tm1637`, `esp32_c3_supermini` (`.glb` + 16 aligned header pins), `esp32_s3_devkitc`, `esp32_wroom_32` (`.glb` + 38 aligned header pins), `joystick_ky023`, `lcd_16x2_i2c`, `led_5mm_red`, `led_5mm_rgb`, `led_matrix_8x8`, `mosfet_n_irlz44n`, `motor_dc_3_6v`, `oled_ssd1306_096`, `perfboard_50x70`, `potentiometer_10k`, `power_supply_5v`, `power_supply_bench`, `relay_5v_spdt`, `resistor_10k`, `resistor_220`, `sensor_ds18b20`, `sensor_hcsr04`, `sensor_ldr`, `sensor_pir_hc_sr501`, `servo_sg90`, `stm32_bluepill`, `switch_toggle`, `tft_spi_160x128`, `transistor_npn_2n2222`, `ws2812b_ring_12`, and `ws2812b_strip_8`.
 - **Local Origin Convention:** `(0, 0, 0)` is the **bottom-center** of the component (`y = 0` rests flush on the ESD mat at `753 mm` or tabletop at `750 mm`). All `pos_mm` pin coordinates are relative to this bottom-center origin.
 - **`.glb` Loading & Procedural Fallback (`ComponentFactory`):** If `model_path` exists on disk (imported via `ResourceLoader` or dropped raw at runtime via `GLTFDocument`), it is loaded, scaled to match `dimensions_mm` via `Units.mm_vec()`, and aligned to bottom-center `(0, 0, 0)`. Otherwise the part's behavior builds its procedural model (see Detailed Part Models in section 4), under the node `ProceduralBlockout`.
 
@@ -903,7 +905,7 @@ Text in, text out, before the lexer runs. Directives, comments and skipped lines
 - **`#define NAME value`, `#define NAME`, `#undef`:** works on the tokens of `McuLexer.TOKEN_PATTERN`, so names that only contain the macro, texts, characters, comments and number suffixes stay as they are. A replacement is surrounded by spaces, so `-OLED_RESET` with `-1` does not become `--1`. Macros with parameters are refused.
 - **Limits:** a macro that leads back to itself is an error where it is used, with the way there (`A → B → A`). At most 64 macros inside each other and 200,000 added characters, so macros that double each other cannot fill the memory.
 - **`#ifdef`, `#ifndef`, `#else`, `#endif`:** nested as deep as needed. `ARDUINO`, `HIGH`, `LOW`, `INPUT`, `OUTPUT`, `INPUT_PULLUP`, and `LED_BUILTIN` on boards that have one, count as defined (`McuCompiler.KNOWN_MACROS`), so the usual `#ifndef LED_BUILTIN` guard keeps the right LED. `#if` and `#elif` are refused, except in skipped lines. `#pragma` is ignored.
-- **`#include`:** `McuPreprocessor.LIBRARIES` lists the built-in headers and what else they bring: `Arduino.h`, `Wire.h`, `SPI.h`, `Servo.h`, `Adafruit_GFX.h`, `Adafruit_SSD1306.h`, `Adafruit_NeoPixel.h`. `SPI.h` is only accepted, without an `SPI` object, because the Adafruit examples include it. The included ones are in `headers`; `McuCompiler` refuses `Servo`, `Adafruit_SSD1306`, `Adafruit_NeoPixel` and `Wire` without theirs. Any other name is an error that lists the libraries.
+- **`#include`:** `McuPreprocessor.LIBRARIES` lists the built-in headers and what else they bring: `Arduino.h`, `Wire.h`, `SPI.h`, `SoftwareSerial.h`, `Servo.h`, `Adafruit_GFX.h`, `Adafruit_SSD1306.h`, `Adafruit_NeoPixel.h`. The included ones are in `headers`; `McuCompiler` refuses `Servo`, `Adafruit_SSD1306`, `Adafruit_NeoPixel`, `Wire`, `SPI`, and `SoftwareSerial` without theirs. Any other name is an error that lists the libraries.
 - **Local files:** `McuRuntime.load_sketch(code, board, local_files)` takes the other files of a sketch as `{ "helper.h": text }`. `#include "helper.h"` looks there first, then in `LIBRARIES`; `<helper.h>` only in `LIBRARIES`. The text of the file takes the place of its `#include`, and errors name the file and the line in it. `#pragma once` works. **Extra `.ino` tabs** need no `#include`: they follow the sketch, sorted by name, as in the Arduino IDE.
 
 ### Library Objects (`Servo`, `Adafruit_SSD1306`, `Adafruit_NeoPixel`)
@@ -920,8 +922,27 @@ Text in, text out, before the lexer runs. Directives, comments and skipped lines
   - **Showing it:** the colors stay in the sketch until `show()`, which scales them by the brightness and puts them into `take_pixel_frames()` (pin ID -> `0xRRGGBB` per LED). `show()` before `begin()` sends nothing and says so in the serial monitor.
   - **Order of colors:** they always appear as named. Another type than `NEO_GRB` gives a hint in the serial monitor, since a real WS2812B would swap them.
   - **Not there:** `getPixelColor()`, `gamma32()`, `setPin()`, `updateLength()`.
-- **`Wire`:** `begin()`, `begin(sda, scl)` and `setClock()` are accepted and do nothing: the wires in the scene decide where the display is.
+- **`Wire` (`#include <Wire.h>`):** real I2C bus routed through `BusManager` over electrical nets with shared common GND. Supports both default hardware pins (`Wire.begin()`) and custom pins (`Wire.begin(sda, scl)` / `Wire.begin(sda, scl, freq)`), Master mode (`beginTransmission`, `write`, `endTransmission` returning `0` on ACK or `2` on NACK, `requestFrom`, `available`, `read`, `peek`, `setClock`), and Slave mode (`Wire.begin(slaveAddr)`, `onReceive(cb)`, `onRequest(cb)` reusing the interrupt callback dispatch path). `OledBehavior` registers `oled_ssd1306_096` at `0x3C` on `SDA`/`SCL`/`GND`, so I2C scanners detect both OLED modules and slave boards.
+- **`SPI` (`#include <SPI.h>`):** Master mode (`begin`, `beginTransaction`, `endTransaction`, `SPISettings`, `transfer`, `transfer16`, `setBitOrder`, `setDataMode`, `setClockDivider`, `end`) routed over wired `MOSI`/`MISO`/`SCK`/`CS` nets + shared GND. Supports electrical `MOSI ↔ MISO` loopback and registered SPI peripherals (`ComponentBehavior.get_spi_device()` / `BusManager.register_spi_device()`).
+- **`Serial`, `Serial1`, and `SoftwareSerial` (`#include <SoftwareSerial.h>`):** board-to-board UART TX→RX crossover over wired nets + shared GND. `Serial` preserves 100% single-board Serial Monitor compatibility while also transmitting on the hardware TX pin; `Serial1` uses secondary hardware UART pins on multi-UART boards (`esp32_s3_devkitc`, `esp32_wroom_32`, `stm32_bluepill`, `esp32_c3_supermini`); `SoftwareSerial mySerial(rxPin, txPin)` provides `.begin()`, `.end()`, `.print()`, `.println()`, `.write()`, `.available()`, `.read()`, `.peek()`, `.readString()`, `.readStringUntil()`, `.parseInt()`, `.parseFloat()` on any board. Baud mismatch (>5%) delivers deterministic garbled bytes and logs a non-blocking warning.
 - **`F("text")`** is the text itself.
+
+### Multi-Board Buses (`scripts/simulation/bus_manager.gd`)
+
+`CircuitSimulator` owns one `BusManager` (`get_bus_manager()`, exposed on `Workshop.get_bus_manager()`). `BusManager.sync_circuit()` caches topology-level ground planes (joining all `TYPE_GND` pins per non-grid component plus solver ties) and built-in peripheral hooks (`ComponentBehavior.get_i2c_device()` / `get_spi_device()`) once per `CircuitTopology` build so `evaluate_mcu_pins()` stays O(1).
+
+- **Electrical routing & shared GND:** every I2C, SPI, and UART transfer verifies exact Union-Find supernode connectivity on the bus lines AND physical shared common GND (`shares_common_gnd()`). Missing GND causes clean I2C NACK (`2`), `0xFF` SPI reads, and dropped UART bytes while preserving `GroundChecker`'s `"No common GND"` warnings.
+- **Same-millisecond SPI CS:** `is_net_low()` checks live `McuRuntime.get_pin_states()` before falling back to solved voltages so `digitalWrite(CS, LOW); SPI.transfer(...); digitalWrite(CS, HIGH);` works inside one 1 ms slice.
+- **Event log & waveform pulses:** every transaction appends a `BusEvent` (`MAX_EVENTS = 512`, `KEPT_EVENTS_SEC = 17.0`) with a per-bus timeline cursor so back-to-back frames do not overlap. When an oscilloscope listener is active (`CircuitSimulator.has_step_listener()`), `BusManager` emits absolute-voltage `SignalState.Pulse` bit trains (`is_absolute = true`) aligned to each decoded frame.
+- **Extension hooks for peripherals:** `BusManager.register_i2c_device()`, `unregister_i2c_device()`, `register_spi_device()`, `unregister_spi_device()`, `tm1637_update()`, plus `ComponentBehavior.get_i2c_device()` / `get_spi_device()`. `McuSimulation.stop()` calls `BusManager.reset_boards()` so circuit topology and built-in peripheral hooks remain live during `setup()` at `t = 0`.
+
+### Serial & Addressable Displays
+
+- **`led_matrix_8x8` (`LedMatrixBehavior`, `simulation.type = "led_matrix_max7219"`):** 32 × 34 × 14 mm MAX7219 module (`VCC`, `GND`, `DIN`, `CS`, `CLK`), square top enclosure cutout (`panel_mountable: true`), single shared UV-mapped 64-dot `ArrayMesh` (`MatrixDots`) driven by per-instance `8×8` albedo/emission `ImageTexture`s (`emission_enabled = false` when dark/unpowered/shutdown). Integrates with `#include <LedControl.h>` (`LedControl`, `shutdown`, `setIntensity`, `clearDisplay`, `setLed`, `setRow`, `setColumn`) over software SPI on any 3 GPIO pins via `ComponentBehavior.get_spi_device()` (`miso: ""`) and `BusManager.spi_transfer()`, so frames decode cleanly in `LiveBusDecoder`. Stamps dynamic MNA current (`5 mA` quiescent + `5 mA` per lit dot × `(intensity + 1) / 16`, up to `325 mA` at 5 V). Headless getter: `ComponentInstance.get_matrix_state()`.
+- **`display_7seg_4digit_tm1637` (`Tm1637Behavior`, `simulation.type = "tm1637_4digit"`):** 42 × 24 × 11 mm 4-digit red 7-segment display with center colon (`CLK`, `DIO`, `VCC`, `GND`), rectangular top cutout (`panel_mountable: true`), 29 per-instance isolated segment + colon materials. Integrates with `#include <TM1637Display.h>` (`TM1637Display`, `setBrightness`, `showNumberDec`, `showNumberDecEx` with `0x40` colon mask, `setSegments`, `clear`, `encodeDigit`, `SEG_A..SEG_G`, `SEG_DP`) via `BusManager.tm1637_update()` (proprietary 2-wire `CLK`/`DIO` — intentionally NOT registered on I2C and invisible to I2C scanners). Stamps dynamic MNA current (`2 mA` quiescent + `2.6 mA` per lit segment/colon LED × `(brightness + 1) / 8`, up to `80 mA` at 5 V). Headless getter: `ComponentInstance.get_tm1637_state()`.
+- **`ws2812b_ring_12` (`Ws2812bBehavior`, `simulation.type = "ws2812b"`, `layout = "ring"`, `led_count = 12`):** Circular 37 mm OD / 23 mm ID / 4.5 mm dark matte PCB ring (`VCC`, `GND`, `DIN`, `DOUT`), circular top cutout (`panel_mountable: true`), 12 evenly spaced 5050 SMD RGB LEDs with per-LED `duplicate()` materials. Raised `Ws2812bBehavior.MAX_LED_COUNT` from `8` to `64`. Reuses `#include <Adafruit_NeoPixel.h>`, unified headless getter `ComponentInstance.get_ws2812b_colors()`, and dynamic MNA current (`2 mA` quiescent + `60 mA` per full-white LED, `722 mA` max). Supports `DOUT` → `DIN` daisy-chaining in `CircuitSimulator` (`ring -> ring` and `ring -> ws2812b_strip_8`) with cycle protection, upstream power checks, and shared common GND enforcement while leaving `ws2812b_strip_8`'s 3-pin contract unchanged.
+- **`lcd_16x2_i2c` (`Lcd16x2Behavior`, `simulation.type = "lcd_16x2_i2c"`):** 80 × 13 × 36 mm 16×2 HD44780 character LCD with PCF8574 I2C backpack (`GND`, `VCC`, `SDA`, `SCL`, right-angle `-X` male header), top viewing-window cutout (`panel_mountable: true`), green matte PCB, dark metallic bezel, and per-instance `ImageTexture` (`104 × 28` px) rendering 5×8 dot-matrix glyphs plus 8 custom characters (`0..7`), flushed via a `dirty` flag at most once per frame. Configurable I2C address (`0x27` default, `0x3F` alternate) lazily mounted in `InspectorPanel` (`InspectorOptionSection`, keeping `InspectorPanel` at `499 / 500` nodes for non-LCD parts) with Undo/Redo, Duplicate, and `.microlab.json` persistence. Integrates `#include <LiquidCrystal_I2C.h>` over `BusManager.i2c_write()` with `ComponentBehavior.get_i2c_device()` (`get_address` live lookup) so I2C scanners and `LiveBusDecoder` see its configured address. Stamps dynamic MNA current (`2 mA` backlight OFF vs `22 mA` backlight ON at 5 V). Headless getter: `ComponentInstance.get_lcd_state()` / `CircuitSimulator.get_lcd_state()`.
+- **`tft_spi_160x128` (`TftSpiBehavior`, `simulation.type = "tft_spi_160x128"`):** 35 × 6.5 × 56 mm 1.8" 160×128 RGB565 color SPI TFT breakout (`VCC`, `GND`, `CS`, `RST`, `DC`, `MOSI`, `SCK`, `BL` where `BL` is `gpio` so tying `BL` to `GND` turns the backlight off without a short circuit; `vcc_min_v: 3.3`, `vcc_max_v: 5.5`, `logic_v_tolerant_max: 5.5` for zero warnings on 5 V and 3.3 V boards), top glass cutout (`panel_mountable: true`), matte red PCB, dark bezel, and per-instance `128 × 160` RGB `ImageTexture` flushed via a `dirty` flag at most once per frame. Integrates `#include <Adafruit_GFX.h>` + `#include <Adafruit_ST7735.h>` (3-arg hardware SPI and 5-arg software SPI) and basic `#include <TFT.h>` aliases over `BusManager.tft_dispatch()` / `BusManager.spi_transfer()` (decoding cleanly in `LiveBusDecoder`), with streamed SPI SRAM accounting (~96 B library + 64 B struct so ATmega328P Uno R3 / Nano V3 runs cleanly) while preserving `Adafruit_SSD1306`'s exact method surface. Stamps dynamic MNA current (`10 mA` backlight OFF vs `50 mA` backlight ON at 5 V). Headless getter: `ComponentInstance.get_tft_state()` / `CircuitSimulator.get_tft_state()`.
 
 ### Sketches in the Circuit (`scripts/simulation/mcu_simulation.gd`)
 
@@ -1204,6 +1225,18 @@ Capacitors, curved diodes (both above) and an oscilloscope need time in the solv
 - **Matching:** `get_distance_sensors(pin_keys)` returns `{ trigger pin: { echo pin: sensor } }` for one board. Both lines must belong to the same sensor, so swapped lines or halves of two sensors find nothing. Several sensors may share a trigger pin; on two fully shared lines the one placed first answers.
 - **To the sketch:** `McuSimulation.read_circuit()` hands the distances over after every solve, and directly on `distance_changed`, like the temperatures.
 
+### Multi-Board Buses and Displays at a Glance (`v0.9.0`)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Multi-board buses (I2C / SPI / UART) | `BusManager` (`scripts/simulation/bus_manager.gd`) | electrical net routing, shared-GND check, `Wire.h` master/slave, `SPI.h` + software SPI, `Serial` / `Serial1` / `SoftwareSerial.h` |
+| Oscilloscope Live Bus Decoder | `LiveBusDecoder` (`scripts/simulation/live_bus_decoder.gd`), `OscilloscopePanel` | collapsible `Bus` bar (`Off` / `I2C` / `SPI` / `UART`), aligned protocol pills & synthesized bit trains, zero dirty/autosave side effects |
+| 5 new displays (36 → 41 parts) | `LedMatrixBehavior`, `Tm1637Behavior`, `Ws2812bBehavior`, `Lcd16x2Behavior`, `TftSpiBehavior` | `led_matrix_8x8` (`LedControl.h`), `display_7seg_4digit_tm1637` (`TM1637Display.h`), `ws2812b_ring_12` (`DOUT` → `DIN` cascade), `lcd_16x2_i2c` (`0x27`/`0x3F`, `LiquidCrystal_I2C.h`), `tft_spi_160x128` (`Adafruit_GFX.h` + `Adafruit_ST7735.h` / `TFT.h`, ~96 B SRAM) | all 5 panel-mountable with dynamic MNA current |
+| Five new presets (11 → 16) | `FirmwarePresets` | `matrix_icon`, `tm1637_clock`, `ring_spinner`, `lcd_status`, `tft_dashboard` across all 6 boards |
+| Examples 15–16 (14 → 16) | `res://data/examples/` | `15_dual_board_uart_lcd` (dual Nano V3 UART → LCD + TM1637) and `16_color_tft_matrix_dashboard` (Uno R3 + joystick → TFT + 8×8 matrix + 12-LED ring), both with saved scope probes |
+
+`test_buses_and_displays` runs these end-to-end: release `0.9.0` & gallery fit (`en` + `uk`), all 41 parts & 36 cutouts, all 16 examples with zero warnings / zero copy-on-edit, live bus & display outputs on `15_` and `16_`, backward compatibility with legacy saves, watertight binary `.stl` export for all 5 new displays on one lid, and a 60-frame headless performance benchmark (`< 16.6 ms/frame`).
+
 ### Gadget Pack at a Glance (`v0.8.5`)
 
 | Piece | Where | Notes |
@@ -1355,7 +1388,7 @@ Capacitors, curved diodes (both above) and an oscilloscope need time in the solv
 - **Math:** `CH1 − CH2` as a fifth line (`Oscilloscope.MATH`) with its own Vmin, Vmax and Vavg, at the scale of CH1.
 - **Readouts** of cursors and math have rows below the grid, and the window grows by them.
 
-**Bus decoders (planned).** `ScopeBusDecoder` is only an interface: `get_protocol()`, `get_channel_bindings()` and `get_annotations(start_sec, end_sec)`, which returns `ScopeBusAnnotation`s (`start_sec`, `end_sec`, `protocol`, `label`, `kind`, `valid`). `Oscilloscope.add_bus_decoder()` gives a decoder a lane below the grid with one pill per annotation, aligned with the traces. Without a decoder there is no lane, and no button mentions one.
+**Bus decoders (`LiveBusDecoder`).** `ScopeBusDecoder` defines the decoder interface (`get_protocol()`, `get_channel_bindings()`, `get_annotations(start_sec, end_sec)` returning `ScopeBusAnnotation`s). `Oscilloscope` owns one `LiveBusDecoder` wired to `BusManager` events (`set_bus_decoder_protocol()`, `set_bus_decoder_channel()`, `set_bus_decoder_baud()`, `get_bus_decoder_state()`). Probes match by electrical net root, so clipping anywhere on a bus wire decodes live `I2C` (`S`, `0x3C W ACK`, `0xAF`, `P`), `SPI` (`TX:0x55 / RX:0x00`), and `UART` (`'H' 0x48`) frames aligned with synthesized absolute `SignalState.Pulse` waveforms. In `OscilloscopePanel`, a compact `Bus` toggle in the header expands/collapses a slim `BusDecoderBar` (`Off` / `I2C` / `SPI` / `UART` + channel/baud selectors) that starts collapsed (`576 × 348 px`) and never overlaps neighboring HUD panels at `1600×900` or `1920×1080`, never marks the project dirty, and never triggers autosave or example copies.
 
 **Saving.** Probes and settings go into the optional `oscilloscope` block, see section 7. Using the scope is not a change of the project: it never marks it as changed, never touches the timer of the autosave, and never copies an example. The block is written along with every real save. `Workshop.flush_autosave()` and loading another project save once more if only the scope differs from the file, for projects of the user only. A deleted part loses its probes at once, before the autosave can run, and `ProjectSerializer` leaves out every probe whose `instance_id` is not in the file.
 
@@ -1557,40 +1590,42 @@ Workbench projects are saved and loaded by `ProjectSerializer` (`scripts/core/pr
 Godot is not on `PATH`; use the full path. On a fresh clone, build the import/class cache first:
 
 ```powershell
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --import   # first run / after adding class_name
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --quit     # mandatory zero-error check
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_units.gd   # unit conversion and input actions
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_components.gd   # component data and library, placing, selecting, moving, turning and deleting parts
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_wiring_and_save.gd   # pins, 3D wires, netlist, shorts, saving and loading, open project dialog
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_workbench_and_undo.gd   # grid snap, duplicate, Inspector transform, Undo / Redo, live DC simulation
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_analog_and_multimeter.gd   # potentiometer, RGB LED, multimeter, buzzer, OLED, save round trip
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_perfboard_soldering.gd   # perfboard pads, Flip Board, Solder tool, circuits through solder, save round trip
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_mcu_runtime_and_ide.gd   # code editor, sketches in the circuit, serial monitor, error safety
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_sensors_and_actuators.gd   # DS18B20, HC-SR04 and SG90, all boards and presets, breadboard and perfboard stations
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_breadboard_and_oled.gd   # 830-point breadboard and its hole picker, OLED graphics, flat UI, menu sounds and music
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_ui_and_release.gd   # main menu, built-in examples, files of the public release
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_mounting_and_power.gd   # parts mounted on both boards, 9 V battery, Arduino Nano, toggle switch, wire bends, old projects
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_hardware_controls.gd   # full headers, LED leads, on-board buttons, jumpers and LEDs
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_dupont_and_headers.gd   # ESP32-WROOM-32 on both boards, headers that point down, seats of the wire connectors
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_board_models.gd   # detailed part models: boards, power, OLED
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_component_models.gd   # detailed part models: passives, sensors, actuators, perfboard
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_glb_models.gd   # the seven .glb models: size, materials, silkscreen, burnout, credits
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_mcu_cpp_and_libraries.gd   # C++ sketches, libraries, interrupts, tabs, Arduino Uno, and the speed of the sketches
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_enclosure_generator.gd   # boxes, .stl files and example 09 in the app
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_enclosure_panel_mount.gd   # seven parts on five faces, handles, face editor, Undo, files and .stl of example 09
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_enclosure_studio.gd   # shapes, random solids, switching, handles, Undo, files, all examples, live example 10 and .stl files
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_autosave_and_tactile_ui.gd   # menu, autosave and gallery end to end, built-in projects, Studio, HUD, vignettes, all examples
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_board_specs_and_compat.gd   # specs of all parts, Flash and SRAM budgets, PWM pins, EEPROM.h, compatibility hints, their UI, all examples
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_mna_solver_and_thermals.gd   # RC curves, batteries, semiconductors, relay, burnout, No common GND, speed, examples, old saves
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_oscilloscope_and_psu.gd   # Tools menu, one lab bench with all instruments, CV and CC, examples, project files, frame cost
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_gadgets_and_examples.gd   # 36 parts, console box and .stl files, new parts in circuits, 14 examples, old saves, frame cost, layout
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script res://tests/test_localization.gd   # English and Ukrainian texts of parts, examples and controls, catalog, fonts
+$godot = "<path to Godot console exe>"
+& $godot --headless --path . --import   # first run / after adding class_name
+& $godot --headless --path . --quit     # mandatory zero-error check
+& $godot --headless --path . --script res://tests/test_units.gd   # unit conversion and input actions
+& $godot --headless --path . --script res://tests/test_components.gd   # component data and library, placing, selecting, moving, turning and deleting parts
+& $godot --headless --path . --script res://tests/test_wiring_and_save.gd   # pins, 3D wires, netlist, shorts, saving and loading, open project dialog
+& $godot --headless --path . --script res://tests/test_workbench_and_undo.gd   # grid snap, duplicate, Inspector transform, Undo / Redo, live DC simulation
+& $godot --headless --path . --script res://tests/test_analog_and_multimeter.gd   # potentiometer, RGB LED, multimeter, buzzer, OLED, save round trip
+& $godot --headless --path . --script res://tests/test_perfboard_soldering.gd   # perfboard pads, Flip Board, Solder tool, circuits through solder, save round trip
+& $godot --headless --path . --script res://tests/test_mcu_runtime_and_ide.gd   # code editor, sketches in the circuit, serial monitor, error safety
+& $godot --headless --path . --script res://tests/test_sensors_and_actuators.gd   # DS18B20, HC-SR04 and SG90, all boards and presets, breadboard and perfboard stations
+& $godot --headless --path . --script res://tests/test_breadboard_and_oled.gd   # 830-point breadboard and its hole picker, OLED graphics, flat UI, menu sounds and music
+& $godot --headless --path . --script res://tests/test_ui_and_release.gd   # main menu, built-in examples, files of the public release
+& $godot --headless --path . --script res://tests/test_mounting_and_power.gd   # parts mounted on both boards, 9 V battery, Arduino Nano, toggle switch, wire bends, old projects
+& $godot --headless --path . --script res://tests/test_hardware_controls.gd   # full headers, LED leads, on-board buttons, jumpers and LEDs
+& $godot --headless --path . --script res://tests/test_dupont_and_headers.gd   # ESP32-WROOM-32 on both boards, headers that point down, seats of the wire connectors
+& $godot --headless --path . --script res://tests/test_board_models.gd   # detailed part models: boards, power, OLED
+& $godot --headless --path . --script res://tests/test_component_models.gd   # detailed part models: passives, sensors, actuators, perfboard
+& $godot --headless --path . --script res://tests/test_glb_models.gd   # the seven .glb models: size, materials, silkscreen, burnout, credits
+& $godot --headless --path . --script res://tests/test_mcu_cpp_and_libraries.gd   # C++ sketches, libraries, interrupts, tabs, Arduino Uno, and the speed of the sketches
+& $godot --headless --path . --script res://tests/test_enclosure_generator.gd   # boxes, .stl files and example 09 in the app
+& $godot --headless --path . --script res://tests/test_enclosure_panel_mount.gd   # seven parts on five faces, handles, face editor, Undo, files and .stl of example 09
+& $godot --headless --path . --script res://tests/test_enclosure_studio.gd   # shapes, random solids, switching, handles, Undo, files, all examples, live example 10 and .stl files
+& $godot --headless --path . --script res://tests/test_autosave_and_tactile_ui.gd   # menu, autosave and gallery end to end, built-in projects, Studio, HUD, vignettes, all examples
+& $godot --headless --path . --script res://tests/test_board_specs_and_compat.gd   # specs of all parts, Flash and SRAM budgets, PWM pins, EEPROM.h, compatibility hints, their UI, all examples
+& $godot --headless --path . --script res://tests/test_mna_solver_and_thermals.gd   # RC curves, batteries, semiconductors, relay, burnout, No common GND, speed, examples, old saves
+& $godot --headless --path . --script res://tests/test_oscilloscope_and_psu.gd   # Tools menu, one lab bench with all instruments, CV and CC, examples, project files, frame cost
+& $godot --headless --path . --script res://tests/test_gadgets_and_examples.gd   # 36 parts, console box and .stl files, new parts in circuits, 14 examples, old saves, frame cost, layout
+& $godot --headless --path . --script res://tests/test_localization.gd   # English and Ukrainian texts of parts, examples and controls, catalog, fonts
+& $godot --headless --path . --script res://tests/test_buses_and_displays.gd   # I2C, SPI and UART buses, live decoder, the five new displays, examples 15 and 16, frame cost
 ```
 
-The list above is complete. A full verification runs every `tests/test_*.gd`. Each suite uses its own `user://` folder, so several can run at the same time; run `test_mcu_cpp_and_libraries`, `test_mna_solver_and_thermals`, `test_oscilloscope_and_psu` and `test_gadgets_and_examples` one at a time, because they measure time. Add `--verbose` to see leaked objects and resources too:
+The list above is complete. A full verification runs every `tests/test_*.gd`. Each suite uses its own `user://` folder, so several can run at the same time; run `test_mcu_cpp_and_libraries`, `test_mna_solver_and_thermals`, `test_oscilloscope_and_psu`, `test_gadgets_and_examples` and `test_buses_and_displays` one at a time, because they measure time. Add `--verbose` to see leaked objects and resources too:
 
 ```powershell
-Get-ChildItem tests\test_*.gd | ForEach-Object { & "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --verbose --script "res://tests/$($_.Name)" }
+Get-ChildItem tests\test_*.gd | ForEach-Object { & $godot --headless --path . --verbose --script "res://tests/$($_.Name)" }
 ```
 
 A task is **done** only when: the zero-error check passes, tests pass, the code follows the conventions above, `CHANGELOG.md` is updated, and the work is committed.
@@ -1603,5 +1638,5 @@ A task is **done** only when: the zero-error check passes, tests pass, the code 
 - The export leaves out all `*.md` files. Put `CREDITS.md` and `LICENSE` next to the `.exe` when you give it to others: the license of the display font asks for its text to come with the program.
 
 ```powershell
-& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --export-release "Windows Desktop" exports/MicroLab3D.exe
+& $godot --headless --path . --export-release "Windows Desktop" exports/MicroLab3D.exe
 ```

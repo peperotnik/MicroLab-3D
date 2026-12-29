@@ -12,7 +12,7 @@ const GADGET: String = "09_perfboard_oled_enclosure_gadget"
 const ROBOT: String = "10_studio_robo_head_hcsr04"
 ## An older gadget with every part soldered to its perfboard. Its USB port is 10.1 mm behind the wall.
 const FLAT_GADGET: String = "res://tests/fixtures/flat_gadget.microlab.json"
-const EXAMPLE_COUNT: int = 14
+const EXAMPLE_COUNT: int = 16
 const BOARD: String = "perfboard_50x70"
 const C3: String = "esp32_c3_supermini"
 const OLED: String = "oled_ssd1306_096"
@@ -40,7 +40,10 @@ const OPENINGS: Dictionary = {
 	"led_5mm_rgb": ["led top"], OLED: ["display top"], BOARD: [], "potentiometer_10k": ["shaft top"],
 	"power_supply_5v": ["power_jack left", "usb left"], "power_supply_bench": [], "resistor_10k": [], R220: [], "sensor_ds18b20": ["sensor top"],
 	"sensor_hcsr04": ["sensor top", "sensor top"], "joystick_ky023": ["shaft top"], "sensor_ldr": ["sensor top"], "sensor_pir_hc_sr501": ["sensor top"], "motor_dc_3_6v": ["shaft top"],
-	"ws2812b_strip_8": ["display top"], "display_7seg_1digit": ["display top"], "servo_sg90": ["servo top"], "stm32_bluepill": ["usb left"],
+	"ws2812b_strip_8": ["display top"], "display_7seg_1digit": ["display top"],
+	"led_matrix_8x8": ["display top"], "display_7seg_4digit_tm1637": ["display top"], "ws2812b_ring_12": ["display top"],
+	"lcd_16x2_i2c": ["display top"], "tft_spi_160x128": ["display top"],
+	"servo_sg90": ["servo top"], "stm32_bluepill": ["usb left"],
 	SWITCH: ["switch top"],
 }
 ## Every connection of the gadget. Nothing else may be joined.
@@ -176,14 +179,14 @@ func _solve_gadget(values: Dictionary = {}) -> EnclosureLayout:
 # ---------------------------------------------------------------------------
 func _test_part_files() -> void:
 	var parts: Array[ComponentData] = _registry.get_all()
-	_check_eq("Parts", parts.size(), 36)
+	_check_eq("Parts", parts.size(), 41)
 	for data: ComponentData in parts:
 		_check(data.id + " is in the list", OPENINGS.has(data.id))
 		var found: Array = []
 		for cutout: Dictionary in data.enclosure_cutouts:
 			found.append("%s %s" % [cutout["kind"], cutout["face"]])
 			var size_mm: Vector2 = cutout["size_mm"] if cutout["shape"] == "rect" else Vector2.ONE * float(cutout["diameter_mm"])
-			_check("%s %s has a size" % [data.id, found[-1]], size_mm.x >= 2.0 and size_mm.y >= 2.0 and size_mm.x <= 60.0)
+			_check("%s %s has a size" % [data.id, found[-1]], size_mm.x >= 2.0 and size_mm.y >= 2.0 and size_mm.x <= 80.0)
 			var pos_mm: Vector3 = cutout["pos_mm"]
 			var half: Vector3 = data.dimensions_mm * 0.5
 			_check("%s %s is at the part" % [data.id, found[-1]],

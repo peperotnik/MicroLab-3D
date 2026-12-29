@@ -1,0 +1,38 @@
+{
+  "id": "lcd_16x2_i2c",
+  "name": "16×2 Character LCD (I2C)",
+  "category": "Displays",
+  "description": "Classic 16×2 HD44780 character LCD with a PCF8574 I2C backpack, green-yellow LED backlight, and 4-pin I2C header (GND, VCC, SDA, SCL). Configurable I2C address (0x27 default, 0x3F alternate) in the Inspector, up to 8 custom 5×8 glyphs, and thin LiquidCrystal_I2C.h firmware support. Power VCC with 4.5–5.5 V and share GND.",
+  "specs": {
+    "type": "Character LCD Display",
+    "vcc_min_v": 4.5,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 25,
+    "interface": "I2C (0x27 / 0x3F)",
+    "badge": "5 V · 16×2 · I2C",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "Requires 4.5–5.5 V on VCC for full LCD contrast and backlight (3.3 V rails are too low); incompatible with direct 9 V power."
+  },
+  "dimensions_mm": {
+    "x": 80.0,
+    "y": 13.0,
+    "z": 36.0
+  },
+  "blockout_color": "#1E5B32",
+  "pins": [
+    { "id": "GND", "pos_mm": [-40.0, 2.0, -3.81], "type": "gnd", "male_pin": { "length_mm": 2.0, "axis": [-1, 0, 0] } },
+    { "id": "VCC", "pos_mm": [-40.0, 2.0, -1.27], "type": "power", "male_pin": { "length_mm": 2.0, "axis": [-1, 0, 0] } },
+    { "id": "SDA", "pos_mm": [-40.0, 2.0, 1.27], "type": "i2c", "male_pin": { "length_mm": 2.0, "axis": [-1, 0, 0] } },
+    { "id": "SCL", "pos_mm": [-40.0, 2.0, 3.81], "type": "i2c", "male_pin": { "length_mm": 2.0, "axis": [-1, 0, 0] } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [1.8, 13.0, 0.0], "size_mm": [65.0, 15.0] }
+  ],
+  "simulation": {
+    "type": "lcd_16x2_i2c",
+    "min_v": 4.5
+  }
+}

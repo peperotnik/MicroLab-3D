@@ -60,6 +60,7 @@ const KEYWORD_COLORS: Dictionary = {
 	TYPE_COLOR: [
 		"void", "int", "float", "bool", "const", "char", "byte", "uint8_t", "long", "unsigned", "String", "volatile",
 		"uint16_t", "int16_t", "uint32_t", "int32_t", "Servo", "Adafruit_SSD1306", "Adafruit_NeoPixel",
+		"SoftwareSerial", "LedControl", "TM1637Display", "LiquidCrystal_I2C", "Adafruit_ST7735", "TFT",
 	],
 	CONTROL_COLOR: [
 		"if", "else", "for", "while", "switch", "case", "default", "break", "continue", "return", "sizeof",
@@ -70,12 +71,17 @@ const KEYWORD_COLORS: Dictionary = {
 		"WHITE", "BLACK", "SSD1306_WHITE", "SSD1306_BLACK", "SSD1306_INVERSE",
 		"SSD1306_SWITCHCAPVCC", "SSD1306_EXTERNALVCC",
 		"NEO_GRB", "NEO_RGB", "NEO_RGBW", "NEO_KHZ800", "NEO_KHZ400",
+		"ST77XX_BLACK", "ST77XX_WHITE", "ST77XX_RED", "ST77XX_GREEN", "ST77XX_BLUE",
+		"ST77XX_CYAN", "ST77XX_MAGENTA", "ST77XX_YELLOW", "ST77XX_ORANGE",
+		"ST7735_BLACK", "ST7735_WHITE", "ST7735_RED", "ST7735_GREEN", "ST7735_BLUE",
+		"ST7735_CYAN", "ST7735_MAGENTA", "ST7735_YELLOW", "ST7735_ORANGE",
+		"INITR_BLACKTAB", "INITR_GREENTAB", "INITR_REDTAB",
 	],
 	API_COLOR: [
 		"setup", "loop", "pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite",
 		"delay", "millis", "micros", "map", "min", "max", "constrain", "abs", "random", "tone", "noTone",
 		"attachInterrupt", "detachInterrupt", "digitalPinToInterrupt", "interrupts", "noInterrupts",
-		"Serial", "Wire", "oled", "ds18b20", "servo", "hcsr04", "EEPROM",
+		"Serial", "Serial1", "Wire", "SPI", "oled", "ds18b20", "servo", "hcsr04", "EEPROM",
 	],
 }
 

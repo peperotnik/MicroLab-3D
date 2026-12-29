@@ -98,6 +98,7 @@ var _supply_current: InspectorSettingSection
 var _supply_section: VBoxContainer
 var _supply_mode_badge: Label
 var _switch: InspectorToggleSection
+var _i2c_address: InspectorOptionSection
 var _usb_power: InspectorToggleSection
 var _boot_jumpers: Array[InspectorToggleSection] = []
 var _edit_sections: Array[InspectorEditSection] = []
@@ -189,6 +190,12 @@ func retranslate() -> void:
 		_resistance.retranslate()
 	if _capacitance != null:
 		_capacitance.retranslate()
+	if _i2c_address != null:
+		_i2c_address.retranslate()
+		var lbl := _i2c_address.row.find_child("I2cAddressLabel", true, false) as Label
+		if lbl != null:
+			lbl.text = tr("I2C Address")
+		_i2c_address.selector.tooltip_text = tr("7-bit I2C address of the backpack (0x27 default, 0x3F alternate)")
 	if _specs_card != null:
 		_specs_card.retranslate()
 	_refresh_all()
@@ -581,6 +588,14 @@ func is_switch_control_visible() -> bool:
 	return _is_section_visible(_switch.row)
 
 
+func get_i2c_address_selector() -> OptionButton:
+	return _i2c_address.selector if _i2c_address != null else null
+
+
+func is_i2c_address_control_visible() -> bool:
+	return _i2c_address != null and _is_section_visible(_i2c_address.row)
+
+
 func get_usb_power_button() -> CheckButton:
 	return _usb_power.button
 
@@ -758,6 +773,7 @@ func _refresh_part_sections(sel: ComponentInstance) -> void:
 	refresh_temperature()
 	for edit_section: InspectorEditSection in _edit_sections:
 		edit_section.refresh(sel.get_behavior())
+	_refresh_i2c_address_section(sel)
 	for part: Control in [_pins_section, _pins_header, _pin_scroll]:
 		part.visible = not sel.has_pin_grid()
 	_refresh_mount_section(sel)
@@ -1346,6 +1362,47 @@ func _add_toggle_section(
 	return toggle
 
 
+## Lazily mounts the I2C Address selector only for parts that expose I2C_ADDRESS (e.g. lcd_16x2_i2c)
+## and frees it immediately otherwise so InspectorPanel stays under its 500-node budget.
+func _refresh_i2c_address_section(sel: ComponentInstance) -> void:
+	var needs: bool = sel != null and not sel.get_behavior().get_value_spec(Lcd16x2Behavior.I2C_ADDRESS).is_empty()
+	if not needs:
+		_destroy_i2c_address_section()
+		return
+	if _i2c_address == null:
+		var section: VBoxContainer = _add_section(_selected_content, "I2cAddressSection")
+		if _switch != null and is_instance_valid(_switch.row):
+			_selected_content.move_child(section, _switch.row.get_index() + 1)
+		var row: HBoxContainer = _add_labeled_row(_section_body(section), tr("I2C Address"))
+		var lbl := row.get_child(0) as Label
+		lbl.name = "I2cAddressLabel"
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var selector := OptionButton.new()
+		selector.name = "I2cAddressSelector"
+		selector.focus_mode = Control.FOCUS_NONE
+		selector.tooltip_text = tr("7-bit I2C address of the backpack (0x27 default, 0x3F alternate)")
+		selector.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+		row.add_child(selector)
+		_i2c_address = InspectorOptionSection.new(
+			Lcd16x2Behavior.I2C_ADDRESS, section, selector,
+			[float(Lcd16x2Behavior.DEFAULT_I2C_ADDRESS), float(Lcd16x2Behavior.ALT_I2C_ADDRESS)],
+			PackedStringArray(["0x27 (Default)", "0x3F"])
+		)
+		_i2c_address.edited.connect(_on_value_edited.bind(_i2c_address))
+		_i2c_address.edit_finished.connect(func() -> void: edit_session_finished.emit())
+	_i2c_address.refresh(sel.get_behavior())
+
+
+func _destroy_i2c_address_section() -> void:
+	if _i2c_address == null:
+		return
+	if is_instance_valid(_i2c_address.row):
+		if _i2c_address.row.get_parent() != null:
+			_i2c_address.row.get_parent().remove_child(_i2c_address.row)
+		_i2c_address.row.free()
+	_i2c_address = null
+
+
 ## Adds the controls of an InspectorQuantitySection and returns the arguments for it. `node_prefix` names its nodes:
 ## ResistanceSection, ResistanceValueLabel, ResistanceSpinBox, ResistanceUnitSelector, ResistancePresetSelector.
 func _make_quantity_section(key: StringName, node_prefix: String, title: String, tooltip: String) -> Array:
@@ -1920,6 +1977,7 @@ func _refresh_all() -> void:
 
 	var sel_wire: WireInstance = get_selected_wire()
 	if sel_wire != null and _wire_content != null:
+		_destroy_i2c_address_section()
 		_empty_state.visible = false
 		_selected_content.visible = false
 		_wire_content.visible = true
@@ -1930,6 +1988,7 @@ func _refresh_all() -> void:
 
 	var sel: ComponentInstance = get_selected_component()
 	if sel == null or sel.component_data == null:
+		_destroy_i2c_address_section()
 		_empty_state.visible = true
 		_selected_content.visible = false
 		_clear_pin_list()

@@ -82,6 +82,14 @@ static func create_for_type(sim_type: String) -> ComponentBehavior:
 			return Ws2812bBehavior.new()
 		"seven_segment":
 			return SevenSegmentBehavior.new()
+		LedMatrixBehavior.SIM_TYPE:
+			return LedMatrixBehavior.new()
+		Tm1637Behavior.SIM_TYPE:
+			return Tm1637Behavior.new()
+		Lcd16x2Behavior.SIM_TYPE:
+			return Lcd16x2Behavior.new()
+		TftSpiBehavior.SIM_TYPE:
+			return TftSpiBehavior.new()
 		"joystick":
 			return JoystickBehavior.new()
 		LdrBehavior.SIM_TYPE:
@@ -114,6 +122,7 @@ static func validate_entry(entry: Dictionary, part: ComponentData) -> String:
 		CapacitorBehavior.validate_entry,
 		ToggleSwitchBehavior.validate_entry,
 		LabSupplyBehavior.validate_entry,
+		Lcd16x2Behavior.validate_entry,
 	]:
 		var error: String = check.call(entry, part)
 		if not error.is_empty():

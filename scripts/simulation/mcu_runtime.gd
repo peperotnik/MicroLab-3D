@@ -129,6 +129,72 @@ class PinInterrupt:
 	var next_us: int = 0
 
 
+## A UART port (Serial1 or SoftwareSerial) managed by this runtime.
+class UartPort:
+	extends RefCounted
+	var port_id: String = ""
+	var rx_pin: String = ""
+	var tx_pin: String = ""
+	var baud_rate: int = 0
+	var rx_buf := PackedByteArray()
+
+
+## A LedControl (MAX7219) object of the sketch using software SPI on any 3 GPIO pins.
+class LedControlState:
+	extends RefCounted
+	var din_pin: String = ""
+	var clk_pin: String = ""
+	var cs_pin: String = ""
+	var num_devices: int = 1
+	## Per-device 8-byte row buffer (row 0..7, bit 7 = col 0 .. bit 0 = col 7).
+	var device_rows: Array[PackedByteArray] = []
+
+
+## A TM1637Display object of the sketch using proprietary 2-wire CLK/DIO (non-I2C).
+class Tm1637State:
+	extends RefCounted
+	var clk_pin: String = ""
+	var dio_pin: String = ""
+	var brightness: int = 7
+	var display_on: bool = true
+	var segments := PackedByteArray([0, 0, 0, 0])
+
+
+## A LiquidCrystal_I2C object of the sketch routed over Wire / BusManager I2C.
+class LcdI2cState:
+	extends RefCounted
+	var address: int = Lcd16x2Behavior.DEFAULT_I2C_ADDRESS
+	var cols: int = Lcd16x2Behavior.COLS
+	var rows: int = Lcd16x2Behavior.ROWS
+	var cursor_col: int = 0
+	var cursor_row: int = 0
+	var backlight_on: bool = false
+	var display_on: bool = true
+
+
+## An Adafruit_ST7735 / TFT object of the sketch routed over SPI / BusManager.
+class TftState:
+	extends RefCounted
+	var cs_pin: String = ""
+	var dc_pin: String = ""
+	var rst_pin: String = ""
+	var mosi_pin: String = ""
+	var sck_pin: String = ""
+	var use_sw_spi: bool = false
+	var is_tft_alias: bool = false
+	var rotation: int = 0
+	var cursor_x: int = 0
+	var cursor_y: int = 0
+	var text_size: int = 1
+	var text_fg: int = 0xFFFF
+	var text_bg: int = -1
+	var text_wrap: bool = true
+	var stroke_enabled: bool = true
+	var stroke_color: int = 0xFFFF
+	var fill_enabled: bool = false
+	var fill_color: int = 0x0000
+
+
 ## Set when a pin mode, output level, PWM duty, servo angle, tone or the OLED picture changes, and by a
 ## reset.
 ## The reader clears it.
@@ -143,6 +209,12 @@ var eeprom_dirty: bool = false
 ## Address -> value of every EEPROM byte that is not EEPROM_EMPTY. Whoever owns the board can put its own dictionary here:
 ## it is changed in place and outlives reset() and the sketch.
 var eeprom: Dictionary = {}
+## Optional electrical bus layer attached by McuSimulation (null in standalone runtime tests).
+var bus_manager: BusManager = null
+var board_id: String = ""
+## Offset added to _clock_us to obtain simulated time in microseconds for bus timestamps.
+var bus_time_offset_us: int = 0
+var bus_start_us: int = 0
 
 var _pins: McuPinMap
 var _board_name: String = ""
@@ -233,6 +305,38 @@ var _text_background: int = -1
 ## Top left pixel of the next character.
 var _text_cursor := Vector2i.ZERO
 var _random := RandomNumberGenerator.new()
+
+# Bus state: Wire (I2C), SPI, UART (Serial0 baud, Serial1, SoftwareSerial)
+var _wire_active: bool = false
+var _wire_sda_pin: String = ""
+var _wire_scl_pin: String = ""
+var _wire_clock_hz: int = BusManager.DEFAULT_I2C_CLOCK_HZ
+var _wire_slave_addr: int = -1
+var _wire_tx_addr: int = -1
+var _wire_tx_buf := PackedByteArray()
+var _wire_rx_buf := PackedByteArray()
+var _wire_rx_pos: int = 0
+var _wire_on_receive_fn: int = -1
+var _wire_on_request_fn: int = -1
+var _wire_in_request: bool = false
+var _wire_slave_tx_buf := PackedByteArray()
+
+var _spi_active: bool = false
+var _spi_mosi_pin: String = ""
+var _spi_miso_pin: String = ""
+var _spi_sck_pin: String = ""
+var _spi_ss_pin: String = ""
+var _spi_clock_hz: int = BusManager.DEFAULT_SPI_CLOCK_HZ
+var _spi_bit_order: int = 1
+var _spi_mode: int = 0
+
+var _serial_baud: int = 0
+var _serial1_port := UartPort.new()
+var _soft_serials: Array[UartPort] = []
+var _led_controls: Array[LedControlState] = []
+var _tm1637s: Array[Tm1637State] = []
+var _lcd_i2cs: Array[LcdI2cState] = []
+var _tfts: Array[TftState] = []
 
 
 # ---------------------------------------------------------------------------
@@ -332,6 +436,7 @@ func reset() -> void:
 	_strips.clear()
 	_pixel_frames.clear()
 	_reset_display()
+	_reset_buses()
 	_random.seed = RANDOM_SEED
 	state_dirty = true
 
@@ -826,7 +931,7 @@ func _convert(value: Variant, type: Type, line: int) -> Variant:
 			return McuCompiler.wrap_to_8_bits(int(value), type)
 		Type.UINT16, Type.INT16, Type.UINT32, Type.INT32:
 			return McuCompiler.wrap_to_size(int(value), type)
-		Type.ARRAY, Type.SERVO, Type.DISPLAY, Type.STRIP:
+		Type.ARRAY, Type.SERVO, Type.DISPLAY, Type.STRIP, Type.SOFT_SERIAL, Type.LED_MATRIX, Type.TM1637, Type.LCD_I2C, Type.TFT:
 			return value
 	return 0
 
@@ -949,11 +1054,15 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 		Native.MAP:
 			return _map(values, line)
 		Native.SERIAL_BEGIN:
-			_convert(values[0], Type.INT, line)
+			_serial_begin(_convert(values[0], Type.INT, line))
 		Native.SERIAL_PRINT:
-			_print_serial(_printable(values[0], line))
+			var text: String = _printable(values[0], line)
+			_print_serial(text)
+			_uart0_transmit(text.to_utf8_buffer())
 		Native.SERIAL_PRINTLN:
-			_print_serial(_printable(values[0], line) + "\n" if not values.is_empty() else "\n")
+			var text: String = (_printable(values[0], line) + "\n") if not values.is_empty() else "\n"
+			_print_serial(text)
+			_uart0_transmit(text.to_utf8_buffer())
 		Native.OLED_CLEAR:
 			_use_oled()
 			_oled_cursor = 0
@@ -1021,6 +1130,8 @@ func _call_native(native: Native, values: Array, line: int) -> Variant:
 		Native.EEPROM_BEGIN, Native.EEPROM_COMMIT:
 			return _eeprom_bytes > 0
 		_:
+			if native >= Native.WIRE_BEGIN_TRANSMISSION:
+				return _call_bus_native(native, values, line)
 			if native >= Native.SERIAL_AVAILABLE:
 				if native >= Native.STRIP_NEW:
 					return _call_strip_native(native, values, line)
@@ -1119,13 +1230,10 @@ func _send_servo_pulses(pin_id: String, angle_deg: int, pulse_us: float) -> void
 ## Wire.h and the objects of Servo.h, whose number is the first value.
 func _call_servo_native(native: Native, values: Array, line: int) -> Variant:
 	if native == Native.WIRE_BEGIN:
-		# The wires decide which pins are the bus, so the pins only have to exist
-		if values.size() > 1:
-			_find_pin(values[0], line)
-			_find_pin(values[1], line)
+		_wire_begin(values, line)
 		return null
 	if native == Native.WIRE_SET_CLOCK:
-		_convert(values[0], Type.INT, line)
+		_wire_clock_hz = maxi(_convert(values[0], Type.INT, line), 1000)
 		return null
 	var number: int = values[0]
 	if native == Native.SERVO_NEW:
@@ -1514,6 +1622,19 @@ func _show_oled_buffer() -> void:
 		_oled_frame = frame
 		_oled_frame_lines = _oled_lines.duplicate()
 		state_dirty = true
+	if bus_manager != null and not board_id.is_empty():
+		var sda_pin: String = _wire_sda_pin
+		var scl_pin: String = _wire_scl_pin
+		if sda_pin.is_empty() or scl_pin.is_empty():
+			var defaults: Dictionary = _pins.get_default_i2c_pins() if _pins != null else {}
+			sda_pin = String(defaults.get("sda", ""))
+			scl_pin = String(defaults.get("scl", ""))
+		if not sda_pin.is_empty() and not scl_pin.is_empty():
+			# Represent the SSD1306 display flush on the I2C bus (control byte 0x40 + sample payload)
+			bus_manager.emit_i2c_display_frame(
+				board_id, sda_pin, scl_pin, OledBehavior.DEFAULT_I2C_ADDRESS,
+				PackedByteArray([0x40, 0xAF]), _wire_clock_hz, _get_bus_time_sec()
+			)
 
 
 ## Text becomes visible at once, so it also ends a picture. oled.display() shows both together.
@@ -1829,3 +1950,1210 @@ func _draw_character(spot: Vector3i, size: int, color: Color) -> void:
 				_fill_pixels(spot.x + column * size, spot.y + row * size, size, length * size, color)
 			row += length + 1
 			bits >>= 1
+
+
+# ---------------------------------------------------------------------------
+# Multi-Board Buses: I2C (Wire), SPI, and UART (Serial / Serial1 / SoftwareSerial)
+# ---------------------------------------------------------------------------
+func _reset_buses() -> void:
+	if bus_manager != null and not board_id.is_empty():
+		bus_manager.unregister_i2c_slave(board_id)
+		bus_manager.unregister_uart_endpoint(board_id, "Serial")
+		bus_manager.unregister_uart_endpoint(board_id, "Serial1")
+		for port: UartPort in _soft_serials:
+			if port != null:
+				bus_manager.unregister_uart_endpoint(board_id, port.port_id)
+	_wire_active = false
+	_wire_sda_pin = ""
+	_wire_scl_pin = ""
+	_wire_clock_hz = BusManager.DEFAULT_I2C_CLOCK_HZ
+	_wire_slave_addr = -1
+	_wire_tx_addr = -1
+	_wire_tx_buf = PackedByteArray()
+	_wire_rx_buf = PackedByteArray()
+	_wire_rx_pos = 0
+	_wire_on_receive_fn = -1
+	_wire_on_request_fn = -1
+	_wire_in_request = false
+	_wire_slave_tx_buf = PackedByteArray()
+	_spi_active = false
+	_spi_mosi_pin = ""
+	_spi_miso_pin = ""
+	_spi_sck_pin = ""
+	_spi_ss_pin = ""
+	_spi_clock_hz = BusManager.DEFAULT_SPI_CLOCK_HZ
+	_spi_bit_order = 1
+	_spi_mode = 0
+	_serial_baud = 0
+	_serial1_port = UartPort.new()
+	_serial1_port.port_id = "Serial1"
+	_soft_serials.clear()
+	_led_controls.clear()
+	_tm1637s.clear()
+	_lcd_i2cs.clear()
+	_tfts.clear()
+
+
+func _get_bus_time_sec() -> float:
+	return float(maxi(_clock_us + bus_time_offset_us, bus_start_us)) / US_PER_SEC
+
+
+## Runs a sketch callback (Wire.onReceive / Wire.onRequest) synchronously on this runtime by reusing
+## the exact attachInterrupt() VM frame / Op.ISR_END mechanism.
+func _invoke_callback(function_idx: int, args: Array) -> void:
+	if not is_running() or function_idx < 0 or function_idx >= _program.functions.size():
+		return
+	if _in_interrupt:
+		return
+	var saved_ip: int = _ip
+	var saved_wake_us: int = _wake_us
+	var saved_steps: int = _steps
+	var saved_main_ip: int = _main_ip
+	var saved_main_wake_us: int = _main_wake_us
+	var saved_deadline: int = _deadline_usec
+	var saved_suspended: bool = _suspended
+	var saved_stack_size: int = _stack.size()
+
+	_in_interrupt = true
+	_main_ip = saved_ip
+	_main_wake_us = saved_wake_us
+	_wake_us = _clock_us
+	_steps = 0
+	_deadline_usec = 0
+	_suspended = false
+	for arg: Variant in args:
+		_stack.append(arg)
+	_ip = _program.isr_exit
+	_call(function_idx, _program.lines[_program.functions[function_idx].entry])
+	if is_running():
+		_execute()
+
+	_in_interrupt = false
+	_ip = saved_ip
+	_wake_us = saved_wake_us
+	_steps = saved_steps
+	_main_ip = saved_main_ip
+	_main_wake_us = saved_main_wake_us
+	_deadline_usec = saved_deadline
+	_suspended = saved_suspended
+	if _stack.size() > saved_stack_size:
+		_stack.resize(saved_stack_size)
+
+
+## Called by BusManager when a master completes an I2C write to this slave board's address.
+func dispatch_wire_receive(data: PackedByteArray) -> void:
+	_wire_rx_buf = data.duplicate()
+	_wire_rx_pos = 0
+	if _wire_on_receive_fn >= 0 and is_running():
+		_invoke_callback(_wire_on_receive_fn, [data.size()])
+
+
+## Called by BusManager when a master issues Wire.requestFrom() to this slave board's address.
+func dispatch_wire_request(quantity: int) -> PackedByteArray:
+	_wire_slave_tx_buf = PackedByteArray()
+	_wire_in_request = true
+	if _wire_on_request_fn >= 0 and is_running():
+		_invoke_callback(_wire_on_request_fn, [])
+	_wire_in_request = false
+	if quantity >= 0 and _wire_slave_tx_buf.size() > quantity:
+		return _wire_slave_tx_buf.slice(0, quantity)
+	return _wire_slave_tx_buf.duplicate()
+
+
+func _wire_begin(values: Array, line: int) -> void:
+	var defaults: Dictionary = _pins.get_default_i2c_pins() if _pins != null else {}
+	var sda_pin: String = String(defaults.get("sda", ""))
+	var scl_pin: String = String(defaults.get("scl", ""))
+	var slave_addr: int = -1
+	if values.size() == 1:
+		slave_addr = _convert(values[0], Type.INT, line) & 0x7F
+	elif values.size() >= 2:
+		sda_pin = _find_pin(values[0], line)
+		scl_pin = _find_pin(values[1], line)
+		if values.size() >= 3:
+			_wire_clock_hz = maxi(_convert(values[2], Type.INT, line), 1000)
+	if has_error():
+		return
+	_wire_active = true
+	_wire_sda_pin = sda_pin
+	_wire_scl_pin = scl_pin
+	_wire_slave_addr = slave_addr
+	if bus_manager != null and not board_id.is_empty():
+		if slave_addr >= 0:
+			bus_manager.register_i2c_slave(board_id, slave_addr, sda_pin, scl_pin)
+		else:
+			bus_manager.unregister_i2c_slave(board_id)
+			bus_manager.note_i2c_pins(board_id, sda_pin, scl_pin)
+
+
+func _ensure_wire_pins() -> void:
+	if _wire_sda_pin.is_empty() or _wire_scl_pin.is_empty():
+		var defaults: Dictionary = _pins.get_default_i2c_pins() if _pins != null else {}
+		if _wire_sda_pin.is_empty():
+			_wire_sda_pin = String(defaults.get("sda", ""))
+		if _wire_scl_pin.is_empty():
+			_wire_scl_pin = String(defaults.get("scl", ""))
+
+
+func _encode_write_bytes(values: Array, line: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	if values.is_empty():
+		return out
+	if values.size() == 2 and values[0] is Array:
+		var arr: Array = values[0]
+		var length: int = clampi(_convert(values[1], Type.INT, line), 0, arr.size())
+		for i: int in range(length):
+			out.append(int(arr[i]) & 0xFF)
+		return out
+	if values[0] is String:
+		var bytes: PackedByteArray = (values[0] as String).to_utf8_buffer()
+		if values.size() == 2:
+			var length: int = clampi(_convert(values[1], Type.INT, line), 0, bytes.size())
+			return bytes.slice(0, length)
+		return bytes
+	out.append(_convert(values[0], Type.INT, line) & 0xFF)
+	return out
+
+
+func _call_bus_native(native: Native, values: Array, line: int) -> Variant:
+	if native <= Native.WIRE_END:
+		return _call_wire_native(native, values, line)
+	if native <= Native.SPI_SETTINGS:
+		return _call_spi_native(native, values, line)
+	if native <= Native.SERIAL_END:
+		return _call_serial_extra_native(native, values, line)
+	if native <= Native.SERIAL1_PARSE_FLOAT:
+		return _call_serial1_native(native, values, line)
+	if native <= Native.SOFT_SERIAL_LISTEN:
+		return _call_soft_serial_native(native, values, line)
+	if native <= Native.MATRIX_SCAN_LIMIT:
+		return _call_led_control_native(native, values, line)
+	if native <= Native.TM1637_ENCODE_DIGIT:
+		return _call_tm1637_native(native, values, line)
+	if native <= Native.LCD_NO_DISPLAY:
+		return _call_lcd_i2c_native(native, values, line)
+	return _call_tft_native(native, values, line)
+
+
+func _call_wire_native(native: Native, values: Array, line: int) -> Variant:
+	match native:
+		Native.WIRE_END:
+			_wire_active = false
+			_wire_slave_addr = -1
+			if bus_manager != null and not board_id.is_empty():
+				bus_manager.unregister_i2c_slave(board_id)
+		Native.WIRE_BEGIN_TRANSMISSION:
+			_ensure_wire_pins()
+			_wire_tx_addr = _convert(values[0], Type.INT, line) & 0x7F
+			_wire_tx_buf = PackedByteArray()
+		Native.WIRE_WRITE:
+			var bytes: PackedByteArray = _encode_write_bytes(values, line)
+			if has_error():
+				return 0
+			if _wire_in_request:
+				_wire_slave_tx_buf.append_array(bytes)
+			else:
+				_wire_tx_buf.append_array(bytes)
+			return bytes.size()
+		Native.WIRE_END_TRANSMISSION:
+			var send_stop: bool = true if values.is_empty() else _is_true(values[0], line)
+			if has_error():
+				return BusManager.I2C_NACK_ADDR
+			_ensure_wire_pins()
+			var addr: int = _wire_tx_addr
+			var payload: PackedByteArray = _wire_tx_buf
+			_wire_tx_addr = -1
+			_wire_tx_buf = PackedByteArray()
+			if addr < 0 or bus_manager == null or board_id.is_empty():
+				return BusManager.I2C_NACK_ADDR
+			return bus_manager.i2c_write(
+				board_id, _wire_sda_pin, _wire_scl_pin, addr, payload, send_stop, _wire_clock_hz, _get_bus_time_sec()
+			)
+		Native.WIRE_REQUEST_FROM:
+			var addr: int = _convert(values[0], Type.INT, line) & 0x7F
+			var qty: int = clampi(_convert(values[1], Type.INT, line), 0, 256)
+			var send_stop: bool = true if values.size() < 3 else _is_true(values[2], line)
+			if has_error():
+				return 0
+			_ensure_wire_pins()
+			_wire_rx_buf = PackedByteArray()
+			_wire_rx_pos = 0
+			if bus_manager == null or board_id.is_empty() or qty <= 0:
+				return 0
+			_wire_rx_buf = bus_manager.i2c_read(
+				board_id, _wire_sda_pin, _wire_scl_pin, addr, qty, send_stop, _wire_clock_hz, _get_bus_time_sec()
+			)
+			return _wire_rx_buf.size()
+		Native.WIRE_AVAILABLE:
+			return maxi(_wire_rx_buf.size() - _wire_rx_pos, 0)
+		Native.WIRE_READ:
+			if _wire_rx_pos >= _wire_rx_buf.size():
+				return NO_BYTE
+			var b: int = _wire_rx_buf[_wire_rx_pos]
+			_wire_rx_pos += 1
+			return b
+		Native.WIRE_PEEK:
+			return _wire_rx_buf[_wire_rx_pos] if _wire_rx_pos < _wire_rx_buf.size() else NO_BYTE
+		Native.WIRE_ON_RECEIVE:
+			_wire_on_receive_fn = int(values[0])
+		Native.WIRE_ON_REQUEST:
+			_wire_on_request_fn = int(values[0])
+	return null
+
+
+func _call_spi_native(native: Native, values: Array, line: int) -> Variant:
+	match native:
+		Native.SPI_SETTINGS:
+			var clock_hz: int = _convert(values[0], Type.INT, line) if values.size() >= 1 else BusManager.DEFAULT_SPI_CLOCK_HZ
+			var bit_order: int = _convert(values[1], Type.INT, line) if values.size() >= 2 else 1
+			var mode: int = _convert(values[2], Type.INT, line) if values.size() >= 3 else 0
+			if has_error():
+				return 0
+			return ((maxi(clock_hz, 1000) & 0xFFFFFFFF) << 8) | ((bit_order & 1) << 4) | (mode & 3) | 0x80
+		Native.SPI_BEGIN:
+			var defaults: Dictionary = _pins.get_default_spi_pins() if _pins != null else {}
+			var mosi_pin: String = String(defaults.get("mosi", ""))
+			var miso_pin: String = String(defaults.get("miso", ""))
+			var sck_pin: String = String(defaults.get("sck", ""))
+			var ss_pin: String = String(defaults.get("ss", ""))
+			if values.size() >= 3:
+				sck_pin = _find_pin(values[0], line)
+				miso_pin = _find_pin(values[1], line)
+				mosi_pin = _find_pin(values[2], line)
+				if values.size() >= 4:
+					ss_pin = _find_pin(values[3], line)
+			elif values.size() > 0:
+				_fail(tr("SPI.begin() takes 0, 3 or 4 arguments, not %d") % values.size(), line)
+			if has_error():
+				return null
+			_spi_active = true
+			_spi_mosi_pin = mosi_pin
+			_spi_miso_pin = miso_pin
+			_spi_sck_pin = sck_pin
+			_spi_ss_pin = ss_pin
+			if bus_manager != null and not board_id.is_empty():
+				bus_manager.note_spi_pins(board_id, mosi_pin, miso_pin, sck_pin, ss_pin)
+		Native.SPI_END:
+			_spi_active = false
+		Native.SPI_BEGIN_TRANSACTION:
+			if values.size() == 1:
+				var packed: int = _convert(values[0], Type.INT, line)
+				if not has_error() and (packed & 0x80) != 0:
+					_spi_clock_hz = maxi((packed >> 8) & 0xFFFFFFFF, 1000)
+					_spi_bit_order = (packed >> 4) & 1
+					_spi_mode = packed & 3
+			elif values.size() == 3:
+				_spi_clock_hz = maxi(_convert(values[0], Type.INT, line), 1000)
+				_spi_bit_order = _convert(values[1], Type.INT, line) & 1
+				_spi_mode = _convert(values[2], Type.INT, line) & 3
+		Native.SPI_END_TRANSACTION:
+			pass
+		Native.SPI_SET_BIT_ORDER:
+			_spi_bit_order = _convert(values[0], Type.INT, line) & 1
+		Native.SPI_SET_DATA_MODE:
+			_spi_mode = _convert(values[0], Type.INT, line) & 3
+		Native.SPI_SET_CLOCK_DIVIDER:
+			var div: int = maxi(_convert(values[0], Type.INT, line), 2)
+			@warning_ignore("integer_division")
+			_spi_clock_hz = maxi(16000000 / div, 1000)
+		Native.SPI_TRANSFER:
+			var tx: int = _convert(values[0], Type.INT, line) & 0xFF
+			if has_error():
+				return 0xFF
+			if not _spi_active:
+				_ensure_spi_pins()
+			if bus_manager == null or board_id.is_empty():
+				return 0xFF
+			return bus_manager.spi_transfer(
+				board_id, _spi_mosi_pin, _spi_miso_pin, _spi_sck_pin, _spi_ss_pin,
+				tx, _spi_clock_hz, _spi_mode, _spi_bit_order, _get_bus_time_sec()
+			)
+		Native.SPI_TRANSFER16:
+			var val16: int = _convert(values[0], Type.INT, line) & 0xFFFF
+			if has_error():
+				return 0xFFFF
+			if not _spi_active:
+				_ensure_spi_pins()
+			if bus_manager == null or board_id.is_empty():
+				return 0xFFFF
+			var first_tx: int = (val16 >> 8) & 0xFF if _spi_bit_order != 0 else (val16 & 0xFF)
+			var second_tx: int = (val16 & 0xFF) if _spi_bit_order != 0 else ((val16 >> 8) & 0xFF)
+			var t_sec: float = _get_bus_time_sec()
+			var r0: int = bus_manager.spi_transfer(
+				board_id, _spi_mosi_pin, _spi_miso_pin, _spi_sck_pin, _spi_ss_pin,
+				first_tx, _spi_clock_hz, _spi_mode, _spi_bit_order, t_sec
+			)
+			var r1: int = bus_manager.spi_transfer(
+				board_id, _spi_mosi_pin, _spi_miso_pin, _spi_sck_pin, _spi_ss_pin,
+				second_tx, _spi_clock_hz, _spi_mode, _spi_bit_order, t_sec
+			)
+			return ((r0 << 8) | r1) if _spi_bit_order != 0 else ((r1 << 8) | r0)
+	return null
+
+
+func _ensure_spi_pins() -> void:
+	if _spi_mosi_pin.is_empty() and _pins != null:
+		var defaults: Dictionary = _pins.get_default_spi_pins()
+		_spi_mosi_pin = String(defaults.get("mosi", ""))
+		_spi_miso_pin = String(defaults.get("miso", ""))
+		_spi_sck_pin = String(defaults.get("sck", ""))
+		_spi_ss_pin = String(defaults.get("ss", ""))
+
+
+func _serial_begin(baud: int) -> void:
+	_serial_baud = maxi(baud, 0)
+	if bus_manager == null or board_id.is_empty() or _pins == null or _serial_baud <= 0:
+		return
+	var pins: Dictionary = _pins.get_default_uart_pins(0)
+	if pins.is_empty():
+		return
+	bus_manager.register_uart_endpoint(
+		board_id, "Serial", String(pins["rx"]), String(pins["tx"]), _serial_baud,
+		_on_uart0_receive, _on_uart_baud_mismatch.bind("Serial")
+	)
+
+
+func _on_uart0_receive(bytes: PackedByteArray) -> void:
+	_serial_input = _append_uart_bytes(_serial_input, bytes)
+
+
+func _on_uart_baud_mismatch(tx_baud: int, rx_baud: int, port_id: String) -> void:
+	_warn(
+		"uart_baud_" + port_id,
+		tr("UART baud rate mismatch on %s: received at %d baud, expected %d baud") % [port_id, tx_baud, rx_baud]
+	)
+
+
+func _uart0_transmit(bytes: PackedByteArray) -> void:
+	if bytes.is_empty() or _serial_baud <= 0 or bus_manager == null or board_id.is_empty() or _pins == null:
+		return
+	var pins: Dictionary = _pins.get_default_uart_pins(0)
+	if pins.is_empty():
+		return
+	bus_manager.uart_transmit(board_id, "Serial", String(pins["tx"]), bytes, _serial_baud, _get_bus_time_sec())
+
+
+func _call_serial_extra_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.SERIAL_END:
+		_serial_baud = 0
+		if bus_manager != null and not board_id.is_empty():
+			bus_manager.unregister_uart_endpoint(board_id, "Serial")
+		return null
+	# Native.SERIAL_WRITE
+	var bytes: PackedByteArray = _encode_write_bytes(values, line)
+	if has_error():
+		return 0
+	var text: String = _bytes_to_text(bytes)
+	if not text.is_empty():
+		_print_serial(text)
+	_uart0_transmit(bytes)
+	return bytes.size()
+
+
+func _call_serial1_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.SERIAL1_BEGIN:
+		var baud: int = maxi(_convert(values[0], Type.INT, line), 0)
+		var pins: Dictionary = _pins.get_default_uart_pins(1) if _pins != null else {}
+		var rx_pin: String = String(pins.get("rx", ""))
+		var tx_pin: String = String(pins.get("tx", ""))
+		if values.size() >= 4:
+			# Serial1.begin(baud, config, rxPin, txPin)
+			_convert(values[1], Type.INT, line)
+			rx_pin = _find_pin(values[2], line)
+			tx_pin = _find_pin(values[3], line)
+		elif values.size() == 2:
+			_convert(values[1], Type.INT, line)
+		if has_error():
+			return null
+		if rx_pin.is_empty() or tx_pin.is_empty():
+			_fail(tr("%s has no Serial1: use SoftwareSerial.h instead") % _board_name, line)
+			return null
+		_serial1_port.port_id = "Serial1"
+		_serial1_port.rx_pin = rx_pin
+		_serial1_port.tx_pin = tx_pin
+		_serial1_port.baud_rate = baud
+		if bus_manager != null and not board_id.is_empty() and baud > 0:
+			bus_manager.register_uart_endpoint(
+				board_id, "Serial1", rx_pin, tx_pin, baud,
+				func(bytes: PackedByteArray) -> void: _serial1_port.rx_buf = _append_uart_bytes(_serial1_port.rx_buf, bytes),
+				_on_uart_baud_mismatch.bind("Serial1")
+			)
+		return null
+	if native == Native.SERIAL1_END:
+		_serial1_port.baud_rate = 0
+		if bus_manager != null and not board_id.is_empty():
+			bus_manager.unregister_uart_endpoint(board_id, "Serial1")
+		return null
+	return _call_uart_port_op(_serial1_port, native - Native.SERIAL1_PRINT, values, line)
+
+
+func _call_soft_serial_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.SOFT_SERIAL_NEW:
+		var rx_pin: String = _find_pin(values[1], line)
+		var tx_pin: String = _find_pin(values[2], line)
+		if has_error():
+			return number
+		var port := UartPort.new()
+		port.port_id = "SoftwareSerial_%d" % number
+		port.rx_pin = rx_pin
+		port.tx_pin = tx_pin
+		if number >= _soft_serials.size():
+			_soft_serials.resize(number + 1)
+		_soft_serials[number] = port
+		return number
+	var port: UartPort = _soft_serials[number]
+	var rest: Array = values.slice(1)
+	if native == Native.SOFT_SERIAL_BEGIN:
+		var baud: int = maxi(_convert(rest[0], Type.INT, line), 0)
+		if has_error():
+			return null
+		port.baud_rate = baud
+		if bus_manager != null and not board_id.is_empty() and baud > 0:
+			bus_manager.register_uart_endpoint(
+				board_id, port.port_id, port.rx_pin, port.tx_pin, baud,
+				func(bytes: PackedByteArray) -> void: port.rx_buf = _append_uart_bytes(port.rx_buf, bytes),
+				_on_uart_baud_mismatch.bind(port.port_id)
+			)
+		return null
+	if native == Native.SOFT_SERIAL_END:
+		port.baud_rate = 0
+		if bus_manager != null and not board_id.is_empty():
+			bus_manager.unregister_uart_endpoint(board_id, port.port_id)
+		return null
+	if native == Native.SOFT_SERIAL_LISTEN:
+		return true
+	return _call_uart_port_op(port, native - Native.SOFT_SERIAL_PRINT, rest, line)
+
+
+## Shared print/println/write/available/read/peek/readString/readStringUntil/parseInt/parseFloat
+## for Serial1 and SoftwareSerial. `op_offset` is 0..9 matching PRINT..PARSE_FLOAT.
+func _call_uart_port_op(port: UartPort, op_offset: int, values: Array, line: int) -> Variant:
+	match op_offset:
+		0:  # PRINT
+			var text: String = _printable(values[0], line)
+			if not has_error():
+				_uart_port_transmit(port, text.to_utf8_buffer())
+		1:  # PRINTLN
+			var text: String = (_printable(values[0], line) + "\n") if not values.is_empty() else "\n"
+			if not has_error():
+				_uart_port_transmit(port, text.to_utf8_buffer())
+		2:  # WRITE
+			var bytes: PackedByteArray = _encode_write_bytes(values, line)
+			if has_error():
+				return 0
+			_uart_port_transmit(port, bytes)
+			return bytes.size()
+		3:  # AVAILABLE
+			return port.rx_buf.size()
+		4:  # READ
+			if port.rx_buf.is_empty():
+				return NO_BYTE
+			var b: int = port.rx_buf[0]
+			port.rx_buf = port.rx_buf.slice(1)
+			return b
+		5:  # PEEK
+			return port.rx_buf[0] if not port.rx_buf.is_empty() else NO_BYTE
+		6:  # READ_STRING
+			var all: PackedByteArray = port.rx_buf
+			port.rx_buf = PackedByteArray()
+			return _bytes_to_text(all)
+		7:  # READ_STRING_UNTIL
+			var delim: int = (_convert(values[0], Type.INT, line) as int) & 0xFF
+			var end: int = port.rx_buf.find(delim)
+			var count: int = end if end >= 0 else port.rx_buf.size()
+			var bytes: PackedByteArray = port.rx_buf.slice(0, count)
+			port.rx_buf = port.rx_buf.slice(mini(count + (1 if end >= 0 else 0), port.rx_buf.size()))
+			return _bytes_to_text(bytes)
+		8, 9:  # PARSE_INT, PARSE_FLOAT
+			return _parse_buffer_number(port, op_offset == 9)
+	return null
+
+
+func _uart_port_transmit(port: UartPort, bytes: PackedByteArray) -> void:
+	if bytes.is_empty() or port.baud_rate <= 0 or bus_manager == null or board_id.is_empty() or port.tx_pin.is_empty():
+		return
+	bus_manager.uart_transmit(board_id, port.port_id, port.tx_pin, bytes, port.baud_rate, _get_bus_time_sec())
+
+
+func _append_uart_bytes(target_buf: PackedByteArray, bytes: PackedByteArray) -> PackedByteArray:
+	var out: PackedByteArray = target_buf
+	var room: int = MAX_SERIAL_INPUT - out.size()
+	if room <= 0:
+		return out
+	out.append_array(bytes.slice(0, room) if bytes.size() > room else bytes)
+	return out
+
+
+func _parse_buffer_number(port: UartPort, is_float: bool) -> Variant:
+	var at: int = 0
+	var count: int = port.rx_buf.size()
+	while at < count and not _is_number_part(port.rx_buf[at], is_float, true):
+		at += 1
+	var is_negative: bool = false
+	var has_point: bool = false
+	var number: int = 0
+	var fraction: float = 0.0
+	var scale: float = 1.0
+	var is_first: bool = true
+	while at < count and _is_number_part(port.rx_buf[at], is_float and not has_point, is_first):
+		var code: int = port.rx_buf[at]
+		if code == MINUS:
+			is_negative = true
+		elif code == POINT:
+			has_point = true
+		elif is_float:
+			scale *= 0.1 if has_point else 1.0
+			fraction = fraction + (code - DIGIT_0) * scale if has_point else fraction * 10.0 + code - DIGIT_0
+		else:
+			number = wrapi(number * 10 + code - DIGIT_0, -0x80000000, 0x80000000)
+		is_first = false
+		at += 1
+	port.rx_buf = port.rx_buf.slice(at)
+	if is_float:
+		return -fraction if is_negative else fraction
+	return -number if is_negative else number
+
+
+# ---------------------------------------------------------------------------
+# LedControl.h (MAX7219 8x8 LED Matrix over 3-wire software SPI via BusManager)
+# ---------------------------------------------------------------------------
+func _call_led_control_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.MATRIX_NEW:
+		var din_pin: String = _find_pin(values[1], line)
+		var clk_pin: String = _find_pin(values[2], line)
+		var cs_pin: String = _find_pin(values[3], line)
+		var num_dev: int = clampi(_convert(values[4], Type.INT, line), 1, 8) if values.size() >= 5 else 1
+		if has_error():
+			return number
+		var lc := LedControlState.new()
+		lc.din_pin = din_pin
+		lc.clk_pin = clk_pin
+		lc.cs_pin = cs_pin
+		lc.num_devices = num_dev
+		for _i: int in num_dev:
+			lc.device_rows.append(PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0]))
+		if number >= _led_controls.size():
+			_led_controls.resize(number + 1)
+		_led_controls[number] = lc
+		_set_pin(din_pin, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+		_set_pin(clk_pin, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+		_set_pin(cs_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		if bus_manager != null and not board_id.is_empty():
+			bus_manager.note_spi_pins(board_id, din_pin, "", clk_pin, cs_pin)
+		return number
+	if number < 0 or number >= _led_controls.size() or _led_controls[number] == null:
+		return null
+	var lc: LedControlState = _led_controls[number]
+	match native:
+		Native.MATRIX_DEVICE_COUNT:
+			return lc.num_devices
+		Native.MATRIX_SHUTDOWN:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var status: bool = _is_true(values[2], line)
+			if not has_error() and addr >= 0 and addr < lc.num_devices:
+				_led_control_transfer(lc, addr, LedMatrixBehavior.REG_SHUTDOWN, 0x00 if status else 0x01)
+		Native.MATRIX_INTENSITY:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var level: int = clampi(_convert(values[2], Type.INT, line), 0, LedMatrixBehavior.MAX_INTENSITY)
+			if not has_error() and addr >= 0 and addr < lc.num_devices:
+				_led_control_transfer(lc, addr, LedMatrixBehavior.REG_INTENSITY, level)
+		Native.MATRIX_SCAN_LIMIT:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var limit: int = clampi(_convert(values[2], Type.INT, line), 0, 7)
+			if not has_error() and addr >= 0 and addr < lc.num_devices:
+				_led_control_transfer(lc, addr, LedMatrixBehavior.REG_SCAN_LIMIT, limit)
+		Native.MATRIX_CLEAR:
+			var addr: int = _convert(values[1], Type.INT, line)
+			if not has_error() and addr >= 0 and addr < lc.num_devices:
+				lc.device_rows[addr].fill(0)
+				for r: int in LedMatrixBehavior.GRID_SIZE:
+					_led_control_transfer(lc, addr, LedMatrixBehavior.REG_DIGIT_0 + r, 0x00)
+		Native.MATRIX_SET_LED:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var row: int = _convert(values[2], Type.INT, line)
+			var col: int = _convert(values[3], Type.INT, line)
+			var on: bool = _is_true(values[4], line)
+			if not has_error() and addr >= 0 and addr < lc.num_devices and row >= 0 and row < 8 and col >= 0 and col < 8:
+				var mask: int = 0x80 >> col
+				var cur: int = int(lc.device_rows[addr][row])
+				cur = (cur | mask) if on else (cur & ~mask)
+				lc.device_rows[addr][row] = cur & 0xFF
+				_led_control_transfer(lc, addr, LedMatrixBehavior.REG_DIGIT_0 + row, cur)
+		Native.MATRIX_SET_ROW:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var row: int = _convert(values[2], Type.INT, line)
+			var val: int = _convert(values[3], Type.INT, line) & 0xFF
+			if not has_error() and addr >= 0 and addr < lc.num_devices and row >= 0 and row < 8:
+				lc.device_rows[addr][row] = val
+				_led_control_transfer(lc, addr, LedMatrixBehavior.REG_DIGIT_0 + row, val)
+		Native.MATRIX_SET_COL:
+			var addr: int = _convert(values[1], Type.INT, line)
+			var col: int = _convert(values[2], Type.INT, line)
+			var val: int = _convert(values[3], Type.INT, line) & 0xFF
+			if not has_error() and addr >= 0 and addr < lc.num_devices and col >= 0 and col < 8:
+				var mask: int = 0x80 >> col
+				for r: int in LedMatrixBehavior.GRID_SIZE:
+					var on: bool = ((val >> (7 - r)) & 1) != 0
+					var cur: int = int(lc.device_rows[addr][r])
+					cur = (cur | mask) if on else (cur & ~mask)
+					lc.device_rows[addr][r] = cur & 0xFF
+					_led_control_transfer(lc, addr, LedMatrixBehavior.REG_DIGIT_0 + r, cur)
+	return null
+
+
+## Sends one 16-bit MAX7219 packet [reg, data] over BusManager.spi_transfer() with active-LOW CS,
+## so electrical DIN/CLK/CS/GND verification and LiveBusDecoder SPI annotations work identically.
+func _led_control_transfer(lc: LedControlState, addr: int, reg: int, val: int) -> void:
+	if addr != 0 or bus_manager == null or board_id.is_empty():
+		return
+	_set_pin(lc.cs_pin, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+	var t_sec: float = _get_bus_time_sec()
+	bus_manager.spi_transfer(
+		board_id, lc.din_pin, "", lc.clk_pin, lc.cs_pin,
+		reg & 0xFF, BusManager.DEFAULT_SPI_CLOCK_HZ, 0, 1, t_sec
+	)
+	bus_manager.spi_transfer(
+		board_id, lc.din_pin, "", lc.clk_pin, lc.cs_pin,
+		val & 0xFF, BusManager.DEFAULT_SPI_CLOCK_HZ, 0, 1, t_sec
+	)
+	_set_pin(lc.cs_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+	state_dirty = true
+
+
+# ---------------------------------------------------------------------------
+# TM1637Display.h (4-digit 7-segment over proprietary 2-wire CLK/DIO, non-I2C)
+# ---------------------------------------------------------------------------
+const TM1637_DIGITS: PackedByteArray = [
+	0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07,
+	0x7F, 0x6F, 0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71,
+]
+const TM1637_MINUS_SEG: int = 0x40
+
+
+func _call_tm1637_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.TM1637_NEW:
+		var clk_pin: String = _find_pin(values[1], line)
+		var dio_pin: String = _find_pin(values[2], line)
+		if has_error():
+			return number
+		var tm := Tm1637State.new()
+		tm.clk_pin = clk_pin
+		tm.dio_pin = dio_pin
+		if number >= _tm1637s.size():
+			_tm1637s.resize(number + 1)
+		_tm1637s[number] = tm
+		_set_pin(clk_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		_set_pin(dio_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		return number
+	if native == Native.TM1637_ENCODE_DIGIT:
+		var digit: int = _convert(values[1], Type.INT, line) & 0x0F
+		return int(TM1637_DIGITS[digit])
+	if number < 0 or number >= _tm1637s.size() or _tm1637s[number] == null:
+		return null
+	var tm: Tm1637State = _tm1637s[number]
+	match native:
+		Native.TM1637_BRIGHTNESS:
+			var level: int = clampi(_convert(values[1], Type.INT, line), 0, Tm1637Behavior.MAX_BRIGHTNESS)
+			var on: bool = true if values.size() < 3 else _is_true(values[2], line)
+			if not has_error():
+				tm.brightness = level
+				tm.display_on = on
+				_tm1637_push(tm)
+		Native.TM1637_CLEAR:
+			tm.segments = PackedByteArray([0, 0, 0, 0])
+			_tm1637_push(tm)
+		Native.TM1637_SET_SEGMENTS:
+			var raw_arr: Variant = values[1]
+			if not raw_arr is Array:
+				return null
+			var arr: Array = raw_arr
+			var length: int = arr.size() if values.size() < 3 else _convert(values[2], Type.INT, line)
+			var pos: int = 0 if values.size() < 4 else _convert(values[3], Type.INT, line)
+			if has_error():
+				return null
+			pos = clampi(pos, 0, Tm1637Behavior.DIGIT_COUNT - 1)
+			length = clampi(length, 0, mini(arr.size(), Tm1637Behavior.DIGIT_COUNT - pos))
+			for i: int in length:
+				tm.segments[pos + i] = int(arr[i]) & 0xFF
+			_tm1637_push(tm)
+		Native.TM1637_SHOW_DEC:
+			var num: int = _convert(values[1], Type.INT, line)
+			var leading_zero: bool = false if values.size() < 3 else _is_true(values[2], line)
+			var length: int = 4 if values.size() < 4 else _convert(values[3], Type.INT, line)
+			var pos: int = 0 if values.size() < 5 else _convert(values[4], Type.INT, line)
+			if not has_error():
+				_tm1637_show_dec(tm, num, 0, leading_zero, length, pos)
+		Native.TM1637_SHOW_DEC_EX:
+			var num: int = _convert(values[1], Type.INT, line)
+			var dots: int = 0 if values.size() < 3 else (_convert(values[2], Type.INT, line) & 0xFF)
+			var leading_zero: bool = false if values.size() < 4 else _is_true(values[3], line)
+			var length: int = 4 if values.size() < 5 else _convert(values[4], Type.INT, line)
+			var pos: int = 0 if values.size() < 6 else _convert(values[5], Type.INT, line)
+			if not has_error():
+				_tm1637_show_dec(tm, num, dots, leading_zero, length, pos)
+	return null
+
+
+func _tm1637_show_dec(
+	tm: Tm1637State, num: int, dots: int, leading_zero: bool, raw_length: int, raw_pos: int
+) -> void:
+	var pos: int = clampi(raw_pos, 0, Tm1637Behavior.DIGIT_COUNT - 1)
+	var length: int = clampi(raw_length, 1, Tm1637Behavior.DIGIT_COUNT - pos)
+	var buf := PackedByteArray()
+	buf.resize(length)
+	buf.fill(0)
+	var negative: bool = num < 0
+	var n: int = absi(num)
+	if n == 0:
+		if leading_zero:
+			buf.fill(TM1637_DIGITS[0])
+		else:
+			buf[length - 1] = TM1637_DIGITS[0]
+	else:
+		var first_non_blank: int = length - 1
+		for i: int in range(length - 1, -1, -1):
+			if n > 0:
+				buf[i] = TM1637_DIGITS[n % 10]
+				first_non_blank = i
+				@warning_ignore("integer_division")
+				n = n / 10
+			elif leading_zero:
+				buf[i] = TM1637_DIGITS[0]
+			else:
+				buf[i] = 0x00
+		if negative:
+			var sign_idx: int = 0 if (leading_zero or first_non_blank == 0) else (first_non_blank - 1)
+			buf[sign_idx] = TM1637_MINUS_SEG
+	# Apply avishorp/TM1637Display dots bitmask (0x80=d0, 0x40=d1/colon, 0x20=d2, 0x10=d3)
+	var dmask: int = dots & 0xFF
+	for i: int in length:
+		if (dmask & 0x80) != 0:
+			buf[i] = int(buf[i]) | 0x80
+		dmask = (dmask << 1) & 0xFF
+	for i: int in length:
+		tm.segments[pos + i] = buf[i]
+	_tm1637_push(tm)
+
+
+func _tm1637_push(tm: Tm1637State) -> void:
+	if bus_manager == null or board_id.is_empty():
+		return
+	bus_manager.tm1637_update(board_id, tm.clk_pin, tm.dio_pin, tm.segments, tm.brightness, tm.display_on)
+	state_dirty = true
+
+
+# ---------------------------------------------------------------------------
+# LiquidCrystal_I2C.h (16x2 character LCD routed over real BusManager I2C)
+# ---------------------------------------------------------------------------
+func _call_lcd_i2c_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.LCD_NEW:
+		var addr: int = _convert(values[1], Type.INT, line) & 0x7F
+		var cols: int = Lcd16x2Behavior.COLS if values.size() < 3 else clampi(_convert(values[2], Type.INT, line), 1, 20)
+		var rows: int = Lcd16x2Behavior.ROWS if values.size() < 4 else clampi(_convert(values[3], Type.INT, line), 1, 4)
+		if has_error():
+			return number
+		var lcd := LcdI2cState.new()
+		lcd.address = addr
+		lcd.cols = cols
+		lcd.rows = rows
+		if number >= _lcd_i2cs.size():
+			_lcd_i2cs.resize(number + 1)
+		_lcd_i2cs[number] = lcd
+		return number
+	if number < 0 or number >= _lcd_i2cs.size() or _lcd_i2cs[number] == null:
+		return null
+	var lcd: LcdI2cState = _lcd_i2cs[number]
+	match native:
+		Native.LCD_INIT:
+			if values.size() >= 3:
+				lcd.cols = clampi(_convert(values[1], Type.INT, line), 1, 20)
+				lcd.rows = clampi(_convert(values[2], Type.INT, line), 1, 4)
+			lcd.cursor_col = 0
+			lcd.cursor_row = 0
+			lcd.display_on = true
+			_ensure_wire_pins()
+			if bus_manager != null and not board_id.is_empty():
+				bus_manager.note_i2c_pins(board_id, _wire_sda_pin, _wire_scl_pin)
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_INIT]), true)
+		Native.LCD_BACKLIGHT:
+			lcd.backlight_on = true
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_BACKLIGHT, 1]), true)
+		Native.LCD_NO_BACKLIGHT:
+			lcd.backlight_on = false
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_BACKLIGHT, 0]), true)
+		Native.LCD_SET_BACKLIGHT:
+			var on: bool = _is_true(values[1], line)
+			if not has_error():
+				lcd.backlight_on = on
+				_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_BACKLIGHT, 1 if on else 0]), true)
+		Native.LCD_CLEAR:
+			lcd.cursor_col = 0
+			lcd.cursor_row = 0
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_CLEAR]), false)
+		Native.LCD_HOME:
+			lcd.cursor_col = 0
+			lcd.cursor_row = 0
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_HOME]), false)
+		Native.LCD_SET_CURSOR:
+			var col: int = clampi(_convert(values[1], Type.INT, line), 0, Lcd16x2Behavior.COLS - 1)
+			var row: int = clampi(_convert(values[2], Type.INT, line), 0, Lcd16x2Behavior.ROWS - 1)
+			if not has_error():
+				lcd.cursor_col = col
+				lcd.cursor_row = row
+				_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_CURSOR, col, row]), false)
+		Native.LCD_PRINT, Native.LCD_PRINTLN:
+			var text: String = "" if values.size() < 2 else _printable(values[1], line)
+			if native == Native.LCD_PRINTLN:
+				text += "\n"
+			if not has_error():
+				var pkt := PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_PRINT])
+				pkt.append_array(text.to_utf8_buffer())
+				_lcd_send_i2c(lcd, pkt, false)
+		Native.LCD_WRITE:
+			var b: int = _convert(values[1], Type.INT, line) & 0xFF
+			if not has_error():
+				_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_WRITE, b]), false)
+				return 1
+			return 0
+		Native.LCD_CREATE_CHAR:
+			var slot: int = _convert(values[1], Type.INT, line) & 0x07
+			var raw_arr: Variant = values[2]
+			if not has_error() and raw_arr is Array:
+				var arr: Array = raw_arr
+				var pkt := PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_CREATE_CHAR, slot])
+				for i: int in 8:
+					pkt.append((int(arr[i]) & 0x1F) if i < arr.size() else 0)
+				_lcd_send_i2c(lcd, pkt, false)
+		Native.LCD_DISPLAY:
+			lcd.display_on = true
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_DISPLAY, 1]), false)
+		Native.LCD_NO_DISPLAY:
+			lcd.display_on = false
+			_lcd_send_i2c(lcd, PackedByteArray([Lcd16x2Behavior.CMD_PREFIX, Lcd16x2Behavior.CMD_DISPLAY, 0]), false)
+	return null
+
+
+func _lcd_send_i2c(lcd: LcdI2cState, payload: PackedByteArray, affects_load: bool) -> void:
+	if bus_manager == null or board_id.is_empty():
+		return
+	_ensure_wire_pins()
+	bus_manager.i2c_write(
+		board_id, _wire_sda_pin, _wire_scl_pin, lcd.address, payload, true, _wire_clock_hz, _get_bus_time_sec()
+	)
+	if affects_load:
+		state_dirty = true
+
+
+# ---------------------------------------------------------------------------
+# Adafruit_ST7735.h / TFT.h (160x128 RGB565 SPI TFT via BusManager.spi_transfer)
+# ---------------------------------------------------------------------------
+func _call_tft_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.TFT_COLOR565:
+		var r: int = _convert(values[1], Type.INT, line)
+		var g: int = _convert(values[2], Type.INT, line)
+		var b: int = _convert(values[3], Type.INT, line)
+		return TftSpiBehavior.color565(r, g, b) if not has_error() else 0
+	var number: int = int(values[0])
+	if native == Native.TFT_NEW:
+		var is_alias: bool = int(values[1]) != 0
+		var cs_pin: String = _find_pin(values[2], line)
+		var dc_pin: String = _find_pin(values[3], line)
+		var rst_pin: String = ""
+		var mosi_pin: String = ""
+		var sck_pin: String = ""
+		var use_sw: bool = false
+		if values.size() == 5:
+			var rst_val: Variant = values[4]
+			if not ((rst_val is int or rst_val is float) and int(rst_val) < 0):
+				rst_pin = _find_pin(rst_val, line)
+		elif values.size() == 7:
+			use_sw = true
+			mosi_pin = _find_pin(values[4], line)
+			sck_pin = _find_pin(values[5], line)
+			var rst_val: Variant = values[6]
+			if not ((rst_val is int or rst_val is float) and int(rst_val) < 0):
+				rst_pin = _find_pin(rst_val, line)
+		if has_error():
+			return number
+		var tft := TftState.new()
+		tft.cs_pin = cs_pin
+		tft.dc_pin = dc_pin
+		tft.rst_pin = rst_pin
+		tft.mosi_pin = mosi_pin
+		tft.sck_pin = sck_pin
+		tft.use_sw_spi = use_sw
+		tft.is_tft_alias = is_alias
+		tft.rotation = 1 if is_alias else 0
+		if number >= _tfts.size():
+			_tfts.resize(number + 1)
+		_tfts[number] = tft
+		_set_pin(cs_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		_set_pin(dc_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		if not rst_pin.is_empty():
+			_set_pin(rst_pin, {"mode": MODE_OUTPUT, "value": 1, "pwm": -1})
+		if use_sw:
+			_set_pin(mosi_pin, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+			_set_pin(sck_pin, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+		return number
+	if number < 0 or number >= _tfts.size() or _tfts[number] == null:
+		return null
+	var tft: TftState = _tfts[number]
+	match native:
+		Native.TFT_INIT:
+			tft.rotation = 1 if tft.is_tft_alias else 0
+			tft.cursor_x = 0
+			tft.cursor_y = 0
+			var mosi_sck: Array[String] = _tft_resolve_spi_pins(tft)
+			if bus_manager != null and not board_id.is_empty():
+				bus_manager.note_spi_pins(board_id, mosi_sck[0], "", mosi_sck[1], tft.cs_pin)
+			_tft_send_spi(tft, 0x11, PackedByteArray([0x29]), { "op": "init", "rotation": tft.rotation })
+		Native.TFT_SET_ROTATION:
+			var r: int = _convert(values[1], Type.INT, line) & 3
+			if not has_error():
+				tft.rotation = r
+				_tft_send_spi(tft, 0x36, PackedByteArray([r]), { "op": "rotation", "r": r })
+		Native.TFT_WIDTH:
+			return TftSpiBehavior.NATIVE_H if (tft.rotation & 1) == 1 else TftSpiBehavior.NATIVE_W
+		Native.TFT_HEIGHT:
+			return TftSpiBehavior.NATIVE_W if (tft.rotation & 1) == 1 else TftSpiBehavior.NATIVE_H
+		Native.TFT_INVERT_DISPLAY:
+			var inv: bool = _is_true(values[1], line)
+			if not has_error():
+				_tft_send_spi(tft, 0x21 if inv else 0x20, PackedByteArray(), { "op": "invert", "inv": inv })
+		Native.TFT_FILL_SCREEN:
+			var col: int = _convert(values[1], Type.INT, line) & 0xFFFF
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "fill_screen", "color": col })
+		Native.TFT_BACKGROUND:
+			var col: int = 0
+			if values.size() == 2:
+				col = _convert(values[1], Type.INT, line) & 0xFFFF
+			elif values.size() >= 4:
+				col = TftSpiBehavior.color565(
+					_convert(values[1], Type.INT, line),
+					_convert(values[2], Type.INT, line),
+					_convert(values[3], Type.INT, line)
+				)
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "fill_screen", "color": col })
+		Native.TFT_DRAW_PIXEL:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var col: int = _convert(values[3], Type.INT, line) & 0xFFFF
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "pixel", "x": x, "y": y, "color": col })
+		Native.TFT_DRAW_FAST_HLINE:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var w: int = _convert(values[3], Type.INT, line)
+			var col: int = _convert(values[4], Type.INT, line) & 0xFFFF
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "hline", "x": x, "y": y, "w": w, "color": col })
+		Native.TFT_DRAW_FAST_VLINE:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var h: int = _convert(values[3], Type.INT, line)
+			var col: int = _convert(values[4], Type.INT, line) & 0xFFFF
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "vline", "x": x, "y": y, "h": h, "color": col })
+		Native.TFT_DRAW_LINE:
+			var x0: int = _convert(values[1], Type.INT, line)
+			var y0: int = _convert(values[2], Type.INT, line)
+			var x1: int = _convert(values[3], Type.INT, line)
+			var y1: int = _convert(values[4], Type.INT, line)
+			var col: int = _convert(values[5], Type.INT, line) & 0xFFFF
+			if not has_error():
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": "line", "x0": x0, "y0": y0, "x1": x1, "y1": y1, "color": col })
+		Native.TFT_DRAW_RECT, Native.TFT_FILL_RECT:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var w: int = _convert(values[3], Type.INT, line)
+			var h: int = _convert(values[4], Type.INT, line)
+			var col: int = _convert(values[5], Type.INT, line) & 0xFFFF
+			if not has_error():
+				var op_name: String = "fill_rect" if native == Native.TFT_FILL_RECT else "rect"
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": op_name, "x": x, "y": y, "w": w, "h": h, "color": col })
+		Native.TFT_DRAW_ROUND_RECT, Native.TFT_FILL_ROUND_RECT:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var w: int = _convert(values[3], Type.INT, line)
+			var h: int = _convert(values[4], Type.INT, line)
+			var r: int = _convert(values[5], Type.INT, line)
+			var col: int = _convert(values[6], Type.INT, line) & 0xFFFF
+			if not has_error():
+				var op_name: String = "fill_round_rect" if native == Native.TFT_FILL_ROUND_RECT else "round_rect"
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": op_name, "x": x, "y": y, "w": w, "h": h, "r": r, "color": col })
+		Native.TFT_DRAW_CIRCLE, Native.TFT_FILL_CIRCLE:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var r: int = _convert(values[3], Type.INT, line)
+			var col: int = _convert(values[4], Type.INT, line) & 0xFFFF
+			if not has_error():
+				var op_name: String = "fill_circle" if native == Native.TFT_FILL_CIRCLE else "circle"
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), { "op": op_name, "x": x, "y": y, "r": r, "color": col })
+		Native.TFT_DRAW_TRIANGLE, Native.TFT_FILL_TRIANGLE:
+			var x0: int = _convert(values[1], Type.INT, line)
+			var y0: int = _convert(values[2], Type.INT, line)
+			var x1: int = _convert(values[3], Type.INT, line)
+			var y1: int = _convert(values[4], Type.INT, line)
+			var x2: int = _convert(values[5], Type.INT, line)
+			var y2: int = _convert(values[6], Type.INT, line)
+			var col: int = _convert(values[7], Type.INT, line) & 0xFFFF
+			if not has_error():
+				var op_name: String = "fill_triangle" if native == Native.TFT_FILL_TRIANGLE else "triangle"
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(col >> 8) & 0xFF, col & 0xFF]), {
+					"op": op_name, "x0": x0, "y0": y0, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "color": col,
+				})
+		Native.TFT_SET_CURSOR:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			if not has_error():
+				tft.cursor_x = x
+				tft.cursor_y = y
+		Native.TFT_SET_TEXT_COLOR:
+			var fg: int = _convert(values[1], Type.INT, line) & 0xFFFF
+			var bg: int = -1 if values.size() < 3 else (_convert(values[2], Type.INT, line) & 0xFFFF)
+			if not has_error():
+				tft.text_fg = fg
+				tft.text_bg = bg
+		Native.TFT_SET_TEXT_SIZE:
+			var s: int = _convert(values[1], Type.INT, line)
+			if not has_error():
+				tft.text_size = maxi(s, 1)
+		Native.TFT_SET_TEXT_WRAP:
+			var w: bool = _is_true(values[1], line)
+			if not has_error():
+				tft.text_wrap = w
+		Native.TFT_PRINT, Native.TFT_PRINTLN:
+			var text: String = "" if values.size() < 2 else _printable(values[1], line)
+			if native == Native.TFT_PRINTLN:
+				text += "\n"
+			if not has_error():
+				var sx: int = tft.cursor_x
+				var sy: int = tft.cursor_y
+				_tft_advance_cursor(tft, text)
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.text_fg >> 8) & 0xFF, tft.text_fg & 0xFF]), {
+					"op": "text", "text": text, "x": sx, "y": sy,
+					"size": tft.text_size, "fg": tft.text_fg, "bg": tft.text_bg, "wrap": tft.text_wrap,
+				})
+		Native.TFT_STROKE:
+			var col: int = TftSpiBehavior.color565(
+				_convert(values[1], Type.INT, line), _convert(values[2], Type.INT, line), _convert(values[3], Type.INT, line)
+			)
+			if not has_error():
+				tft.stroke_enabled = true
+				tft.stroke_color = col
+				tft.text_fg = col
+		Native.TFT_NO_STROKE:
+			tft.stroke_enabled = false
+		Native.TFT_FILL:
+			var col: int = TftSpiBehavior.color565(
+				_convert(values[1], Type.INT, line), _convert(values[2], Type.INT, line), _convert(values[3], Type.INT, line)
+			)
+			if not has_error():
+				tft.fill_enabled = true
+				tft.fill_color = col
+		Native.TFT_NO_FILL:
+			tft.fill_enabled = false
+		Native.TFT_TEXT:
+			var txt: String = _printable(values[1], line)
+			var x: int = _convert(values[2], Type.INT, line)
+			var y: int = _convert(values[3], Type.INT, line)
+			if not has_error() and tft.stroke_enabled:
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.stroke_color >> 8) & 0xFF, tft.stroke_color & 0xFF]), {
+					"op": "text", "text": txt, "x": x, "y": y,
+					"size": tft.text_size, "fg": tft.stroke_color, "bg": -1, "wrap": tft.text_wrap,
+				})
+		Native.TFT_RECT_ALIAS:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var w: int = _convert(values[3], Type.INT, line)
+			var h: int = _convert(values[4], Type.INT, line)
+			if not has_error():
+				if tft.fill_enabled:
+					_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.fill_color >> 8) & 0xFF, tft.fill_color & 0xFF]), {
+						"op": "fill_rect", "x": x, "y": y, "w": w, "h": h, "color": tft.fill_color,
+					})
+				if tft.stroke_enabled:
+					_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.stroke_color >> 8) & 0xFF, tft.stroke_color & 0xFF]), {
+						"op": "rect", "x": x, "y": y, "w": w, "h": h, "color": tft.stroke_color,
+					})
+		Native.TFT_LINE_ALIAS:
+			var x0: int = _convert(values[1], Type.INT, line)
+			var y0: int = _convert(values[2], Type.INT, line)
+			var x1: int = _convert(values[3], Type.INT, line)
+			var y1: int = _convert(values[4], Type.INT, line)
+			if not has_error() and tft.stroke_enabled:
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.stroke_color >> 8) & 0xFF, tft.stroke_color & 0xFF]), {
+					"op": "line", "x0": x0, "y0": y0, "x1": x1, "y1": y1, "color": tft.stroke_color,
+				})
+		Native.TFT_CIRCLE_ALIAS:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			var r: int = _convert(values[3], Type.INT, line)
+			if not has_error():
+				if tft.fill_enabled:
+					_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.fill_color >> 8) & 0xFF, tft.fill_color & 0xFF]), {
+						"op": "fill_circle", "x": x, "y": y, "r": r, "color": tft.fill_color,
+					})
+				if tft.stroke_enabled:
+					_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.stroke_color >> 8) & 0xFF, tft.stroke_color & 0xFF]), {
+						"op": "circle", "x": x, "y": y, "r": r, "color": tft.stroke_color,
+					})
+		Native.TFT_POINT_ALIAS:
+			var x: int = _convert(values[1], Type.INT, line)
+			var y: int = _convert(values[2], Type.INT, line)
+			if not has_error() and tft.stroke_enabled:
+				_tft_send_spi(tft, 0x2C, PackedByteArray([(tft.stroke_color >> 8) & 0xFF, tft.stroke_color & 0xFF]), {
+					"op": "pixel", "x": x, "y": y, "color": tft.stroke_color,
+				})
+	return null
+
+
+func _tft_advance_cursor(tft: TftState, text: String) -> void:
+	var step_x: int = OledFont.CELL.x * tft.text_size
+	var step_y: int = OledFont.CELL.y * tft.text_size
+	var lw: int = TftSpiBehavior.NATIVE_H if (tft.rotation & 1) == 1 else TftSpiBehavior.NATIVE_W
+	for i: int in text.length():
+		var code: int = text.unicode_at(i)
+		if code == 13:
+			continue
+		if code == 10:
+			tft.cursor_x = 0
+			tft.cursor_y += step_y
+			continue
+		if tft.text_wrap and tft.cursor_x + step_x > lw:
+			tft.cursor_x = 0
+			tft.cursor_y += step_y
+		tft.cursor_x += step_x
+
+
+func _tft_resolve_spi_pins(tft: TftState) -> Array[String]:
+	if tft.use_sw_spi:
+		return [tft.mosi_pin, tft.sck_pin]
+	if not _spi_active:
+		_ensure_spi_pins()
+	return [_spi_mosi_pin, _spi_sck_pin]
+
+
+func _tft_send_spi(tft: TftState, opcode: int, param_bytes: PackedByteArray, draw_cmd: Dictionary) -> void:
+	if bus_manager == null or board_id.is_empty():
+		return
+	var mosi_sck: Array[String] = _tft_resolve_spi_pins(tft)
+	if mosi_sck[0].is_empty() or mosi_sck[1].is_empty():
+		return
+	# Temporarily pull CS LOW for the SPI transaction without marking steady-state pin state dirty
+	var prev_cs: Variant = _pin_states.get(tft.cs_pin, null)
+	_pin_states[tft.cs_pin] = {"mode": MODE_OUTPUT, "value": 0, "pwm": -1}
+	bus_manager.tft_dispatch(
+		board_id, mosi_sck[0], mosi_sck[1], tft.cs_pin, tft.dc_pin,
+		opcode, param_bytes, draw_cmd, _spi_clock_hz, _get_bus_time_sec()
+	)
+	if prev_cs != null:
+		_pin_states[tft.cs_pin] = prev_cs
+	else:
+		_pin_states[tft.cs_pin] = {"mode": MODE_OUTPUT, "value": 1, "pwm": -1}

@@ -6,6 +6,7 @@ extends RefCounted
 const PRESET_IDS: PackedStringArray = [
 	"blink", "button_led", "pot_dimmer", "oled_hello", "temp_monitor", "servo_sweep",
 	"ultrasonic_alert", "joystick_game", "strip_rainbow", "night_alarm", "digit_counter",
+	"matrix_icon", "tm1637_clock", "ring_spinner", "lcd_status", "tft_dashboard",
 ]
 const PRESET_NAMES: Dictionary = {
 	"blink": "Blink",
@@ -19,6 +20,11 @@ const PRESET_NAMES: Dictionary = {
 	"strip_rainbow": "WS2812B Rainbow",
 	"night_alarm": "LDR + PIR Alarm",
 	"digit_counter": "7-Segment Counter",
+	"matrix_icon": "8×8 Matrix Icon",
+	"tm1637_clock": "TM1637 4-Digit Clock",
+	"ring_spinner": "WS2812B 12-LED Ring Spinner",
+	"lcd_status": "16×2 LCD Status",
+	"tft_dashboard": "1.8\" TFT Dashboard",
 }
 
 ## Component pin IDs used by the presets, per board.
@@ -56,6 +62,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "GPIO15",
 		"seg_f": "GPIO16",
 		"seg_g": "GPIO17",
+		"matrix_din": "GPIO11_MOSI",
+		"matrix_clk": "GPIO12_SCK",
+		"matrix_cs": "GPIO10_CS",
+		"tm_clk": "GPIO4",
+		"tm_dio": "GPIO5",
+		"ring": "GPIO5",
+		"tft_cs": "GPIO10_CS",
+		"tft_dc": "GPIO4",
+		"tft_rst": "GPIO5",
 	},
 	"esp32_wroom_32": {
 		"builtin_led": "GPIO2",
@@ -83,6 +98,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "GPIO25",
 		"seg_f": "GPIO33",
 		"seg_g": "GPIO32",
+		"matrix_din": "GPIO23_MOSI",
+		"matrix_clk": "GPIO18_SCK",
+		"matrix_cs": "GPIO5_CS",
+		"tm_clk": "GPIO25",
+		"tm_dio": "GPIO26",
+		"ring": "GPIO13_MOSI",
+		"tft_cs": "GPIO5_CS",
+		"tft_dc": "GPIO25",
+		"tft_rst": "GPIO26",
 	},
 	"esp32_c3_supermini": {
 		"builtin_led": "GPIO8",
@@ -110,6 +134,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "GPIO5_MISO",
 		"seg_f": "GPIO6_MOSI",
 		"seg_g": "GPIO7_CS",
+		"matrix_din": "GPIO6_MOSI",
+		"matrix_clk": "GPIO4_SCK",
+		"matrix_cs": "GPIO7_CS",
+		"tm_clk": "GPIO4_SCK",
+		"tm_dio": "GPIO5_MISO",
+		"ring": "GPIO10",
+		"tft_cs": "GPIO7_CS",
+		"tft_dc": "GPIO3_ADC",
+		"tft_rst": "GPIO10",
 	},
 	"stm32_bluepill": {
 		"builtin_led": "PC13",
@@ -137,6 +170,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "PA6_MISO",
 		"seg_f": "PA7_MOSI",
 		"seg_g": "PB0",
+		"matrix_din": "PA7_MOSI",
+		"matrix_clk": "PA5_SCK",
+		"matrix_cs": "PA4_NSS",
+		"tm_clk": "PB12",
+		"tm_dio": "PB13",
+		"ring": "PA8",
+		"tft_cs": "PA4_NSS",
+		"tft_dc": "PB0",
+		"tft_rst": "PB12",
 	},
 	"arduino_nano": {
 		"builtin_led": "D13",
@@ -164,6 +206,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "D9",
 		"seg_f": "D10",
 		"seg_g": "D11",
+		"matrix_din": "D11",
+		"matrix_clk": "D13",
+		"matrix_cs": "D10",
+		"tm_clk": "D2",
+		"tm_dio": "D3",
+		"ring": "D6",
+		"tft_cs": "D10",
+		"tft_dc": "D9",
+		"tft_rst": "D8",
 	},
 	"arduino_uno": {
 		"builtin_led": "D13",
@@ -191,6 +242,15 @@ const BOARD_PINS: Dictionary = {
 		"seg_e": "D9",
 		"seg_f": "D10",
 		"seg_g": "D11",
+		"matrix_din": "D11",
+		"matrix_clk": "D13",
+		"matrix_cs": "D10",
+		"tm_clk": "D2",
+		"tm_dio": "D3",
+		"ring": "D6",
+		"tft_cs": "D10",
+		"tft_dc": "D9",
+		"tft_rst": "D8",
 	},
 }
 
@@ -560,6 +620,222 @@ void loop() {
 }
 """
 
+const MATRIX_ICON_CODE: String = """// 8x8 Matrix Icon - {board}
+// MAX7219 8x8 LED Matrix: VCC to 5V, GND to GND,
+// DIN to {matrix_din_id}, CLK to {matrix_clk_id}, CS to {matrix_cs_id}
+#include <LedControl.h>
+
+const int DIN_PIN = {matrix_din};  // {matrix_din_id}
+const int CLK_PIN = {matrix_clk};  // {matrix_clk_id}
+const int CS_PIN = {matrix_cs};  // {matrix_cs_id}
+
+LedControl lc(DIN_PIN, CLK_PIN, CS_PIN, 1);
+
+const byte HEART[8] = {
+  0x00, 0x66, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C, 0x18
+};
+const byte SMILE[8] = {
+  0x3C, 0x42, 0xA5, 0x81, 0xA5, 0x99, 0x42, 0x3C
+};
+
+bool showHeart = true;
+
+void drawSprite(const byte sprite[8]) {
+  for (int row = 0; row < 8; row++) {
+    lc.setRow(0, row, sprite[row]);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  lc.shutdown(0, false);
+  lc.setIntensity(0, 8);
+  lc.clearDisplay(0);
+  Serial.println("8x8 Matrix ready");
+}
+
+void loop() {
+  if (showHeart) {
+    drawSprite(HEART);
+  } else {
+    drawSprite(SMILE);
+  }
+  showHeart = !showHeart;
+  delay(800);
+}
+"""
+
+const TM1637_CLOCK_CODE: String = """// TM1637 4-Digit Clock - {board}
+// TM1637 4-Digit Display: VCC to {supply_id}, GND to GND,
+// CLK to {tm_clk_id}, DIO to {tm_dio_id} (2-wire serial, not I2C)
+#include <TM1637Display.h>
+
+const int CLK_PIN = {tm_clk};  // {tm_clk_id}
+const int DIO_PIN = {tm_dio};  // {tm_dio_id}
+
+TM1637Display display(CLK_PIN, DIO_PIN);
+
+int minutes = 12;
+int seconds = 0;
+bool colonOn = true;
+
+void setup() {
+  Serial.begin(115200);
+  display.setBrightness(5, true);
+  display.clear();
+  Serial.println("TM1637 ready");
+}
+
+void loop() {
+  int value = minutes * 100 + seconds;
+  int dots = 0;
+  if (colonOn) {
+    dots = 0x40;
+  }
+  display.showNumberDecEx(value, dots, true);
+  colonOn = !colonOn;
+  if (colonOn) {
+    seconds = (seconds + 1) % 60;
+    if (seconds == 0) {
+      minutes = (minutes + 1) % 24;
+    }
+  }
+  delay(500);
+}
+"""
+
+const RING_SPINNER_CODE: String = """// WS2812B 12-LED Ring Spinner - {board}
+// WS2812B 12-LED Ring: VCC to 5V, GND to GND, DIN to {ring_id}
+// Optional cascade: wire DOUT to the next ring or strip DIN (share GND)
+#include <Adafruit_NeoPixel.h>
+
+const int RING_PIN = {ring};  // {ring_id}
+const int LEDS = 12;
+const int BRIGHTNESS = 80;  // of 255: 12 full-white LEDs draw 720 mA
+
+Adafruit_NeoPixel ring(LEDS, RING_PIN, NEO_GRB + NEO_KHZ800);
+int head = 0;
+int hue = 0;
+
+void setup() {
+  Serial.begin(115200);
+  ring.begin();
+  ring.setBrightness(BRIGHTNESS);
+  ring.show();
+  Serial.println("WS2812B Ring ready");
+}
+
+void loop() {
+  ring.clear();
+  for (int trail = 0; trail < 4; trail++) {
+    int idx = (head - trail + LEDS) % LEDS;
+    int val = 255 - trail * 60;
+    ring.setPixelColor(idx, ring.ColorHSV((hue + idx * 16) * 256L, 255, val));
+  }
+  ring.show();
+  head = (head + 1) % LEDS;
+  hue = (hue + 6) % 256;
+  delay(60);
+}
+"""
+
+const LCD_STATUS_CODE: String = """// 16x2 LCD Status - {board}
+// 16x2 Character LCD (I2C): VCC to 5V, GND to GND,
+// SDA to {sda_id}, SCL to {scl_id} (default address 0x27)
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+byte HEART_ICON[8] = {
+  0b00000,
+  0b01010,
+  0b11111,
+  0b11111,
+  0b01110,
+  0b00100,
+  0b00000,
+  0b00000
+};
+
+int ticks = 0;
+
+void setup() {
+  Serial.begin(115200);
+  lcd.init();
+  lcd.backlight();
+  lcd.createChar(0, HEART_ICON);
+  lcd.setCursor(0, 0);
+  lcd.print("MicroLab 3D ");
+  lcd.write(0);
+  Serial.println("LCD 16x2 ready");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print("Uptime: ");
+  lcd.print(ticks);
+  lcd.print("s   ");
+  ticks++;
+  delay(1000);
+}
+"""
+
+const TFT_DASHBOARD_CODE: String = """// 1.8" TFT Dashboard - {board}
+// 1.8" Color SPI TFT (160x128): VCC to {supply_id}, GND to GND,
+// SCK to {matrix_clk_id}, MOSI to {matrix_din_id},
+// CS to {tft_cs_id}, DC to {tft_dc_id}, RST to {tft_rst_id}
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7735.h>
+
+const int TFT_CS_PIN = {tft_cs};  // {tft_cs_id}
+const int TFT_DC_PIN = {tft_dc};  // {tft_dc_id}
+const int TFT_RST_PIN = {tft_rst};  // {tft_rst_id}
+
+Adafruit_ST7735 tft(TFT_CS_PIN, TFT_DC_PIN, TFT_RST_PIN);
+
+int level = 20;
+
+void drawGauge(int pct) {
+  int barW = map(pct, 0, 100, 0, 132);
+  tft.fillRect(14, 72, 132, 18, ST77XX_BLACK);
+  tft.fillRect(14, 72, barW, 18, ST77XX_GREEN);
+  tft.drawRect(12, 70, 136, 22, ST77XX_WHITE);
+  tft.setCursor(14, 98);
+  tft.setTextColor(ST77XX_YELLOW, ST77XX_BLACK);
+  tft.setTextSize(1);
+  tft.print("LOAD: ");
+  tft.print(pct);
+  tft.print("%   ");
+}
+
+void setup() {
+  Serial.begin(115200);
+  tft.initR(INITR_BLACKTAB);
+  tft.setRotation(1);
+  tft.fillScreen(ST77XX_BLACK);
+  tft.fillRect(0, 0, 160, 22, ST77XX_BLUE);
+  tft.setCursor(8, 7);
+  tft.setTextColor(ST77XX_WHITE);
+  tft.setTextSize(1);
+  tft.print("MICROLAB TELEMETRY");
+  tft.drawFastHLine(0, 23, 160, ST77XX_CYAN);
+  tft.fillCircle(28, 46, 12, ST77XX_RED);
+  tft.fillTriangle(64, 58, 78, 34, 92, 58, ST77XX_ORANGE);
+  tft.setCursor(104, 42);
+  tft.setTextColor(ST77XX_CYAN);
+  tft.print("SPI OK");
+  Serial.println("TFT ready");
+}
+
+void loop() {
+  drawGauge(level);
+  level = (level + 15) % 105;
+  delay(400);
+}
+"""
+
 const PRESET_CODE: Dictionary = {
 	"blink": BLINK_CODE,
 	"button_led": BUTTON_LED_CODE,
@@ -572,6 +848,11 @@ const PRESET_CODE: Dictionary = {
 	"strip_rainbow": STRIP_RAINBOW_CODE,
 	"night_alarm": NIGHT_ALARM_CODE,
 	"digit_counter": DIGIT_COUNTER_CODE,
+	"matrix_icon": MATRIX_ICON_CODE,
+	"tm1637_clock": TM1637_CLOCK_CODE,
+	"ring_spinner": RING_SPINNER_CODE,
+	"lcd_status": LCD_STATUS_CODE,
+	"tft_dashboard": TFT_DASHBOARD_CODE,
 }
 
 

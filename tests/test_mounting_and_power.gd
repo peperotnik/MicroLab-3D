@@ -60,13 +60,18 @@ const COMPONENTS: Dictionary = {
 	"motor_dc_3_6v": ["Passives", "dc_motor_behavior"],
 	"ws2812b_strip_8": ["Displays", "ws2812b_behavior"],
 	"display_7seg_1digit": ["Displays", "seven_segment_behavior"],
+	"led_matrix_8x8": ["Displays", "led_matrix_behavior"],
+	"display_7seg_4digit_tm1637": ["Displays", "tm1637_behavior"],
+	"ws2812b_ring_12": ["Displays", "ws2812b_behavior"],
+	"lcd_16x2_i2c": ["Displays", "lcd_16x2_behavior"],
+	"tft_spi_160x128": ["Displays", "tft_spi_behavior"],
 	"sensor_hcsr04": ["Sensors", "distance_sensor_behavior"],
 	"servo_sg90": ["Passives", "servo_behavior"],
 	"stm32_bluepill": ["Boards", "blue_pill_behavior"],
 	"switch_toggle": ["Passives", "toggle_switch_behavior"],
 }
 const CATEGORY_COUNTS: Dictionary = {
-	"Boards": 10, "Breadboards": 2, "Displays": 3, "Passives": 16, "Sensors": 5,
+	"Boards": 10, "Breadboards": 2, "Displays": 8, "Passives": 16, "Sensors": 5,
 }
 const PIN_TYPES: PackedStringArray = ["analog", "gnd", "gpio", "i2c", "power", "spi"]
 const MCU_BOARDS: PackedStringArray = [
@@ -104,6 +109,11 @@ const CUTOUTS: Dictionary = {
 	"motor_dc_3_6v": [["top", "circle"]],
 	"ws2812b_strip_8": [["top", "rect"]],
 	"display_7seg_1digit": [["top", "rect"]],
+	"led_matrix_8x8": [["top", "rect"]],
+	"display_7seg_4digit_tm1637": [["top", "rect"]],
+	"ws2812b_ring_12": [["top", "circle"]],
+	"lcd_16x2_i2c": [["top", "rect"]],
+	"tft_spi_160x128": [["top", "rect"]],
 	"sensor_hcsr04": [["top", "circle"], ["top", "circle"]],
 	"servo_sg90": [["top", "rect"]],
 	"stm32_bluepill": [["left", "rect"]],
@@ -493,7 +503,7 @@ func _check_powered(tag: String, b: Bench, powered: bool, ohm: float = 220.0) ->
 func _test_library() -> void:
 	var registry: ComponentRegistry = _registry()
 	_check("The library has no errors: %s" % [registry.get_errors()], registry.get_errors().is_empty())
-	_check_eq("36 components", COMPONENTS.size(), 36)
+	_check_eq("41 components", COMPONENTS.size(), 41)
 	_check_eq("Exactly the known components", _sorted(registry.get_all().map(
 		func(data: ComponentData) -> String: return data.id)), _sorted(COMPONENTS.keys()))
 	_check_eq("Exactly the known categories", _sorted(ComponentData.VALID_CATEGORIES), _sorted(CATEGORY_COUNTS.keys()))
@@ -1163,7 +1173,7 @@ func _click_in_menu(button_name: String) -> void:
 ## 05 and 06 run from the battery, all others from USB.
 func _test_all_examples() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("14 built-in examples", examples.size(), 14)
+	_check_eq("16 built-in examples", examples.size(), 16)
 	for i: int in examples.size():
 		var tag: String = examples[i]["file_name"]
 		var b: Bench = _open_bench()

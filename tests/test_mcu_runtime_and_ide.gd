@@ -405,6 +405,11 @@ func _test_presets() -> void:
 				"joystick_game": ["joy_x", "joy_y", "joy_sw", "sda", "scl"], "strip_rainbow": ["strip"],
 				"night_alarm": ["light", "motion", "alarm"],
 				"digit_counter": ["seg_a", "seg_b", "seg_c", "seg_d", "seg_e", "seg_f", "seg_g"],
+				"matrix_icon": ["matrix_din", "matrix_clk", "matrix_cs"],
+				"tm1637_clock": ["tm_clk", "tm_dio"],
+				"ring_spinner": ["ring"],
+				"lcd_status": ["sda", "scl"],
+				"tft_dashboard": ["tft_cs", "tft_dc", "tft_rst"],
 			}[preset_id]
 			_check("%s / %s names the board" % [board_id, preset_id], code.contains(board.component_data.name))
 			for role: String in roles:

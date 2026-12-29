@@ -4,7 +4,7 @@
 
 A 3D electronics workshop built with Godot 4.8. Place boards and parts on a workbench, wire or solder them, write a C/C++ microcontroller sketch, and watch the circuit run.
 
-**Version 0.8.5** · [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
+**Version 0.9.0** · [Changelog](CHANGELOG.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
 
 <p align="center">
   <img src="docs/media/demo_console.gif" width="880" alt="A joystick game on the OLED of a handheld console in a printed case"><br>
@@ -31,11 +31,12 @@ A 3D electronics workshop built with Godot 4.8. Place boards and parts on a work
 
 - **Real scale:** every part, hole and pin is placed in millimeters, on a 2.54 mm grid.
 - **A cozy workbench:** paper cards and chunky keycaps, a dock at the bottom for parts and tools, and an Inspector that only shows up when you select something. There is a daylight look and a warm desk lamp.
-- **English and Ukrainian:** switch languages live in **Settings** without restarting. The entire interface, diagnostics, all 36 parts (with bilingual search in the Parts drawer), all 14 built-in examples, and the `F1` controls guide are localized and set in Fira Sans and JetBrains Mono.
+- **English and Ukrainian:** switch languages live in **Settings** without restarting. The entire interface, diagnostics, all 41 parts (with bilingual search in the Parts drawer), all 16 built-in examples, all 16 firmware presets, and the `F1` controls guide are localized and set in Fira Sans and JetBrains Mono.
 - **A main menu that is already at work:** your last project runs on the bench behind it. Press **Continue**, or pick a project by its picture.
 - **No Save button to remember:** name your project once, and it saves itself.
 - **Room for your code:** drag the code editor taller, or widen the serial monitor. The music has a pause button.
-- **36 parts:** a 30 V bench power supply, ESP32-WROOM-32, ESP32-S3, ESP32-C3 SuperMini, STM32 Blue Pill, Uno R3 and Nano V3, 9 V battery, 1.5 V AA holder, 5 V supply, 830-point breadboard, perfboard, OLED, HC-SR04, DS18B20, thumb joystick, photoresistor, PIR motion sensor, SG90 servo, DC motor with propeller, WS2812B LED strip, 7-segment display, LEDs, buzzer, resistors, potentiometer, button, toggle switch, electrolytic and ceramic capacitors, 1N4007 diode, 2N2222 transistor, IRLZ44N MOSFET and a 5 V relay.
+- **41 parts:** a 30 V bench power supply, ESP32-WROOM-32, ESP32-S3, ESP32-C3 SuperMini, STM32 Blue Pill, Uno R3 and Nano V3, 9 V battery, 1.5 V AA holder, 5 V supply, 830-point breadboard, perfboard, OLED, 16×2 I2C character LCD, 1.8" 160×128 color SPI TFT, 8×8 MAX7219 LED matrix, 4-digit TM1637 7-segment clock display, 12-LED WS2812B RGB ring, 8-LED WS2812B strip, 1-digit 7-segment display, HC-SR04, DS18B20, thumb joystick, photoresistor, PIR motion sensor, SG90 servo, DC motor with propeller, LEDs, buzzer, resistors, potentiometer, button, toggle switch, electrolytic and ceramic capacitors, 1N4007 diode, 2N2222 transistor, IRLZ44N MOSFET and a 5 V relay.
+- **Multi-board buses & live bus decoding:** connect boards and peripherals over real electrical I2C (`Wire.h`, master & slave), SPI (`SPI.h` + software SPI), and board-to-board UART (`Serial`, `Serial1`, `SoftwareSerial.h`) with common-GND enforcement and baud mismatch detection. Open the oscilloscope's **Bus** bar to decode live I2C, SPI, and UART frames alongside the waveforms.
 - **Gadgets that react:** steer with a thumb joystick, shade a photoresistor or wave at the motion sensor, and let a propeller, a WS2812B strip or a 7-segment digit answer. Starter sketches for a tiny game, a rainbow, a night alarm and a counter run on all six boards.
 - **Parts that plug in:** push boards and parts with legs into the breadboard, across its center trench too, or into the perfboard and solder them from below. They move, turn and flip together with their board.
 - **Wiring and soldering:** jumper wires between any two pins, with bends where you need them, solder joints and buses on the perfboard, and short circuit warnings while you build.
@@ -46,12 +47,12 @@ A 3D electronics workshop built with Godot 4.8. Place boards and parts on a work
 - **Battery power:** stack AA cells in series for 3 V, 4.5 V or more, or switch USB Power off and run the Uno R3 or Nano V3 from 6–12 V on `VIN`, from the 9 V battery or a row of five AA cells.
 - **Any resistor value:** from 1 Ω to 10 MΩ, and the color bands change with it.
 - **Sketches that run:** a code editor with tabs, starter sketches and a serial monitor you can type into. Arrays, `switch`, bit operators, `#define`, interrupts and `tone()` work, and a mistake is marked in the line where it is.
-- **Built-in libraries:** `Servo.h`, `Adafruit_SSD1306.h`, `Adafruit_NeoPixel.h` and `EEPROM.h`, plus short calls for the OLED, DS18B20, HC-SR04 and SG90.
+- **Built-in libraries:** `Wire.h`, `SPI.h`, `SoftwareSerial.h`, `LiquidCrystal_I2C.h`, `Adafruit_GFX.h`, `Adafruit_ST7735.h`, `TFT.h`, `LedControl.h`, `TM1637Display.h`, `Servo.h`, `Adafruit_SSD1306.h`, and `EEPROM.h`, plus addressable WS2812B LED control (with `DOUT` → `DIN` daisy-chaining) and short calls for the OLED, DS18B20, HC-SR04, and SG90.
 - **Boards with real limits:** Flash, SRAM and PWM pins are those of the real chips, and the workshop tells you when a 5 V part meets a 3.3 V board. See [below](#supported-boards).
 - **Printed enclosures:** design a case around your perfboard, with standoffs, a snap-on lid and openings for ports, displays, buttons and LEDs. Run the circuit inside of it, then export the base, the lid or both as `.stl` files in millimeters.
 - **Shape the case by hand:** pull walls and lid with 3D handles, fix displays, buttons and LEDs to any face, choose chamfered or rounded corners, and stamp your own openings and vents.
 - **Enclosure Studio:** when a plain box is not enough, build your own case around a see-through copy of your circuit, in a warm dark room of its own. Add boxes, ramps, cylinders, tubes and domes, or use them to cut holes, and hold `Ctrl` while dragging to stretch just one side. Standoffs and openings for your parts are put in for you, and the result is a closed solid, ready for `.stl` export.
-- **14 example projects**, ready to run from **Projects**:
+- **16 example projects**, ready to run from **Projects**:
   - *ESP32-C3 Robot Eyes*, *PWM Dimmer*, *Perfboard Soldered LED* and *ESP32-C3 Sensor Station*
   - *Nano 9V Breadboard* and *Nano Soldered Perfboard*: a Nano V3 on a 9 V battery
   - *Uno Radar OLED*: a sweeping servo, a live radar on the display, and a beep when something gets close
@@ -62,6 +63,8 @@ A 3D electronics workshop built with Godot 4.8. Place boards and parts on a work
   - *Smart Fan Thermostat*: the warmer it gets, the faster the propeller turns
   - *Night Motion Alarm*: a relay, a lamp and a siren that only go off when it is dark and something moves
   - *WS2812B 7 Segment Indicator*: six light effects on an LED strip, picked with a button and numbered on a digit
+  - *Dual Board UART LCD*: two Nano V3 boards linked over `SoftwareSerial` UART streaming live DS18B20 temperature to a 16×2 I2C LCD and a 4-digit TM1637 display, with saved oscilloscope probes for UART and I2C decoding
+  - *Color TFT Matrix Dashboard*: an Uno R3 telemetry dashboard where a thumb joystick steers a 160×128 color SPI TFT, an 8×8 MAX7219 LED matrix, and a 12-LED WS2812B ring with saved SPI scope probes
 
 ## Supported boards
 

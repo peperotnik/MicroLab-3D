@@ -32,6 +32,7 @@ const EXAMPLE_BADGES: Dictionary = {
 	"05": ["Nano V3", "9 V battery"], "06": ["Soldering", "Nano V3"], "07": ["Servo", "Uno R3", "OLED"], "08": ["Buzzer", "Uno R3", "Serial"],
 	"09": ["OLED", "Enclosure"], "10": ["Robot Head", "Studio"],
 	"11": ["Joystick", "OLED", "Enclosure"], "12": ["Motor", "PWM"], "13": ["Relay", "Sensors"], "14": ["WS2812B", "7-Segment"],
+	"15": ["UART", "I2C", "LCD 16×2"], "16": ["SPI", "TFT", "LED Matrix"],
 }
 ## Short description of each built-in example, by the number that its file name starts with.
 const EXAMPLE_DESCRIPTIONS: Dictionary = {
@@ -49,6 +50,8 @@ const EXAMPLE_DESCRIPTIONS: Dictionary = {
 	"12": "Uno R3 smart fan thermostat: DS18B20 drives a DC motor via IRLZ44N MOSFET PWM and 1N4007 flyback diode.",
 	"13": "Uno R3 night motion alarm: LDR light threshold and HC-SR501 PIR trigger a 5 V relay via 2N2222.",
 	"14": "Uno R3 interactive indicator combining an 8-LED WS2812B RGB strip and a 7-segment digit.",
+	"15": "Two Nano V3 boards linked by UART: Board 1 streams DS18B20 temperature to Board 2 on a 16×2 I2C LCD and TM1637.",
+	"16": "Uno R3 telemetry dashboard: KY-023 joystick drives a 160×128 color SPI TFT, 8×8 LED matrix, and 12-LED WS2812B ring.",
 }
 
 var _projects_dir: String = ProjectSerializer.PROJECTS_DIR

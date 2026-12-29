@@ -14,13 +14,18 @@ const SKETCH_ENDING: String = ".ino"
 const LIBRARIES: Dictionary = {
 	"Arduino.h": [],
 	"Wire.h": [],
-	# Adafruit's own examples include it, also for a display on I2C. There is no SPI object
 	"SPI.h": [],
+	"SoftwareSerial.h": [],
 	"Servo.h": [],
 	"EEPROM.h": [],
 	"Adafruit_GFX.h": [],
 	"Adafruit_SSD1306.h": ["Adafruit_GFX.h", "Wire.h"],
 	"Adafruit_NeoPixel.h": [],
+	"LedControl.h": [],
+	"TM1637Display.h": [],
+	"LiquidCrystal_I2C.h": ["Wire.h"],
+	"Adafruit_ST7735.h": ["Adafruit_GFX.h", "SPI.h"],
+	"TFT.h": ["Adafruit_GFX.h", "SPI.h"],
 }
 const HEADER_PATTERN: String = "^(?:<([^>]+)>|\"([^\"]+)\")"
 ## Macros inside macros, and files inside files; keeps the recursion within Godot's limit.

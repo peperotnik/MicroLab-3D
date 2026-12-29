@@ -37,6 +37,13 @@ const LIBRARIES: Dictionary = {
 	&"interrupts": [320, 12],
 	&"analog": [220, 1],
 	&"strip": [2100, 4],
+	&"wire": [1100, 160],
+	&"spi": [380, 12],
+	&"softserial": [1400, 96],
+	&"ledcontrol": [620, 24],
+	&"tm1637": [540, 12],
+	&"lcd_i2c": [1250, 48],
+	&"tft_spi": [4800, 96],
 }
 
 const Native := McuCompiler.Native
@@ -60,6 +67,12 @@ static func measure(program: McuCompiler.Program, board: ComponentData) -> Dicti
 			# The compiler keeps equal texts once
 			var text: String = program.constants[program.args[i]]
 			texts[text] = bool(texts.get(text, true)) and program.flash_texts.has(program.args[i])
+	if libraries.has(&"display"):
+		libraries.erase(&"wire")
+	if libraries.has(&"lcd_i2c"):
+		libraries.erase(&"wire")
+	if libraries.has(&"tft_spi"):
+		libraries.erase(&"spi")
 	for library: StringName in libraries:
 		if LIBRARIES.has(library):
 			flash += LIBRARIES[library][0]
@@ -103,6 +116,16 @@ static func _get_size(type: McuCompiler.Type, is_long: bool, core: Dictionary) -
 			return 60
 		McuCompiler.Type.STRIP:
 			return 22
+		McuCompiler.Type.SOFT_SERIAL:
+			return 32
+		McuCompiler.Type.LED_MATRIX:
+			return 20
+		McuCompiler.Type.TM1637:
+			return 12
+		McuCompiler.Type.LCD_I2C:
+			return 24
+		McuCompiler.Type.TFT:
+			return 64
 		McuCompiler.Type.UINT16, McuCompiler.Type.INT16:
 			return 2
 		McuCompiler.Type.UINT32, McuCompiler.Type.INT32:
@@ -112,9 +135,12 @@ static func _get_size(type: McuCompiler.Type, is_long: bool, core: Dictionary) -
 
 static func _get_library(native: Native) -> StringName:
 	match native:
-		Native.SERIAL_BEGIN, Native.SERIAL_PRINT, Native.SERIAL_PRINTLN, Native.SERIAL_AVAILABLE, Native.SERIAL_READ, \
-		Native.SERIAL_PEEK, Native.SERIAL_READ_STRING, Native.SERIAL_READ_STRING_UNTIL, Native.SERIAL_PARSE_INT, \
-		Native.SERIAL_PARSE_FLOAT:
+		Native.SERIAL_BEGIN, Native.SERIAL_END, Native.SERIAL_PRINT, Native.SERIAL_PRINTLN, Native.SERIAL_WRITE, \
+		Native.SERIAL_AVAILABLE, Native.SERIAL_READ, Native.SERIAL_PEEK, Native.SERIAL_READ_STRING, \
+		Native.SERIAL_READ_STRING_UNTIL, Native.SERIAL_PARSE_INT, Native.SERIAL_PARSE_FLOAT, \
+		Native.SERIAL1_BEGIN, Native.SERIAL1_END, Native.SERIAL1_PRINT, Native.SERIAL1_PRINTLN, Native.SERIAL1_WRITE, \
+		Native.SERIAL1_AVAILABLE, Native.SERIAL1_READ, Native.SERIAL1_PEEK, Native.SERIAL1_READ_STRING, \
+		Native.SERIAL1_READ_STRING_UNTIL, Native.SERIAL1_PARSE_INT, Native.SERIAL1_PARSE_FLOAT:
 			return &"serial"
 		Native.DS18B20_READ_TEMP_C:
 			return &"onewire"
@@ -140,6 +166,22 @@ static func _get_library(native: Native) -> StringName:
 		return &"servo"
 	if native >= Native.STRIP_NEW and native <= Native.STRIP_COLOR_HSV:
 		return &"strip"
+	if native == Native.WIRE_BEGIN or native == Native.WIRE_SET_CLOCK or (
+		native >= Native.WIRE_BEGIN_TRANSMISSION and native <= Native.WIRE_END
+	):
+		return &"wire"
+	if native >= Native.SPI_BEGIN and native <= Native.SPI_SETTINGS:
+		return &"spi"
+	if native >= Native.SOFT_SERIAL_NEW and native <= Native.SOFT_SERIAL_LISTEN:
+		return &"softserial"
+	if native >= Native.MATRIX_NEW and native <= Native.MATRIX_SCAN_LIMIT:
+		return &"ledcontrol"
+	if native >= Native.TM1637_NEW and native <= Native.TM1637_ENCODE_DIGIT:
+		return &"tm1637"
+	if native >= Native.LCD_NEW and native <= Native.LCD_NO_DISPLAY:
+		return &"lcd_i2c"
+	if native >= Native.TFT_NEW and native <= Native.TFT_POINT_ALIAS:
+		return &"tft_spi"
 	return &""
 
 

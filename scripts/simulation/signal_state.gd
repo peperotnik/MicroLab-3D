@@ -14,10 +14,16 @@ class Pulse:
 	## Node -> volts above GND during the pulse.
 	var volts: Dictionary = {}
 	var topology: CircuitTopology = null
+	## True for synthesized bus bit pulses whose voltages replace the baseline instead of adding to it.
+	var is_absolute: bool = false
+
+	## True when this pulse explicitly specifies a voltage for the node of `pin_key`.
+	func has_pin(pin_key: String) -> bool:
+		return topology != null and not pin_key.is_empty() and topology.has_key(pin_key) and volts.has(topology.find(pin_key))
 
 	## 0.0 for a pin that does not see the pulse.
 	func get_volts(pin_key: String) -> float:
-		return float(volts.get(topology.find(pin_key), 0.0)) if topology.has_key(pin_key) else 0.0
+		return float(volts.get(topology.find(pin_key), 0.0)) if topology != null and topology.has_key(pin_key) else 0.0
 
 
 var topology: CircuitTopology = null

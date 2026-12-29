@@ -1062,7 +1062,7 @@ func _test_round_trip() -> void:
 
 func _test_old_projects() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("Built-in examples", examples.size(), 14)
+	_check_eq("Built-in examples", examples.size(), 16)
 	var paths: Array = examples.map(func(example: Dictionary) -> String: return example["path"])
 	_workshop.set_process(false)
 	for path: String in paths + [OLD_GADGET]:

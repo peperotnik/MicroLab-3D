@@ -95,6 +95,8 @@ func start(components: Array[ComponentInstance]) -> void:
 			elif pin["type"] == CircuitGraph.TYPE_GND and board.ground_key.is_empty():
 				board.ground_key = CircuitGraph.make_pin_key(board.id, pin["id"])
 		board.runtime.eeprom = board.behavior.eeprom
+		board.runtime.bus_manager = _simulator.get_bus_manager()
+		board.runtime.board_id = board.id
 		var is_loaded: bool = board.runtime.load_sketch(
 			comp.get_firmware_code(), comp.component_data, comp.get_firmware_files()
 		)
@@ -106,6 +108,9 @@ func start(components: Array[ComponentInstance]) -> void:
 			board.behavior.component.set_memory_usage(usage)
 			sketch_measured.emit(board.id, usage, summary)
 		if is_loaded:
+			_simulator.get_bus_manager().register_board(
+				board.id, board.runtime, board.behavior.data.get_logic_v()
+			)
 			_boards.append(board)
 			sketch_compiled.emit(board.id)
 		else:
@@ -118,6 +123,8 @@ func start(components: Array[ComponentInstance]) -> void:
 
 func stop() -> void:
 	_flush_serial()
+	if _simulator != null:
+		_simulator.get_bus_manager().reset_boards()
 	_boards.clear()
 	_next_board = 0
 	_pending_usec = 0
@@ -258,6 +265,8 @@ func _start_board(board: Board) -> void:
 	board.start_usec = roundi(_simulator.get_time_sec() * USEC_PER_SEC)
 	# The first slice brings the clock to 1 ms and ends in the step that comes next
 	board.clock_offset_usec = board.start_usec - SLICE_USEC
+	board.runtime.bus_start_us = board.start_usec
+	board.runtime.bus_time_offset_us = board.clock_offset_usec
 	var boot_message: String = board.behavior.get_boot_message()
 	board.in_bootloader = not boot_message.is_empty()
 	if board.in_bootloader:
@@ -314,6 +323,14 @@ func _step_board(board: Board, delta_sec: float, deadline_usec: int = 0) -> void
 		_simulator.add_distance_read(
 			board.pin_keys.get(read["trig"], ""), board.behavior.data.get_logic_v(), board.get_time_sec(read["time_us"])
 		)
+	_collect_board_outputs(board)
+	# Bus callbacks (e.g. I2C slave onReceive/onRequest) may emit serial/warnings/errors on peer boards.
+	for peer: Board in _boards:
+		if peer != board and peer.is_powered:
+			_collect_board_outputs(peer)
+
+
+func _collect_board_outputs(board: Board) -> void:
 	_send_serial(board)
 	for warning: String in board.runtime.take_warnings():
 		_send_line(board, warning)

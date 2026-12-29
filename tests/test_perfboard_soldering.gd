@@ -23,6 +23,7 @@ const COMPONENT_IDS: Array[String] = [
 	"potentiometer_10k", "power_supply_5v", "power_supply_bench", "mosfet_n_irlz44n", "relay_5v_spdt", "transistor_npn_2n2222", "resistor_10k", "resistor_220",
 	"joystick_ky023", "sensor_ds18b20", "sensor_hcsr04", "sensor_ldr", "sensor_pir_hc_sr501", "servo_sg90", "stm32_bluepill", "switch_toggle",
 	"motor_dc_3_6v", "ws2812b_strip_8", "display_7seg_1digit",
+	"led_matrix_8x8", "display_7seg_4digit_tm1637", "ws2812b_ring_12", "lcd_16x2_i2c", "tft_spi_160x128",
 ]
 ## C5 -> E7 with a turn: the 5 V side of the LED circuit.
 const CHAIN: Array = [["C5", "C6"], ["C6", "C7"], ["C7", "D7"], ["D7", "E7"]]
@@ -237,7 +238,7 @@ func _side(flipped: bool) -> String:
 # ---------------------------------------------------------------------------
 func _test_component_library() -> void:
 	var reg := ComponentRegistry.new()
-	_check("Registry loads 36 components", reg.load_from_directory() == 36 and COMPONENT_IDS.size() == 36)
+	_check("Registry loads 41 components", reg.load_from_directory() == 41 and COMPONENT_IDS.size() == 41)
 	_check("Registry has zero errors: %s" % str(reg.get_errors()), reg.get_errors().is_empty())
 
 	for id: String in COMPONENT_IDS:
@@ -273,7 +274,7 @@ func _test_component_library() -> void:
 	var b: Bench = _open_workshop()
 	for i: int in range(COMPONENT_IDS.size()):
 		b.add(COMPONENT_IDS[i], -400.0 + 200.0 * float(i % 5), -200.0 + 150.0 * float(i / 5))
-	_check("All 36 stand on one bench", b.inter.get_placed_components().size() == 36)
+	_check("All 41 stand on one bench", b.inter.get_placed_components().size() == 41)
 	_check("An unwired bench has no nets or shorts", b.graph.get_net_count() == 0 and b.shows_short(false))
 	b.close()
 

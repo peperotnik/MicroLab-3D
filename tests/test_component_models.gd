@@ -27,6 +27,11 @@ const PARTS: Dictionary = {
 	"motor_dc_3_6v": "DcMotorBehavior",
 	"ws2812b_strip_8": "Ws2812bBehavior",
 	"display_7seg_1digit": "SevenSegmentBehavior",
+	"led_matrix_8x8": "LedMatrixBehavior",
+	"display_7seg_4digit_tm1637": "Tm1637Behavior",
+	"ws2812b_ring_12": "Ws2812bBehavior",
+	"lcd_16x2_i2c": "Lcd16x2Behavior",
+	"tft_spi_160x128": "TftSpiBehavior",
 	"servo_sg90": "ServoBehavior",
 	"perfboard_50x70": "PerfboardBehavior",
 }

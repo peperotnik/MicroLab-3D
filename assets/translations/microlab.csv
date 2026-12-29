@@ -1440,3 +1440,74 @@ Drag handle (Shift: small steps),Drag handle (Shift: small steps),Тягнути
 Stretch / scale both · .stl in bar,Stretch / scale both · .stl in bar,Тягнути / обидва боки · .stl у панелі
 Save / Save As (autosave on),Save / Save As (autosave on),Зберегти / Як копію (автозбереження)
 Cancel / pause menu & Settings,Cancel / pause menu & Settings,Скасувати / пауза та Налаштування
+"'%s' needs RX and TX pins: %s %s(rxPin, txPin);","'%s' needs RX and TX pins: %s %s(rxPin, txPin);","'%s' потребує пінів RX і TX: %s %s(rxPin, txPin);"
+%s() needs a function without parameters: void %s(),%s() needs a function without parameters: void %s(),%s() потребує функції без параметрів: void %s()
+%s() needs a function taking one int: void %s(int count),%s() needs a function taking one int: void %s(int count),%s() потребує функції з одним параметром int: void %s(int count)
+'%s' is a variable: %s() needs the name of a function,'%s' is a variable: %s() needs the name of a function,'%s' є змінною: %s() потребує назви функції
+%s() needs only the name of the function: write %s without (),%s() needs only the name of the function: write %s without (),%s() потребує лише назви функції: напишіть %s без ()
+"SPI.begin() takes 0, 3 or 4 arguments, not %d","SPI.begin() takes 0, 3 or 4 arguments, not %d","SPI.begin() приймає 0, 3 або 4 аргументи, а не %d"
+"UART baud rate mismatch on %s: received at %d baud, expected %d baud","UART baud rate mismatch on %s: received at %d baud, expected %d baud","Невідповідність швидкості UART на %s: отримано на %d бод, очікувалося %d бод"
+%s has no Serial1: use SoftwareSerial.h instead,%s has no Serial1: use SoftwareSerial.h instead,%s не має Serial1: скористайтеся SoftwareSerial.h
+Bus,Bus,Шина
+Show or hide the live I2C / SPI / UART bus decoder,Show or hide the live I2C / SPI / UART bus decoder,Показати або приховати декодер шин I2C / SPI / UART
+Disable live bus protocol decoding,Disable live bus protocol decoding,Вимкнути декодування протоколів шини
+Decode live %s frames on the selected channels,Decode live %s frames on the selected channels,Декодувати кадри %s на вибраних каналах
+Channel for %s line. Click to cycle CH1–CH4,Channel for %s line. Click to cycle CH1–CH4,Канал для лінії %s. Клацніть для перемикання CH1–CH4
+UART baud rate for decoding. Click to cycle,UART baud rate for decoding. Click to cycle,Швидкість UART для декодування. Клацніть для перемикання
+8×8 LED Matrix Module (MAX7219),8×8 LED Matrix Module (MAX7219),Світлодіодна матриця 8×8 (MAX7219)
+"64-dot red 8×8 LED matrix module driven by a MAX7219 serial controller over a 3-wire SPI interface (DIN, CS, CLK). Power VCC with 4.0–5.5 V, share GND with the controller board, and drive icons, patterns, or scrolling sprites with the LedControl.h library. All 64 LEDs at full intensity draw up to 320 mA.","64-dot red 8×8 LED matrix module driven by a MAX7219 serial controller over a 3-wire SPI interface (DIN, CS, CLK). Power VCC with 4.0–5.5 V, share GND with the controller board, and drive icons, patterns, or scrolling sprites with the LedControl.h library. All 64 LEDs at full intensity draw up to 320 mA.","Червона 64-точкова світлодіодна матриця 8×8 на контролері MAX7219 із 3-дротовим інтерфейсом SPI (DIN, CS, CLK). Живіть VCC від 4.0–5.5 В, з'єднайте GND із платою контролера та виводьте іконки, візерунки чи анімації бібліотекою LedControl.h. Усі 64 світлодіоди на повній яскравості споживають до 320 мА."
+LED Matrix Display,LED Matrix Display,Світлодіодна матриця
+SPI (DIN / CS / CLK),SPI (DIN / CS / CLK),SPI (DIN / CS / CLK)
+5 V · 8×8 Red · MAX7219,5 V · 8×8 Red · MAX7219,5 В · 8×8 черв. · MAX7219
+"The MAX7219 requires 4.0–5.5 V on VCC (3.3 V rails are too low). All 64 LEDs at full intensity draw up to 320 mA: feed VCC from a 5 V rail or bench supply, never from a GPIO pin.","The MAX7219 requires 4.0–5.5 V on VCC (3.3 V rails are too low). All 64 LEDs at full intensity draw up to 320 mA: feed VCC from a 5 V rail or bench supply, never from a GPIO pin.","MAX7219 потребує 4.0–5.5 В на VCC (лінії 3.3 В недостатньо). Усі 64 світлодіоди на повній яскравості споживають до 320 мА: живіть VCC від шини 5 В або лабораторного БЖ, а не від піна GPIO."
+4-Digit 7-Segment Display (TM1637),4-Digit 7-Segment Display (TM1637),4-розрядний 7-сегментний дисплей (TM1637)
+"4-digit red 7-segment LED clock display with center colon driven by a TM1637 serial controller over a proprietary 2-wire CLK and DIO interface (not I2C). Power VCC with 3.3–5.5 V, connect common GND, and wire CLK and DIO to any two GPIO pins using the TM1637Display.h library.","4-digit red 7-segment LED clock display with center colon driven by a TM1637 serial controller over a proprietary 2-wire CLK and DIO interface (not I2C). Power VCC with 3.3–5.5 V, connect common GND, and wire CLK and DIO to any two GPIO pins using the TM1637Display.h library.","4-розрядний червоний 7-сегментний годинниковий дисплей із центральною двокрапкою на контролері TM1637 із власним 2-дротовим інтерфейсом CLK і DIO (не I2C). Живіть VCC від 3.3–5.5 В, з'єднайте спільну землю GND та підключіть CLK і DIO до будь-яких двох пінів GPIO з бібліотекою TM1637Display.h."
+4-Digit LED Display,4-Digit LED Display,4-розрядний LED-дисплей
+"2-Wire Serial (CLK / DIO, non-I2C)","2-Wire Serial (CLK / DIO, non-I2C)","2-дротовий послідовний (CLK / DIO, не I2C)"
+3.3–5.5 V · 4-Digit + Colon · TM1637,3.3–5.5 V · 4-Digit + Colon · TM1637,3.3–5.5 В · 4 цифри + двокрапка · TM1637
+"TM1637 uses a proprietary 2-wire CLK/DIO protocol and is not an I2C device (it does not respond to I2C bus scanners). Requires a common GND with the controller board; supply above 5.5 V damages the IC.","TM1637 uses a proprietary 2-wire CLK/DIO protocol and is not an I2C device (it does not respond to I2C bus scanners). Requires a common GND with the controller board; supply above 5.5 V damages the IC.","TM1637 використовує власний 2-дротовий протокол CLK/DIO і не є пристроєм I2C (не відповідає на сканери шини I2C). Потребує спільної землі GND із платою контролера; напруга вище 5.5 В пошкодить мікросхему."
+WS2812B 12-LED RGB Ring,WS2812B 12-LED RGB Ring,RGB-кільце WS2812B на 12 світлодіодів
+"Circular dark matte PCB ring carrying 12 addressable 5050 RGB LEDs with DIN input and DOUT cascade output for daisy-chaining additional rings or strips. Power VCC with 3.5–5.5 V, share GND with the controller board, and drive animations over the single-wire WS2812B data protocol. Each LED draws up to 60 mA at full white (720 mA total).","Circular dark matte PCB ring carrying 12 addressable 5050 RGB LEDs with DIN input and DOUT cascade output for daisy-chaining additional rings or strips. Power VCC with 3.5–5.5 V, share GND with the controller board, and drive animations over the single-wire WS2812B data protocol. Each LED draws up to 60 mA at full white (720 mA total).","Кругла матова темна плата-кільце з 12 адресними RGB-світлодіодами 5050, входом даних DIN та виходом каскадування DOUT для послідовного підключення інших кілець або стрічок. Живіть VCC від 3.5–5.5 В, з'єднайте GND із платою та керуйте анімаціями по однодротовому протоколу WS2812B. Кожен світлодіод споживає до 60 мА в повному білому (до 720 мА разом)."
+Addressable RGB LED Ring,Addressable RGB LED Ring,Адресне RGB LED-кільце
+1-Wire Digital (DIN / DOUT),1-Wire Digital (DIN / DOUT),1-дротовий цифровий (DIN / DOUT)
+3.5–5.5 V · 12× RGB Ring,3.5–5.5 V · 12× RGB Ring,3.5–5.5 В · кільце 12× RGB
+"All 12 LEDs in full white draw 720 mA: feed VCC from a dedicated 5 V rail or bench supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs.","All 12 LEDs in full white draw 720 mA: feed VCC from a dedicated 5 V rail or bench supply, never from a GPIO pin. Without a common GND no data arrives, and 9 V destroys the LEDs.","Усі 12 світлодіодів у повному білому споживають 720 мА: живіть VCC від окремої шини 5 В або лабораторного БЖ, а не від піна GPIO. Без спільної землі GND дані не надходять, а 9 В знищить світлодіоди."
+8×8 Matrix Icon,8×8 Matrix Icon,Іконка матриці 8×8
+TM1637 4-Digit Clock,TM1637 4-Digit Clock,Годинник TM1637 (4 цифри)
+WS2812B 12-LED Ring Spinner,WS2812B 12-LED Ring Spinner,Спінер кільця WS2812B (12 LED)
+"'%s' needs DIN, CLK, CS pins and device count: %s %s(dinPin, clkPin, csPin, 1);","'%s' needs DIN, CLK, CS pins and device count: %s %s(dinPin, clkPin, csPin, 1);","'%s' потребує пінів DIN, CLK, CS і кількості модулів: %s %s(dinPin, clkPin, csPin, 1);"
+"'%s' needs CLK and DIO pins: %s %s(clkPin, dioPin);","'%s' needs CLK and DIO pins: %s %s(clkPin, dioPin);","'%s' потребує пінів CLK і DIO: %s %s(clkPin, dioPin);"
+"'simulation.layout' must be ""strip"" or ""ring"".","'simulation.layout' must be ""strip"" or ""ring"".","'simulation.layout' має бути ""strip"" або ""ring""."
+
+16×2 Character LCD (I2C),16×2 Character LCD (I2C),Символьний LCD 16×2 (I2C)
+"Classic 16×2 HD44780 character LCD with a PCF8574 I2C backpack, green-yellow LED backlight, and 4-pin I2C header (GND, VCC, SDA, SCL). Configurable I2C address (0x27 default, 0x3F alternate) in the Inspector, up to 8 custom 5×8 glyphs, and thin LiquidCrystal_I2C.h firmware support. Power VCC with 4.5–5.5 V and share GND.","Classic 16×2 HD44780 character LCD with a PCF8574 I2C backpack, green-yellow LED backlight, and 4-pin I2C header (GND, VCC, SDA, SCL). Configurable I2C address (0x27 default, 0x3F alternate) in the Inspector, up to 8 custom 5×8 glyphs, and thin LiquidCrystal_I2C.h firmware support. Power VCC with 4.5–5.5 V and share GND.","Класичний символьний LCD 16×2 HD44780 з I2C-перехідником PCF8574, жовто-зеленою підсвіткою та 4-контактним роз'ємом I2C (GND, VCC, SDA, SCL). Налаштовувана адреса I2C (0x27 типово, 0x3F альтернативна) в Інспекторі, до 8 власних гліфів 5×8 і підтримка LiquidCrystal_I2C.h. Живіть VCC від 4.5–5.5 В і з'єднайте GND."
+Character LCD Display,Character LCD Display,Символьний LCD-дисплей
+I2C (0x27 / 0x3F),I2C (0x27 / 0x3F),I2C (0x27 / 0x3F)
+5 V · 16×2 · I2C,5 V · 16×2 · I2C,5 В · 16×2 · I2C
+"Requires 4.5–5.5 V on VCC for full LCD contrast and backlight (3.3 V rails are too low); incompatible with direct 9 V power.","Requires 4.5–5.5 V on VCC for full LCD contrast and backlight (3.3 V rails are too low); incompatible with direct 9 V power.","Потребує 4.5–5.5 В на VCC для контрасту й підсвітки LCD (лінії 3.3 В недостатньо); несумісний із прямим живленням 9 В."
+"1.8"" Color SPI TFT (160×128)","1.8"" Color SPI TFT (160×128)","Кольоровий SPI TFT 1.8"" (160×128)"
+"1.8-inch 160×128 RGB565 color SPI TFT display (ST7735-compatible) with an onboard 3.3–5.5 V regulator and 5 V-tolerant logic inputs, plus an 8-pin header (VCC, GND, CS, RST, DC, MOSI, SCK, BL). Drive graphics and text with Adafruit_GFX.h + Adafruit_ST7735.h or TFT.h using streamed SPI transfers (~96 B SRAM, fits on Uno R3 / Nano V3). Pull BL to GND to turn the backlight off.","1.8-inch 160×128 RGB565 color SPI TFT display (ST7735-compatible) with an onboard 3.3–5.5 V regulator and 5 V-tolerant logic inputs, plus an 8-pin header (VCC, GND, CS, RST, DC, MOSI, SCK, BL). Drive graphics and text with Adafruit_GFX.h + Adafruit_ST7735.h or TFT.h using streamed SPI transfers (~96 B SRAM, fits on Uno R3 / Nano V3). Pull BL to GND to turn the backlight off.","Кольоровий 1.8-дюймовий SPI TFT-дисплей 160×128 RGB565 (сумісний із ST7735) із вбудованим стабілізатором 3.3–5.5 В, 5 В-толерантними логічними входами та 8-контактним роз'ємом (VCC, GND, CS, RST, DC, MOSI, SCK, BL). Малюйте графіку й текст через Adafruit_GFX.h + Adafruit_ST7735.h або TFT.h потоковим SPI (~96 Б SRAM, підходить для Uno R3 / Nano V3). Підключіть BL до GND для вимкнення підсвітки."
+Color SPI TFT Display,Color SPI TFT Display,Кольоровий SPI TFT-дисплей
+SPI (SCK / MOSI / CS / DC),SPI (SCK / MOSI / CS / DC),SPI (SCK / MOSI / CS / DC)
+3.3–5V · 160×128 · SPI,3.3–5V · 160×128 · SPI,3.3–5В · 160×128 · SPI
+"Streamed SPI driver uses ~96 B SRAM (fits on 2 KB AVR boards); incompatible with direct 9 V power.","Streamed SPI driver uses ~96 B SRAM (fits on 2 KB AVR boards); incompatible with direct 9 V power.","Потоковий драйвер SPI використовує ~96 Б SRAM (вміщується на платах AVR із 2 КБ); несумісний із прямим живленням 9 В."
+I2C Address,I2C Address,Адреса I2C
+"7-bit I2C address of the backpack (0x27 default, 0x3F alternate)","7-bit I2C address of the backpack (0x27 default, 0x3F alternate)","7-бітна адреса I2C перехідника (0x27 типово, 0x3F альтернативна)"
+0x27 (Default),0x27 (Default),0x27 (Типова)
+0x3F,0x3F,0x3F
+has an 'i2c_address' that is not a number.,has an 'i2c_address' that is not a number.,має 'i2c_address', що не є числом.
+has an invalid 'i2c_address' (expected 0x27 or 0x3F).,has an invalid 'i2c_address' (expected 0x27 or 0x3F).,має некоректне значення 'i2c_address' (очікується 0x27 або 0x3F).
+has 'i2c_address' but is not an I2C LCD.,has 'i2c_address' but is not an I2C LCD.,має 'i2c_address', але не є LCD I2C.
+"'%s' needs an I2C address and dimensions: %s %s(0x27, 16, 2);","'%s' needs an I2C address and dimensions: %s %s(0x27, 16, 2);","'%s' потребує адреси I2C та розмірів: %s %s(0x27, 16, 2);"
+"'%s' needs CS, DC, RST pins (or CS, DC, MOSI, SCLK, RST): %s %s(10, 9, 8);","'%s' needs CS, DC, RST pins (or CS, DC, MOSI, SCLK, RST): %s %s(10, 9, 8);","'%s' потребує пінів CS, DC, RST (або CS, DC, MOSI, SCLK, RST): %s %s(10, 9, 8);"
+16×2 LCD Status,16×2 LCD Status,Статус на LCD 16×2
+"1.8"" TFT Dashboard","1.8"" TFT Dashboard","Панель на TFT 1.8"""
+Dual Board UART LCD,Dual Board UART LCD,Двоплатний UART + LCD 16×2
+Color TFT Matrix Dashboard,Color TFT Matrix Dashboard,Кольорова панель TFT + матриця
+Two Nano V3 boards linked by UART: Board 1 streams DS18B20 temperature to Board 2 on a 16×2 I2C LCD and TM1637.,Two Nano V3 boards linked by UART: Board 1 streams DS18B20 temperature to Board 2 on a 16×2 I2C LCD and TM1637.,Дві плати Nano V3 по UART: перша передає температуру DS18B20 на другу для виводу на I2C LCD 16×2 і TM1637.
+"Uno R3 telemetry dashboard: KY-023 joystick drives a 160×128 color SPI TFT, 8×8 LED matrix, and 12-LED WS2812B ring.","Uno R3 telemetry dashboard: KY-023 joystick drives a 160×128 color SPI TFT, 8×8 LED matrix, and 12-LED WS2812B ring.","Панель телеметрії на Uno R3: джойстик KY-023 керує кольоровим SPI TFT 160×128, матрицею 8×8 і кільцем WS2812B."
+UART,UART,UART
+SPI,SPI,SPI
+TFT,TFT,TFT
+LCD 16×2,LCD 16×2,LCD 16×2
+LED Matrix,LED Matrix,LED-матриця

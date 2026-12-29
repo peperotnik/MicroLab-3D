@@ -1,0 +1,39 @@
+{
+  "id": "led_matrix_8x8",
+  "name": "8×8 LED Matrix Module (MAX7219)",
+  "category": "Displays",
+  "description": "64-dot red 8×8 LED matrix module driven by a MAX7219 serial controller over a 3-wire SPI interface (DIN, CS, CLK). Power VCC with 4.0–5.5 V, share GND with the controller board, and drive icons, patterns, or scrolling sprites with the LedControl.h library. All 64 LEDs at full intensity draw up to 320 mA.",
+  "specs": {
+    "type": "LED Matrix Display",
+    "vcc_min_v": 4.0,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 320,
+    "interface": "SPI (DIN / CS / CLK)",
+    "badge": "5 V · 8×8 Red · MAX7219",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "The MAX7219 requires 4.0–5.5 V on VCC (3.3 V rails are too low). All 64 LEDs at full intensity draw up to 320 mA: feed VCC from a 5 V rail or bench supply, never from a GPIO pin."
+  },
+  "dimensions_mm": {
+    "x": 32.0,
+    "y": 14.0,
+    "z": 34.0
+  },
+  "blockout_color": "#14243B",
+  "pins": [
+    { "id": "VCC", "pos_mm": [-5.08, 2.0, 17.0], "type": "power", "male_pin": { "length_mm": 2.0, "axis": [0, 0, 1] } },
+    { "id": "GND", "pos_mm": [-2.54, 2.0, 17.0], "type": "gnd", "male_pin": { "length_mm": 2.0, "axis": [0, 0, 1] } },
+    { "id": "DIN", "pos_mm": [0.0, 2.0, 17.0], "type": "spi", "male_pin": { "length_mm": 2.0, "axis": [0, 0, 1] } },
+    { "id": "CS", "pos_mm": [2.54, 2.0, 17.0], "type": "spi", "male_pin": { "length_mm": 2.0, "axis": [0, 0, 1] } },
+    { "id": "CLK", "pos_mm": [5.08, 2.0, 17.0], "type": "spi", "male_pin": { "length_mm": 2.0, "axis": [0, 0, 1] } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "display", "shape": "rect", "face": "top", "pos_mm": [0.0, 14.0, -1.0], "size_mm": [32.0, 32.0] }
+  ],
+  "simulation": {
+    "type": "led_matrix_max7219",
+    "min_v": 4.0
+  }
+}

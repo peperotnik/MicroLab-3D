@@ -7,7 +7,7 @@ extends SceneTree
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const TEST_DIR: String = "user://test_ui_and_release_projects"
-const VERSION: String = "0.8.5"
+const VERSION: String = "0.9.0"
 const STEP_SEC: float = 0.033
 
 const EYES: String = "01_esp32_c3_robot_eyes"
@@ -24,6 +24,8 @@ const CONSOLE: String = "11_mini_console_joystick_oled"
 const FAN: String = "12_smart_fan_thermostat"
 const ALARM: String = "13_night_motion_alarm"
 const INDICATOR: String = "14_ws2812b_7seg_indicator"
+const DUAL_UART_LCD: String = "15_dual_board_uart_lcd"
+const COLOR_TFT_DASH: String = "16_color_tft_matrix_dashboard"
 ## Parts of each example, sorted by ID.
 const EXAMPLES: Dictionary = {
 	EYES: ["esp32_c3_supermini", "oled_ssd1306_096"],
@@ -64,6 +66,12 @@ const EXAMPLES: Dictionary = {
 	INDICATOR: [
 		"arduino_uno", "breadboard_830", "button_tactile_6mm", "display_7seg_1digit", "resistor_220", "resistor_220",
 		"resistor_220", "resistor_220", "resistor_220", "resistor_220", "resistor_220", "ws2812b_strip_8",
+	],
+	DUAL_UART_LCD: [
+		"arduino_nano", "arduino_nano", "display_7seg_4digit_tm1637", "lcd_16x2_i2c", "sensor_ds18b20",
+	],
+	COLOR_TFT_DASH: [
+		"arduino_uno", "joystick_ky023", "led_matrix_8x8", "tft_spi_160x128", "ws2812b_ring_12",
 	],
 }
 

@@ -193,11 +193,65 @@ func get_motor_current_ma() -> float:
 	return (_behavior as DcMotorBehavior).get_current_a() * DcMotorBehavior.MA_PER_A if is_dc_motor() else 0.0
 
 
-## What every LED of an addressable strip shows now, black while it has no supply. [] for any other part.
+## What every LED of an addressable strip or ring shows now, black while it has no supply. [] for any other part.
 func get_ws2812b_colors() -> Array[Color]:
 	if is_ghost or not _behavior is Ws2812bBehavior:
 		return []
 	return (_behavior as Ws2812bBehavior).get_colors()
+
+
+## Live state of an 8x8 LED matrix (MAX7219): { "grid", "intensity_grid", "rows", "intensity", "shutdown",
+## "powered", "vcc_v", "lit_count", "current_a" }. {} for any other part.
+func get_matrix_state() -> Dictionary:
+	if is_ghost or not _behavior is LedMatrixBehavior:
+		return {}
+	return (_behavior as LedMatrixBehavior).get_matrix_state()
+
+
+## Live state of a 4-digit 7-segment TM1637 display: { "segments", "colon", "brightness", "display_on",
+## "powered", "vcc_v", "lit_segments", "current_a" }. {} for any other part.
+func get_tm1637_state() -> Dictionary:
+	if is_ghost or not _behavior is Tm1637Behavior:
+		return {}
+	return (_behavior as Tm1637Behavior).get_tm1637_state()
+
+
+func is_lcd_16x2() -> bool:
+	return not is_ghost and _behavior is Lcd16x2Behavior
+
+
+func is_tft_spi() -> bool:
+	return not is_ghost and _behavior is TftSpiBehavior
+
+
+## Live state of a 16x2 I2C character LCD: { "lines", "raw_rows", "backlight", "display_on", "address",
+## "powered", "vcc_v", "cursor", "custom_chars", "current_a" }. {} for any other part.
+func get_lcd_state() -> Dictionary:
+	if not is_lcd_16x2():
+		return {}
+	return (_behavior as Lcd16x2Behavior).get_lcd_state()
+
+
+func get_i2c_address() -> int:
+	if is_lcd_16x2():
+		return (_behavior as Lcd16x2Behavior).get_i2c_address()
+	if is_oled():
+		return OledBehavior.DEFAULT_I2C_ADDRESS
+	return 0
+
+
+func set_i2c_address(addr: int) -> void:
+	if is_lcd_16x2():
+		(_behavior as Lcd16x2Behavior).set_i2c_address(addr)
+
+
+## Live state of a 1.8" 160x128 color SPI TFT display: { "width", "height", "native_width", "native_height",
+## "rotation", "inverted", "initialized", "powered", "backlight", "vcc_v", "current_a", "draw_count",
+## "text_count", "texts", "upload_count", "get_pixel" }. {} for any other part.
+func get_tft_state() -> Dictionary:
+	if not is_tft_spi():
+		return {}
+	return (_behavior as TftSpiBehavior).get_tft_state()
 
 
 ## Segment "A" to "G" and "DP" of a 7-segment display -> { "brightness": 0.0 to 1.0, "current_a", "lit", "overcurrent" }.

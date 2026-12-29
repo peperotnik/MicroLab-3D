@@ -1,0 +1,210 @@
+{
+	"components": [
+		{
+			"component_id": "sensor_ds18b20",
+			"instance_id": "sensor_ds18b20_1",
+			"pos_mm": [
+				-115.0,
+				753.0,
+				-35.0
+			],
+			"rot_y_deg": 0.0,
+			"temperature_c": 25.0
+		},
+		{
+			"component_id": "arduino_nano",
+			"firmware_code": "// Board 1: DS18B20 Sensor Node -> UART Telemetry (Nano V3)\n// Adjust the DS18B20 Temperature slider while running.\n// SoftwareSerial TX on D3 -> Board 2 RX on D4 (9600 baud).\n#include <SoftwareSerial.h>\n\n#define SENSOR_PIN 4\n#define UART_RX_PIN 2\n#define UART_TX_PIN 3\n\nSoftwareSerial link(UART_RX_PIN, UART_TX_PIN);\nint seq = 0;\n\nvoid sendTelemetry() {\n  float tempC = ds18b20.readTempC(SENSOR_PIN);\n  int temp10 = tempC * 10;\n  seq++;\n  link.print(\"T\");\n  link.println(temp10);\n  Serial.print(\"[TX #\");\n  Serial.print(seq);\n  Serial.print(\"] Temp = \");\n  Serial.print(tempC);\n  Serial.println(\" C\");\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  link.begin(9600);\n  Serial.println(\"TX Node Ready (9600 baud)\");\n}\n\nvoid loop() {\n  delay(25);\n  sendTelemetry();\n  delay(175);\n}\n",
+			"instance_id": "arduino_nano_2",
+			"pos_mm": [
+				-95.0,
+				753.0,
+				25.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "arduino_nano",
+			"firmware_code": "// Board 2: UART Telemetry Receiver -> 16x2 I2C LCD + TM1637 (Nano V3)\n// Receives 'T:<tenths>' over SoftwareSerial (D4 RX) and displays live readings.\n// Open Oscilloscope (O) -> Bus -> UART (CH1) or I2C (CH2/CH3) to decode live frames.\n#include <Wire.h>\n#include <SoftwareSerial.h>\n#include <LiquidCrystal_I2C.h>\n#include <TM1637Display.h>\n\n#define UART_RX_PIN 4\n#define UART_TX_PIN 5\n#define TM_CLK_PIN 6\n#define TM_DIO_PIN 7\n\nSoftwareSerial link(UART_RX_PIN, UART_TX_PIN);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nTM1637Display digits(TM_CLK_PIN, TM_DIO_PIN);\n\nbyte DEG_GLYPH[8] = {0x06, 0x09, 0x09, 0x06, 0x00, 0x00, 0x00, 0x00};\nint packets = 0;\n\nvoid showReading(int temp10) {\n  int whole = temp10 / 10;\n  int frac = abs(temp10 % 10);\n  packets++;\n\n  lcd.setCursor(0, 0);\n  lcd.print(\"Temp: \");\n  if (temp10 < 0 && whole == 0) lcd.print(\"-\");\n  lcd.print(whole);\n  lcd.print(\".\");\n  lcd.print(frac);\n  lcd.write(0);\n  lcd.print(\"C    \");\n\n  lcd.setCursor(0, 1);\n  if (temp10 >= 400) lcd.print(\"WARM  \");\n  else if (temp10 <= 100) lcd.print(\"COLD  \");\n  else lcd.print(\"OK    \");\n  lcd.print(\"PKT #\");\n  lcd.print(packets);\n  lcd.print(\"   \");\n\n  int displayNum = abs(whole) * 100 + (frac * 10);\n  digits.showNumberDecEx(displayNum, 0x40, true);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  link.begin(9600);\n  lcd.init();\n  lcd.backlight();\n  lcd.createChar(0, DEG_GLYPH);\n  lcd.setCursor(0, 0);\n  lcd.print(\"UART Link Ready\");\n  lcd.setCursor(0, 1);\n  lcd.print(\"Waiting TX...\");\n  digits.setBrightness(6, true);\n  digits.showNumberDecEx(0, 0x40, true);\n}\n\nvoid loop() {\n  if (link.available()) {\n    int header = link.read();\n    if (header == 'T') {\n      int temp10 = link.parseInt();\n      showReading(temp10);\n      Serial.print(\"[RX #\");\n      Serial.print(packets);\n      Serial.print(\"] Parsed T=\");\n      Serial.println(temp10);\n    }\n  }\n  delay(10);\n}\n",
+			"instance_id": "arduino_nano_3",
+			"pos_mm": [
+				-15.0,
+				753.0,
+				25.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "lcd_16x2_i2c",
+			"instance_id": "lcd_16x2_i2c_4",
+			"pos_mm": [
+				90.0,
+				753.0,
+				18.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "display_7seg_4digit_tm1637",
+			"instance_id": "display_7seg_4digit_tm1637_5",
+			"pos_mm": [
+				80.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"oscilloscope": {
+		"channels": {
+			"CH1": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH2": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH3": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH4": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			}
+		},
+		"math": false,
+		"probes": {
+			"CH1": {
+				"instance_id": "arduino_nano_3",
+				"pin_id": "D4"
+			},
+			"CH2": {
+				"instance_id": "lcd_16x2_i2c_4",
+				"pin_id": "SDA"
+			},
+			"CH3": {
+				"instance_id": "lcd_16x2_i2c_4",
+				"pin_id": "SCL"
+			}
+		},
+		"time_per_div_sec": 0.002,
+		"trigger": {
+			"edge": "falling",
+			"level_v": 2.5,
+			"mode": "auto",
+			"source": "CH1"
+		}
+	},
+	"project_name": "Dual_Board_UART_LCD",
+	"saved_at": "2026-12-29T17:00:55",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_nano_2",
+			"from_pin_id": "5V",
+			"to_instance_id": "sensor_ds18b20_1",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_nano_2",
+			"from_pin_id": "GND",
+			"to_instance_id": "sensor_ds18b20_1",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_nano_2",
+			"from_pin_id": "D4",
+			"to_instance_id": "sensor_ds18b20_1",
+			"to_pin_id": "DQ"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_nano_2",
+			"from_pin_id": "GND_2",
+			"to_instance_id": "arduino_nano_3",
+			"to_pin_id": "GND_2"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_nano_2",
+			"from_pin_id": "D3",
+			"to_instance_id": "arduino_nano_3",
+			"to_pin_id": "D4"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "D5",
+			"to_instance_id": "arduino_nano_2",
+			"to_pin_id": "D2"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "5V",
+			"to_instance_id": "lcd_16x2_i2c_4",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "GND",
+			"to_instance_id": "lcd_16x2_i2c_4",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "A4_SDA",
+			"to_instance_id": "lcd_16x2_i2c_4",
+			"to_pin_id": "SDA"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "A5_SCL",
+			"to_instance_id": "lcd_16x2_i2c_4",
+			"to_pin_id": "SCL"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "ICSP_5V",
+			"to_instance_id": "display_7seg_4digit_tm1637_5",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "ICSP_GND",
+			"to_instance_id": "display_7seg_4digit_tm1637_5",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "D6",
+			"to_instance_id": "display_7seg_4digit_tm1637_5",
+			"to_pin_id": "CLK"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_nano_3",
+			"from_pin_id": "D7",
+			"to_instance_id": "display_7seg_4digit_tm1637_5",
+			"to_pin_id": "DIO"
+		}
+	]
+}

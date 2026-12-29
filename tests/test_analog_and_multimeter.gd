@@ -18,6 +18,7 @@ const COMPONENT_IDS: Array[String] = [
 	"potentiometer_10k", "power_supply_5v", "power_supply_bench", "mosfet_n_irlz44n", "relay_5v_spdt", "transistor_npn_2n2222", "resistor_10k", "resistor_220",
 	"joystick_ky023", "sensor_ds18b20", "sensor_hcsr04", "sensor_ldr", "sensor_pir_hc_sr501", "servo_sg90", "stm32_bluepill", "switch_toggle",
 	"motor_dc_3_6v", "ws2812b_strip_8", "display_7seg_1digit",
+	"led_matrix_8x8", "display_7seg_4digit_tm1637", "ws2812b_ring_12", "lcd_16x2_i2c", "tft_spi_160x128",
 ]
 
 var _failures: int = 0
