@@ -1,0 +1,308 @@
+{
+	"components": [
+		{
+			"component_id": "arduino_uno",
+			"firmware_code": "// Keypad Code Lock (Uno R3)\n// 4x4 Keypad (R1..R4: D9..D6, C1..C4: D5..D2), 16x2 I2C LCD (0x27 on A4/A5),\n// SG90 lock bolt (D10: 0 deg locked, 90 deg unlocked), Piezo buzzer (D11),\n// Green unlocked LED (D12 via 220 ohm) & Red locked LED (D13 via 220 ohm).\n// Default PIN: 1234 (# submits, * clears / re-locks).\n#include <Wire.h>\n#include <Keypad.h>\n#include <LiquidCrystal_I2C.h>\n#include <Servo.h>\n\nconst byte ROWS = 4;\nconst byte COLS = 4;\nchar keys[ROWS][COLS] = {\n  {'1', '2', '3', 'A'},\n  {'4', '5', '6', 'B'},\n  {'7', '8', '9', 'C'},\n  {'*', '0', '#', 'D'}\n};\nbyte rowPins[ROWS] = {9, 8, 7, 6};\nbyte colPins[COLS] = {5, 4, 3, 2};\n\nconst int SERVO_PIN = 10;\nconst int BUZZER_PIN = 11;\nconst int GREEN_LED_PIN = 12;\nconst int RED_LED_PIN = 13;\n\nKeypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nServo lockServo;\n\nconst String SECRET_PIN = \"1234\";\nString entered = \"\";\nbool isLocked = true;\n\nString pad16(String text) {\n  String out = text + \"                \";\n  return out.substring(0, 16);\n}\n\nvoid showPrompt() {\n  String stars = \"****\";\n  String blanks = \"____\";\n  int n = entered.length();\n  String masked = stars.substring(0, n) + blanks.substring(0, 4 - n);\n  lcd.setCursor(0, 0);\n  lcd.print(pad16(isLocked ? \"CODE LOCK [LOCK]\" : \"UNLOCKED [OPEN]\"));\n  lcd.setCursor(0, 1);\n  lcd.print(pad16(isLocked ? (\"PIN: \" + masked) : \"Press * to lock\"));\n}\n\nvoid applyLockState(bool locked) {\n  isLocked = locked;\n  lockServo.write(locked ? 0 : 90);\n  digitalWrite(RED_LED_PIN, locked ? HIGH : LOW);\n  digitalWrite(GREEN_LED_PIN, locked ? LOW : HIGH);\n  showPrompt();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BUZZER_PIN, OUTPUT);\n  pinMode(GREEN_LED_PIN, OUTPUT);\n  pinMode(RED_LED_PIN, OUTPUT);\n  lockServo.attach(SERVO_PIN);\n  lcd.init();\n  lcd.backlight();\n  applyLockState(true);\n  Serial.println(\"Code Lock Ready (PIN: 1234, # submit, * lock)\");\n}\n\nvoid loop() {\n  char key = keypad.getKey();\n  if (key != NO_KEY) {\n    if (key == '*') {\n      entered = \"\";\n      tone(BUZZER_PIN, 900, 50);\n      applyLockState(true);\n      Serial.println(\"LOCKED\");\n    } else if (key == '#') {\n      entered.trim();\n      String code = (entered.length() > 4) ? entered.substring(0, 4) : entered;\n      bool ok = code.equals(SECRET_PIN);\n      entered = \"\";\n      if (ok) {\n        tone(BUZZER_PIN, 1400, 120);\n        applyLockState(false);\n        Serial.println(\"ACCESS GRANTED\");\n      } else {\n        tone(BUZZER_PIN, 320, 180);\n        isLocked = true;\n        lockServo.write(0);\n        digitalWrite(RED_LED_PIN, HIGH);\n        digitalWrite(GREEN_LED_PIN, LOW);\n        lcd.setCursor(0, 0);\n        lcd.print(pad16(\"ACCESS DENIED!\"));\n        lcd.setCursor(0, 1);\n        lcd.print(pad16(\"PIN: ____\"));\n        Serial.println(\"ACCESS DENIED\");\n      }\n    } else if (isLocked && entered.length() < 4) {\n      entered += key;\n      tone(BUZZER_PIN, 1800, 35);\n      showPrompt();\n    }\n  }\n  delay(10);\n}\n",
+			"instance_id": "arduino_uno_1",
+			"pos_mm": [
+				-10.0,
+				753.0,
+				50.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "keypad_4x4",
+			"instance_id": "keypad_4x4_2",
+			"pos_mm": [
+				-110.0,
+				753.0,
+				12.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "lcd_16x2_i2c",
+			"instance_id": "lcd_16x2_i2c_3",
+			"pos_mm": [
+				-5.0,
+				753.0,
+				-48.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "servo_sg90",
+			"instance_id": "servo_sg90_4",
+			"pos_mm": [
+				78.0,
+				753.0,
+				-48.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "breadboard_830",
+			"instance_id": "breadboard_830_5",
+			"pos_mm": [
+				125.0,
+				753.0,
+				42.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "resistor_220",
+			"instance_id": "resistor_220_6",
+			"mount": {
+				"holes": {
+					"LEAD_A": "E10",
+					"LEAD_B": "E14"
+				},
+				"host_id": "breadboard_830_5"
+			},
+			"pos_mm": [
+				74.2,
+				762.5,
+				46.041
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "led_5mm_rgb",
+			"instance_id": "led_5mm_rgb_7",
+			"mount": {
+				"holes": {
+					"B": "C15",
+					"G": "C14",
+					"GND": "C13",
+					"R": "C12"
+				},
+				"host_id": "breadboard_830_5"
+			},
+			"pos_mm": [
+				78.01,
+				765.0,
+				51.121
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "resistor_220",
+			"instance_id": "resistor_220_8",
+			"mount": {
+				"holes": {
+					"LEAD_A": "E20",
+					"LEAD_B": "E24"
+				},
+				"host_id": "breadboard_830_5"
+			},
+			"pos_mm": [
+				99.6,
+				762.5,
+				46.041
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "led_5mm_red",
+			"instance_id": "led_5mm_red_9",
+			"mount": {
+				"holes": {
+					"A": "C24",
+					"K": "C25"
+				},
+				"host_id": "breadboard_830_5"
+			},
+			"pos_mm": [
+				105.95,
+				764.0,
+				51.121
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "buzzer_piezo_5v",
+			"instance_id": "buzzer_piezo_5v_10",
+			"mount": {
+				"holes": {
+					"NEG": "C35",
+					"POS": "C32"
+				},
+				"host_id": "breadboard_830_5"
+			},
+			"pos_mm": [
+				128.81,
+				762.5,
+				46.041
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"project_name": "Keypad_Code_Lock",
+	"saved_at": "2026-12-30T16:26:44",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "R1",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D9"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "R2",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D8"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "R3",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D7"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "R4",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D6"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "C1",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D5"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "C2",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D4"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "C3",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D3"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "keypad_4x4_2",
+			"from_pin_id": "C4",
+			"to_instance_id": "arduino_uno_1",
+			"to_pin_id": "D2"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_5V",
+			"to_instance_id": "lcd_16x2_i2c_3",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_GND",
+			"to_instance_id": "lcd_16x2_i2c_3",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A4",
+			"to_instance_id": "lcd_16x2_i2c_3",
+			"to_pin_id": "SDA"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A5",
+			"to_instance_id": "lcd_16x2_i2c_3",
+			"to_pin_id": "SCL"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "IOREF",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D10",
+			"to_instance_id": "servo_sg90_4",
+			"to_pin_id": "PWM"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "RAIL_BOT_POS_L"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "RAIL_BOT_NEG_L"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D12",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "A10"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "breadboard_830_5",
+			"from_pin_id": "A13",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "RAIL_BOT_NEG_12"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D13",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "A20"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "breadboard_830_5",
+			"from_pin_id": "A25",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "RAIL_BOT_NEG_22"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D11",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "A32"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "breadboard_830_5",
+			"from_pin_id": "A35",
+			"to_instance_id": "breadboard_830_5",
+			"to_pin_id": "RAIL_BOT_NEG_32"
+		}
+	]
+}

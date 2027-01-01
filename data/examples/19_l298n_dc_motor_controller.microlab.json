@@ -1,0 +1,537 @@
+{
+	"components": [
+		{
+			"component_id": "perfboard_50x70",
+			"instance_id": "perfboard_50x70_1",
+			"pos_mm": [
+				0.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"solder_bridges": [
+				[
+					"A1",
+					"B1"
+				],
+				[
+					"B1",
+					"C1"
+				],
+				[
+					"C1",
+					"D1"
+				],
+				[
+					"D1",
+					"E1"
+				],
+				[
+					"E1",
+					"F1"
+				],
+				[
+					"F1",
+					"G1"
+				],
+				[
+					"G1",
+					"H1"
+				],
+				[
+					"H1",
+					"I1"
+				],
+				[
+					"I1",
+					"J1"
+				],
+				[
+					"J1",
+					"J2"
+				],
+				[
+					"J2",
+					"J3"
+				],
+				[
+					"J9",
+					"J10"
+				],
+				[
+					"J10",
+					"K10"
+				]
+			],
+			"solder_pads": [
+				"A1",
+				"B1",
+				"C1",
+				"D1",
+				"E1",
+				"F1",
+				"G1",
+				"H1",
+				"I1",
+				"J1",
+				"J2",
+				"A3",
+				"B3",
+				"C3",
+				"D3",
+				"E3",
+				"F3",
+				"G3",
+				"H3",
+				"I3",
+				"J3",
+				"K3",
+				"L3",
+				"A9",
+				"B9",
+				"C9",
+				"D9",
+				"E9",
+				"F9",
+				"G9",
+				"H9",
+				"I9",
+				"J9",
+				"K9",
+				"L9",
+				"J10",
+				"K10",
+				"B11",
+				"F11",
+				"A13",
+				"E13",
+				"H15",
+				"L15"
+			]
+		},
+		{
+			"component_id": "arduino_nano",
+			"firmware_code": "// Motor Speed & Reverse Box (Nano V3 + L298N)\n// 4x AA (6V) -> Toggle Switch -> L298N VMS; L298N 5V -> Nano 5V (shared GND)\n// L298N: ENA=D5 (PWM), IN1=D6, IN2=D7; Potentiometer: A0; Button: D2 (INPUT_PULLUP)\n// Status RGB LED (through 3x 220 ohm): R=D9 (STOP), G=D10 (FWD), B=D3 (REV)\nconst int ENA_PIN = 5;\nconst int IN1_PIN = 6;\nconst int IN2_PIN = 7;\nconst int POT_PIN = A0;\nconst int BTN_PIN = 2;\nconst int LED_R_PIN = 9;\nconst int LED_G_PIN = 10;\nconst int LED_B_PIN = 3;\nconst int DEADZONE_PWM = 18;\n\nbool isReverse = false;\nbool wasPressed = false;\nint lastReportedPwm = -1;\nint lastReportedDir = -1;\n\nvoid updateStatusLed(int pwm) {\n  if (pwm == 0) {\n    digitalWrite(LED_R_PIN, HIGH);\n    digitalWrite(LED_G_PIN, LOW);\n    digitalWrite(LED_B_PIN, LOW);\n  } else if (!isReverse) {\n    digitalWrite(LED_R_PIN, LOW);\n    digitalWrite(LED_G_PIN, HIGH);\n    digitalWrite(LED_B_PIN, LOW);\n  } else {\n    digitalWrite(LED_R_PIN, LOW);\n    digitalWrite(LED_G_PIN, LOW);\n    digitalWrite(LED_B_PIN, HIGH);\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(ENA_PIN, OUTPUT);\n  pinMode(IN1_PIN, OUTPUT);\n  pinMode(IN2_PIN, OUTPUT);\n  pinMode(BTN_PIN, INPUT_PULLUP);\n  pinMode(LED_R_PIN, OUTPUT);\n  pinMode(LED_G_PIN, OUTPUT);\n  pinMode(LED_B_PIN, OUTPUT);\n  analogWrite(ENA_PIN, 0);\n  updateStatusLed(0);\n  Serial.println(\"Motor Speed & Reverse Box ready\");\n}\n\nvoid loop() {\n  bool pressed = (digitalRead(BTN_PIN) == LOW);\n  if (pressed && !wasPressed) {\n    isReverse = !isReverse;\n    Serial.println(isReverse ? \"Direction: REV\" : \"Direction: FWD\");\n  }\n  wasPressed = pressed;\n\n  int raw = analogRead(POT_PIN);\n  int pwm = map(raw, 0, 1023, 0, 255);\n  if (pwm < DEADZONE_PWM) {\n    pwm = 0;\n  }\n\n  if (pwm == 0) {\n    digitalWrite(IN1_PIN, LOW);\n    digitalWrite(IN2_PIN, LOW);\n    analogWrite(ENA_PIN, 0);\n  } else if (!isReverse) {\n    digitalWrite(IN1_PIN, HIGH);\n    digitalWrite(IN2_PIN, LOW);\n    analogWrite(ENA_PIN, pwm);\n  } else {\n    digitalWrite(IN1_PIN, LOW);\n    digitalWrite(IN2_PIN, HIGH);\n    analogWrite(ENA_PIN, pwm);\n  }\n  updateStatusLed(pwm);\n\n  int dirCode = (pwm == 0) ? 0 : (isReverse ? -1 : 1);\n  if (abs(pwm - lastReportedPwm) >= 16 || dirCode != lastReportedDir) {\n    lastReportedPwm = pwm;\n    lastReportedDir = dirCode;\n    String mode = (dirCode == 0) ? \"STOP\" : (dirCode > 0 ? \"FWD\" : \"REV\");\n    Serial.println(mode + \" PWM=\" + String(pwm));\n  }\n  delay(20);\n}\n",
+			"instance_id": "arduino_nano_2",
+			"mount": {
+				"holes": {
+					"5V": "J9",
+					"A0": "B9",
+					"A1": "C9",
+					"A2": "D9",
+					"A3": "E9",
+					"A4_SDA": "F9",
+					"A5_SCL": "G9",
+					"A6": "H9",
+					"A7": "I9",
+					"AREF": "A9",
+					"D0_RX": "L3",
+					"D10": "A3",
+					"D2": "I3",
+					"D3": "H3",
+					"D4": "G3",
+					"D5": "F3",
+					"D6": "E3",
+					"D7": "D3",
+					"D8": "C3",
+					"D9": "B3",
+					"GND": "L9",
+					"GND_2": "J3",
+					"RST": "K9",
+					"RST_2": "K3"
+				},
+				"host_id": "perfboard_50x70_1"
+			},
+			"pos_mm": [
+				-1.27,
+				757.1,
+				-6.35
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "resistor_220",
+			"instance_id": "resistor_220_3",
+			"mount": {
+				"holes": {
+					"LEAD_A": "B11",
+					"LEAD_B": "F11"
+				},
+				"host_id": "perfboard_50x70_1"
+			},
+			"pos_mm": [
+				-6.35,
+				754.6,
+				6.35
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "resistor_220",
+			"instance_id": "resistor_220_4",
+			"mount": {
+				"holes": {
+					"LEAD_A": "A13",
+					"LEAD_B": "E13"
+				},
+				"host_id": "perfboard_50x70_1"
+			},
+			"pos_mm": [
+				-8.89,
+				754.6,
+				11.43
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "resistor_220",
+			"instance_id": "resistor_220_5",
+			"mount": {
+				"holes": {
+					"LEAD_A": "H15",
+					"LEAD_B": "L15"
+				},
+				"host_id": "perfboard_50x70_1"
+			},
+			"pos_mm": [
+				8.89,
+				754.6,
+				16.51
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "driver_l298n",
+			"instance_id": "driver_l298n_6",
+			"pos_mm": [
+				50.0,
+				753.0,
+				-12.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "battery_aa_1v5",
+			"instance_id": "battery_aa_1v5_7",
+			"pos_mm": [
+				4.5,
+				753.0,
+				46.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "battery_aa_1v5",
+			"instance_id": "battery_aa_1v5_8",
+			"pos_mm": [
+				4.5,
+				753.0,
+				66.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "battery_aa_1v5",
+			"instance_id": "battery_aa_1v5_9",
+			"pos_mm": [
+				66.5,
+				753.0,
+				46.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "battery_aa_1v5",
+			"instance_id": "battery_aa_1v5_10",
+			"pos_mm": [
+				66.5,
+				753.0,
+				66.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "motor_dc_3_6v",
+			"instance_id": "motor_dc_3_6v_11",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": 48.0,
+				"v_mm": 44.0
+			},
+			"pos_mm": [
+				-60.0,
+				753.0,
+				-20.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "potentiometer_10k",
+			"instance_id": "potentiometer_10k_12",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": -4.0,
+				"v_mm": 44.0
+			},
+			"pos_mm": [
+				-60.0,
+				753.0,
+				10.0
+			],
+			"rot_y_deg": 0.0,
+			"wiper_position": 0.5
+		},
+		{
+			"component_id": "button_tactile_6mm",
+			"instance_id": "button_tactile_6mm_13",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": -4.0,
+				"v_mm": 12.0
+			},
+			"pos_mm": [
+				-60.0,
+				753.0,
+				30.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "switch_toggle",
+			"instance_id": "switch_toggle_14",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": -4.0,
+				"v_mm": -14.0
+			},
+			"pos_mm": [
+				-60.0,
+				753.0,
+				46.0
+			],
+			"rot_y_deg": 0.0,
+			"switch_on": true
+		},
+		{
+			"component_id": "led_5mm_rgb",
+			"instance_id": "led_5mm_rgb_15",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": 14.0,
+				"v_mm": 12.0
+			},
+			"pos_mm": [
+				-60.0,
+				753.0,
+				60.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"enclosure": {
+		"board_seated": true,
+		"color_preset": "deep_slate",
+		"params": {
+			"clearance_mm": 0.4,
+			"corner_radius_mm": 4.0,
+			"corner_style": "fillet",
+			"expand_top_mm": 28.0,
+			"floor_thickness_mm": 2.4,
+			"lid_lip_height_mm": 3.0,
+			"lid_style": "snap_lip",
+			"lid_thickness_mm": 2.4,
+			"padding_mm": 2.0,
+			"standoff_height_mm": 5.0,
+			"standoff_hole_d_mm": 2.4,
+			"standoff_outer_d_mm": 6.0,
+			"vent_slots": false,
+			"wall_thickness_mm": 2.4
+		},
+		"preview_mode": "solid"
+	},
+	"project_name": "Motor_Speed_&_Reverse_Box",
+	"saved_at": "2026-12-31T15:36:55",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "battery_aa_1v5_7",
+			"from_pin_id": "NEG",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "A1"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "battery_aa_1v5_7",
+			"from_pin_id": "POS",
+			"to_instance_id": "battery_aa_1v5_8",
+			"to_pin_id": "NEG"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "battery_aa_1v5_8",
+			"from_pin_id": "POS",
+			"to_instance_id": "battery_aa_1v5_9",
+			"to_pin_id": "NEG"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "battery_aa_1v5_9",
+			"from_pin_id": "POS",
+			"to_instance_id": "battery_aa_1v5_10",
+			"to_pin_id": "NEG"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "battery_aa_1v5_10",
+			"from_pin_id": "POS",
+			"to_instance_id": "switch_toggle_14",
+			"to_pin_id": "1"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "switch_toggle_14",
+			"from_pin_id": "2",
+			"to_instance_id": "driver_l298n_6",
+			"to_pin_id": "VMS"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "driver_l298n_6",
+			"from_pin_id": "5V",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "J10"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "driver_l298n_6",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "I1"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "F3",
+			"to_instance_id": "driver_l298n_6",
+			"to_pin_id": "ENA"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "E3",
+			"to_instance_id": "driver_l298n_6",
+			"to_pin_id": "IN1"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "D3",
+			"to_instance_id": "driver_l298n_6",
+			"to_pin_id": "IN2"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "driver_l298n_6",
+			"from_pin_id": "OUT1",
+			"to_instance_id": "motor_dc_3_6v_11",
+			"to_pin_id": "POS"
+		},
+		{
+			"color": "#9b59b6",
+			"from_instance_id": "driver_l298n_6",
+			"from_pin_id": "OUT2",
+			"to_instance_id": "motor_dc_3_6v_11",
+			"to_pin_id": "NEG"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "potentiometer_10k_12",
+			"from_pin_id": "PIN_1",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "B1"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "potentiometer_10k_12",
+			"from_pin_id": "WIPER",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "B9"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "potentiometer_10k_12",
+			"from_pin_id": "PIN_3",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "K10"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "button_tactile_6mm_13",
+			"from_pin_id": "1A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "I3"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "button_tactile_6mm_13",
+			"from_pin_id": "2A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "C1"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "B3",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "B11"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "F11",
+			"to_instance_id": "led_5mm_rgb_15",
+			"to_pin_id": "R"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "A3",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "A13"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "E13",
+			"to_instance_id": "led_5mm_rgb_15",
+			"to_pin_id": "G"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "H3",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "H15"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "L15",
+			"to_instance_id": "led_5mm_rgb_15",
+			"to_pin_id": "B"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "led_5mm_rgb_15",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "D1"
+		}
+	]
+}

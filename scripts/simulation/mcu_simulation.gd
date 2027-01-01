@@ -97,6 +97,7 @@ func start(components: Array[ComponentInstance]) -> void:
 		board.runtime.eeprom = board.behavior.eeprom
 		board.runtime.bus_manager = _simulator.get_bus_manager()
 		board.runtime.board_id = board.id
+		board.runtime.stepper_pin_hook = _simulator.notify_mcu_stepper_pins
 		var is_loaded: bool = board.runtime.load_sketch(
 			comp.get_firmware_code(), comp.component_data, comp.get_firmware_files()
 		)
@@ -123,6 +124,8 @@ func start(components: Array[ComponentInstance]) -> void:
 
 func stop() -> void:
 	_flush_serial()
+	for board: Board in _boards:
+		board.runtime.stepper_pin_hook = Callable()
 	if _simulator != null:
 		_simulator.get_bus_manager().reset_boards()
 	_boards.clear()

@@ -61,6 +61,7 @@ const KEYWORD_COLORS: Dictionary = {
 		"void", "int", "float", "bool", "const", "char", "byte", "uint8_t", "long", "unsigned", "String", "volatile",
 		"uint16_t", "int16_t", "uint32_t", "int32_t", "Servo", "Adafruit_SSD1306", "Adafruit_NeoPixel",
 		"SoftwareSerial", "LedControl", "TM1637Display", "LiquidCrystal_I2C", "Adafruit_ST7735", "TFT",
+		"Keypad", "DHT", "MPU6050", "Stepper",
 	],
 	CONTROL_COLOR: [
 		"if", "else", "for", "while", "switch", "case", "default", "break", "continue", "return", "sizeof",
@@ -76,10 +77,12 @@ const KEYWORD_COLORS: Dictionary = {
 		"ST7735_BLACK", "ST7735_WHITE", "ST7735_RED", "ST7735_GREEN", "ST7735_BLUE",
 		"ST7735_CYAN", "ST7735_MAGENTA", "ST7735_YELLOW", "ST7735_ORANGE",
 		"INITR_BLACKTAB", "INITR_GREENTAB", "INITR_REDTAB",
+		"NAN", "NO_KEY", "IDLE", "PRESSED", "HOLD", "RELEASED", "DHT11", "DHT22", "AM2302",
 	],
 	API_COLOR: [
 		"setup", "loop", "pinMode", "digitalWrite", "digitalRead", "analogRead", "analogWrite",
 		"delay", "millis", "micros", "map", "min", "max", "constrain", "abs", "random", "tone", "noTone",
+		"isnan", "makeKeymap", "setSpeed", "step",
 		"attachInterrupt", "detachInterrupt", "digitalPinToInterrupt", "interrupts", "noInterrupts",
 		"Serial", "Serial1", "Wire", "SPI", "oled", "ds18b20", "servo", "hcsr04", "EEPROM",
 	],
@@ -1087,6 +1090,7 @@ func _build_toolbar(parent: Control) -> void:
 	_preset_selector.set_item_disabled(0, true)
 	for preset_id: String in FirmwarePresets.PRESET_IDS:
 		_preset_selector.add_item(tr(FirmwarePresets.PRESET_NAMES[preset_id]))
+	_preset_selector.get_popup().max_size = Vector2i(400, 300)
 	_preset_selector.item_selected.connect(_on_preset_item_selected)
 	header.add_child(_preset_selector)
 

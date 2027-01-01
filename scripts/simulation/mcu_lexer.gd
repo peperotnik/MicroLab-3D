@@ -19,7 +19,7 @@ const TOKEN_PATTERN: String = (
 	+ "|(?<string>\"(?:[^\"\\\\\\n]++|\\\\.)*+\")"
 	+ "|(?<char>'(?:[^'\\\\\\n]++|\\\\.)*+')"
 	+ "|(?<bad>/\\*)"
-	+ "|(?<op><<=|>>=|\\+\\+|--|<<|>>|[-+*/%=!<>&|^]=|&&|\\|\\||::|[-+*/%=!<>&|^~(){}\\[\\];:,.])"
+	+ "|(?<op><<=|>>=|\\+\\+|--|<<|>>|[-+*/%=!<>&|^]=|&&|\\|\\||::|[-+*/%=!<>&|^~(){}\\[\\];:,.?])"
 	+ "|(?<other>[\\s\\S])"
 )
 ## Words that only tell a real compiler where to put a function, as in `void IRAM_ATTR onPress()`.
@@ -146,6 +146,4 @@ func _describe_bad(text: String) -> String:
 			return tr("Character is missing its closing quote")
 		"#":
 			return tr("# is only allowed at the start of a line")
-		"?":
-			return tr("Operator %s is not supported") % text
 	return tr("Unexpected character %s") % text

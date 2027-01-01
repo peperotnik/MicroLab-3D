@@ -28,6 +28,16 @@ const MCU_LOGIC_NODE: String = "@logic"
 const INNER_GROUND_NODE: String = "@ground"
 ## The output of a module in front of its own resistance.
 const OUTPUT_NODE: String = "@output"
+## Internal Thevenin source prefix for finite-impedance H-bridge channel outputs.
+const H_BRIDGE_NODE_PREFIX: String = "@hb"
+const H_BRIDGE_MAX_PASSES: int = 8
+const H_BRIDGE_V_TOL: float = 0.01
+const H_BRIDGE_R_REL_TOL: float = 0.005
+const H_BRIDGE_DUTY_ON: float = 0.01
+## Internal open-collector Darlington sink prefix for finite-impedance ULN2003 driver outputs.
+const ULN_NODE_PREFIX: String = "@uln"
+const ULN_MAX_PASSES: int = 4
+const ULN_V_TOL: float = 0.01
 ## Part of the logic voltage from which a pin reads HIGH, as in McuRuntime.
 const MCU_HIGH_RATIO: float = 0.5
 ## How far VIN of a board may be outside of its limits. Batteries sag a little below their nominal voltage under load.
@@ -89,7 +99,7 @@ class Sources:
 
 
 ## True: circuits share a ground only where a wire joins it, as on a real bench. False: the GND pins of all boards and
-## supplies are one node, as before the MNA solver.
+## supplies are joined as one node (legacy mode).
 var strict_common_ground: bool = true
 
 ## How often evaluate() went through the wiring since the program started.
@@ -157,6 +167,10 @@ var _signal_pulses: Array[SignalState.Pulse] = []
 var _echo_ends_sec: Dictionary = {}
 ## Real multi-board I2C, SPI, and UART bus router + oscilloscope event recorder.
 var _bus_manager := BusManager.new()
+## Active H-bridge driver stamping state during _solve_topology(): instance_id -> { "powered", "vms_v", "channels", ... }.
+var _h_bridge_drive: Dictionary = {}
+## Active ULN2003 Darlington driver stamping state during _solve_topology(): instance_id -> { "powered", "vcc_v", "channels", "v_sinks" }.
+var _uln_drive: Dictionary = {}
 
 
 func get_bus_manager() -> BusManager:
@@ -393,6 +407,8 @@ func takes_frames(instance_id: String, frames: Dictionary) -> bool:
 	_add_frames(frames_by_root, instance_id, frames, _sources)
 	_propagate_ws2812b_cascade(frames_by_root, _sources, null)
 	return _topology.loads.any(func(edge: Dictionary) -> bool:
+		if edge.has("load_key"):
+			return false
 		var sent: Dictionary = frames_by_root.get(_topology.links.get(edge["part"], ""), {})
 		if sent.is_empty():
 			return false
@@ -488,6 +504,145 @@ func get_relay_state(instance_id: String) -> Dictionary:
 	return (_solution.relays.get(instance_id, {}) as Dictionary).duplicate()
 
 
+## Live state of an L298N dual H-bridge driver: { "powered", "vms_v", "logic_5v_v", "channels": [...] }.
+func get_driver_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_l298n_driver():
+				return comp.get_driver_state()
+	return _solution.get_state(L298nDriverBehavior.STATE, instance_id).duplicate(true)
+
+
+## Live state of a ULN2003 4-channel stepper driver: { "powered", "vcc_v", "channels": Array[bool], "currents_ma": Array[float] }.
+func get_uln2003_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_uln2003_driver():
+				return comp.get_uln2003_state()
+	return _solution.get_state(Uln2003DriverBehavior.STATE, instance_id).duplicate(true)
+
+
+## Live state of a 28BYJ-48 stepper motor: { "angle_deg", "total_angle_deg", "half_step_position", "rpm", "coils", ... }.
+func get_stepper_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_stepper_28byj48():
+				return comp.get_stepper_state()
+	return _solution.get_state(Stepper28byj48Behavior.STATE, instance_id).duplicate(true)
+
+
+## Deterministic sub-frame hook called on MCU pin transitions so high-speed stepping (e.g. 15 RPM / delay(2))
+## never drops steps inside a frame. Only advances steppers when MNA confirms driver_uln2003 is powered,
+## stepper_28byj48.COM is powered, common GND holds, no burnout exists, and COIL1..4 are wired through
+## driver_uln2003.OUT1..4 to those MCU input nets. Marks each stepped motor as sub-frame-driven so the
+## end-of-frame MNA pass validates power/currents/LEDs without ever double-counting a step.
+func notify_mcu_stepper_pins(board_id: String, pin_states: Dictionary, time_sec: float, pulse_len_sec: float = 0.0) -> void:
+	if not _running or _short_circuit or _topology == null or board_id.is_empty():
+		return
+	if not _solution.is_board_powered(board_id) or _solution.dead_parts.has(board_id):
+		return
+	var board_gnd_root: String = String(_topology.grounds.get(board_id, ""))
+	var board_gnd_state: Dictionary = _states_by_root.get(board_gnd_root, {})
+	if not board_gnd_state.has("island"):
+		return
+	var board_gnd_island: int = int(board_gnd_state["island"])
+
+	var driven_roots: Dictionary = {}
+	var driven_high: Dictionary = {}
+	for pid_var: Variant in pin_states:
+		var pid: String = String(pid_var)
+		var pin_key: String = CircuitGraph.make_pin_key(board_id, pid)
+		if _solution.dead_pins.has(pin_key) or not _topology.has_key(pin_key):
+			continue
+		var pstate: Dictionary = pin_states[pid_var]
+		if int(pstate.get("mode", McuRuntime.MODE_UNSET)) != McuRuntime.MODE_OUTPUT:
+			continue
+		var root: String = _topology.find(pin_key)
+		var pwm: int = int(pstate.get("pwm", -1))
+		var is_high: bool = pwm >= McuRuntime.PWM_HIGH_FROM if pwm >= 0 else int(pstate.get("value", 0)) != 0
+		driven_roots[root] = true
+		driven_high[root] = bool(driven_high.get(root, false)) or is_high
+	if driven_roots.is_empty():
+		return
+	if pulse_len_sec > 0.0 and _step_listener.is_valid():
+		var logic_v: float = ComponentData.DEFAULT_LOGIC_V
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == board_id:
+				logic_v = comp.component_data.get_logic_v()
+				break
+		var v_gnd: float = float(board_gnd_state["voltage_v"])
+		var pulse_volts: Dictionary = {}
+		for root: String in driven_roots:
+			pulse_volts[root] = v_gnd + (logic_v if bool(driven_high.get(root, false)) else 0.0)
+		add_bus_pulse(time_sec, pulse_len_sec, pulse_volts)
+	if _topology.uln2003_drivers.is_empty() or _topology.steppers.is_empty():
+		return
+
+	for stepper: Dictionary in _topology.steppers:
+		var sid: String = stepper["instance_id"]
+		if _solution.dead_parts.has(sid):
+			continue
+		var com_root: String = stepper["com_root"]
+		var com_state: Dictionary = _states_by_root.get(com_root, {})
+		if not com_state.has("island") or int(com_state["island"]) != board_gnd_island:
+			continue
+		var v_com: float = float(com_state["voltage_v"])
+		var stepper_min_v: float = float(stepper["v_min_v"]) - CircuitSolution.MIN_V_TOLERANCE_V
+		var coil_roots: Array = stepper["coil_roots"]
+		var coils: Array[bool] = [false, false, false, false]
+		var touched_by_board: bool = false
+
+		for uln: Dictionary in _topology.uln2003_drivers:
+			var uid: String = uln["instance_id"]
+			if _solution.dead_parts.has(uid):
+				continue
+			var uln_sol: Dictionary = _solution.uln2003_drivers.get(uid, {})
+			if uln_sol.is_empty() or not bool(uln_sol.get("powered", false)):
+				continue
+			var uln_gnd_state: Dictionary = _states_by_root.get(uln["gnd_root"], {})
+			if not uln_gnd_state.has("island") or int(uln_gnd_state["island"]) != board_gnd_island:
+				continue
+			if v_com - float(uln_gnd_state["voltage_v"]) < stepper_min_v:
+				continue
+			var out_roots: Array = uln["out_roots"]
+			var in_roots: Array = uln["in_roots"]
+			var mna_channels: Array = uln_sol.get("channels", [])
+			for ci: int in 4:
+				var c_root: String = coil_roots[ci]
+				if c_root == com_root:
+					continue
+				for uj: int in Uln2003DriverBehavior.CHANNEL_COUNT:
+					if out_roots[uj] != c_root:
+						continue
+					var in_root: String = in_roots[uj]
+					if driven_roots.has(in_root):
+						touched_by_board = true
+						if bool(driven_high.get(in_root, false)):
+							coils[ci] = true
+					elif uj < mna_channels.size() and bool(mna_channels[uj]):
+						coils[ci] = true
+		if touched_by_board:
+			(stepper["behavior"] as Stepper28byj48Behavior).apply_subframe_coils(coils, time_sec)
+
+
+## True when two pins of an inductive load (e.g. DC motor or relay coil) are protected by either a discrete
+## flyback diode or the internal H-bridge clamp diodes of a connected L298N motor driver.
+func has_flyback_protection(instance_id: String, pin_a: String, pin_b: String) -> bool:
+	if _topology == null:
+		return false
+	var key_a: String = CircuitGraph.make_pin_key(instance_id, pin_a)
+	var key_b: String = CircuitGraph.make_pin_key(instance_id, pin_b)
+	if not _topology.has_key(key_a) or not _topology.has_key(key_b):
+		return false
+	var root_a: String = _topology.find(key_a)
+	var root_b: String = _topology.find(key_b)
+	if _has_internal_flyback_clamp(root_a, root_b):
+		return true
+	var ends: Array = [root_a, root_b]
+	return _topology.junctions.any(func(junction: Dictionary) -> bool:
+		return junction["a"] != junction["k"] and ends.has(junction["a"]) and ends.has(junction["k"]))
+
+
 ## What would harm or stall the real parts although the simulation goes on, such as 9 V on a 5 V module. Each one is
 ## { "type", "severity", "instance_id", "pin_id", "voltage_v", "message" }, see CompatibilityChecker. Only those of
 ## one part when an ID is given.
@@ -564,6 +719,56 @@ func get_tft_state(instance_id: String) -> Dictionary:
 ## holds its DQ line.
 func get_sensor_state(instance_id: String) -> Dictionary:
 	return _solution.get_state(TemperatureSensorBehavior.STATE, instance_id).duplicate()
+
+
+## { "powered", "vcc_v", "readable", "temperature_c", "humidity_pct" } of a DHT22 sensor.
+func get_dht22_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_dht22():
+				return comp.get_dht22_state()
+	return _solution.get_state(Dht22Behavior.STATE, instance_id).duplicate()
+
+
+## Reads a DHT22 connected to `board_id`'s `pin_id`. Requires valid power (3.3..5.5 V relative to
+## GND), valid common GND between board and sensor, and DATA electrically wired without conflict.
+## Returns { "ok": bool, "temperature_c": float, "humidity_pct": float, "instance_id": String }
+## with NAN values when unpowered or disconnected (used by DHT.h).
+func get_dht22_reading(board_id: String, pin_id: String) -> Dictionary:
+	var fail: Dictionary = { "ok": false, "temperature_c": NAN, "humidity_pct": NAN, "instance_id": "" }
+	if not _running or _short_circuit or _topology == null or board_id.is_empty() or pin_id.is_empty():
+		return fail
+	var pin_key: String = CircuitGraph.make_pin_key(board_id, pin_id)
+	if not _topology.has_key(pin_key) or _solution.dead_pins.has(pin_key):
+		return fail
+	var pin_root: String = _topology.find(pin_key)
+	for comp: ComponentInstance in _topology.components:
+		if not comp.is_dht22():
+			continue
+		var behavior := comp.get_behavior() as Dht22Behavior
+		if not behavior.is_readable:
+			continue
+		var data_root: String = _topology.find_pin(comp.instance_id, "DATA")
+		if data_root != pin_root:
+			continue
+		if not _bus_manager.has_common_gnd(board_id, comp.instance_id, "GND"):
+			continue
+		return {
+			"ok": true,
+			"temperature_c": behavior.get_temperature_c(),
+			"humidity_pct": behavior.get_humidity_pct(),
+			"instance_id": comp.instance_id,
+		}
+	return fail
+
+
+## Live state of an MPU6050 6-axis IMU (GY-521), see Mpu6050Behavior.get_mpu6050_state().
+func get_mpu6050_state(instance_id: String) -> Dictionary:
+	if _topology != null:
+		for comp: ComponentInstance in _topology.components:
+			if comp.instance_id == instance_id and comp.is_mpu6050():
+				return comp.get_mpu6050_state()
+	return _solution.get_state(Mpu6050Behavior.STATE, instance_id).duplicate()
 
 
 ## { "powered", "vcc_v", "driven", "angle_deg" } of a servo. It is driven while it is powered and a
@@ -800,6 +1005,8 @@ func _advance_parts(steps: int) -> bool:
 	var has_switched: bool = _advance_relays(sec)
 	for output: Dictionary in _topology.signal_outputs:
 		has_switched = (output["behavior"] as ComponentBehavior).advance_time(sec) or has_switched
+	for timed: ComponentBehavior in _topology.timed_behaviors:
+		has_switched = timed.advance_time(sec) or has_switched
 	var burned: ThermalModel.Spot = _thermal.advance(sec)
 	if burned == null and not has_switched:
 		return false
@@ -823,6 +1030,8 @@ func _get_steps_to_event(most: int) -> int:
 			sec = minf(sec, float(_topology.relays[i]["delay_sec"]) - state.wait_sec)
 	for output: Dictionary in _topology.signal_outputs:
 		sec = minf(sec, (output["behavior"] as ComponentBehavior).get_sec_to_change())
+	for timed: ComponentBehavior in _topology.timed_behaviors:
+		sec = minf(sec, timed.get_sec_to_change())
 	return clampi(ceili(sec / CircuitNetwork.STEP_SEC - 0.000001), 1, maxi(most, 1)) if is_finite(sec) else maxi(most, 1)
 
 
@@ -834,7 +1043,7 @@ func _measure_loads(must: bool = false) -> void:
 	_load_age = 0
 	var loads: Dictionary = _network.get_loads(_sources.all)
 	_coils_v = loads["coils_v"]
-	_topology.overloads.measure(_thermal, loads, _sources.all, _capacitor_v)
+	_topology.overloads.measure(_thermal, loads, _sources.all, _capacitor_v, _solution.h_bridges, _solution.uln2003_drivers)
 
 
 ## Moves the contacts whose coil has wanted it for long enough.
@@ -881,9 +1090,36 @@ func _check_flyback(relay: Dictionary) -> void:
 
 
 func _has_flyback_diode(relay: Dictionary) -> bool:
+	if _has_internal_flyback_clamp(relay["coil_a"], relay["coil_b"]):
+		return true
 	var ends: Array = [relay["coil_a"], relay["coil_b"]]
 	return _topology.junctions.any(func(junction: Dictionary) -> bool:
 		return junction["a"] != junction["k"] and ends.has(junction["a"]) and ends.has(junction["k"]))
+
+
+## Recognizes inductive loads connected to an active L298N (OUT1..OUT4 / VMS / GND) or ULN2003
+## (OUT1..OUT4 / COM / VCC / GND) as protected by internal clamp diodes (zero false flyback_missing warnings).
+func _has_internal_flyback_clamp(root_a: String, root_b: String) -> bool:
+	if _topology == null:
+		return false
+	for hb: Dictionary in _topology.h_bridges:
+		if _solution.dead_parts.has(hb["instance_id"]):
+			continue
+		var clamped: Array = [hb["vms_root"], hb["gnd_root"]]
+		for ch: Dictionary in hb["channels"]:
+			clamped.append(ch["out1_root"])
+			clamped.append(ch["out2_root"])
+		if clamped.has(root_a) and clamped.has(root_b):
+			return true
+	for uln: Dictionary in _topology.uln2003_drivers:
+		if _solution.dead_parts.has(uln["instance_id"]):
+			continue
+		var clamped: Array = [uln["com_root"], uln["vcc_root"], uln["gnd_root"]]
+		for out_r: String in uln["out_roots"]:
+			clamped.append(out_r)
+		if clamped.has(root_a) and clamped.has(root_b):
+			return true
+	return false
 
 
 ## Cuts a part, or one pin of a board, out of the circuit. The nodes stay as they are.
@@ -988,7 +1224,7 @@ func _build_topology(
 	_collect_sources(topology)
 
 	# Step 3: Collect resistances, diode junctions, capacitors, and the nodes that the parts look at
-	topology.resistor_edges = _collect_resistor_edges(topology)
+	topology.resistor_edges = _collect_resistor_edges(topology, true)
 	topology.loads = topology.resistor_edges.filter(func(edge: Dictionary) -> bool: return edge.has("load"))
 	for comp: ComponentInstance in comp_list:
 		var behavior: ComponentBehavior = comp.get_behavior()
@@ -1025,6 +1261,73 @@ func _build_topology(
 				relay[end] = topology.find_pin(comp.instance_id, relay[end])
 			relay["instance_id"] = comp.instance_id
 			topology.relays.append(relay)
+		var hb: Dictionary = behavior.get_h_bridge()
+		if not hb.is_empty() and _is_part_connected(topology, comp):
+			var ch_list: Array[Dictionary] = []
+			for ci: int in range((hb["channels"] as Array).size()):
+				var ch: Dictionary = (hb["channels"] as Array)[ci]
+				ch_list.append({
+					"en_root": topology.find_pin(comp.instance_id, ch["en"]),
+					"in1_root": topology.find_pin(comp.instance_id, ch["in1"]),
+					"in2_root": topology.find_pin(comp.instance_id, ch["in2"]),
+					"out1_root": topology.find_pin(comp.instance_id, ch["out1"]),
+					"out2_root": topology.find_pin(comp.instance_id, ch["out2"]),
+					"node_a": CircuitGraph.make_pin_key(comp.instance_id, "%s_%d_a" % [H_BRIDGE_NODE_PREFIX, ci]),
+					"node_b": CircuitGraph.make_pin_key(comp.instance_id, "%s_%d_b" % [H_BRIDGE_NODE_PREFIX, ci]),
+				})
+			topology.h_bridges.append({
+				"instance_id": comp.instance_id,
+				"behavior": behavior,
+				"vms_root": topology.find_pin(comp.instance_id, hb["vms"]),
+				"gnd_root": topology.find_pin(comp.instance_id, hb["gnd"]),
+				"v5_root": topology.find_pin(comp.instance_id, hb["v5"]),
+				"v_min_v": float(hb["v_min_v"]),
+				"v_reg_min_v": float(hb["v_reg_min_v"]),
+				"v_5v_min_v": float(hb["v_5v_min_v"]),
+				"v_drop_v": float(hb["v_drop_v"]),
+				"r_leg_ohm": float(hb["r_on_ohm"]) * 0.5,
+				"v_ih_v": float(hb["v_ih_v"]),
+				"quiescent_a": float(hb["quiescent_a"]),
+				"max_channel_ma": float(hb["max_channel_ma"]),
+				"v_max_burn_v": float(hb["v_max_burn_v"]),
+				"channels": ch_list,
+			})
+		var uln: Dictionary = behavior.get_uln2003_driver()
+		if not uln.is_empty() and _is_part_connected(topology, comp):
+			var in_roots: Array[String] = []
+			var out_roots: Array[String] = []
+			var sink_nodes: Array[String] = []
+			for ci: int in range(Uln2003DriverBehavior.CHANNEL_COUNT):
+				in_roots.append(topology.find_pin(comp.instance_id, (uln["inputs"] as PackedStringArray)[ci]))
+				out_roots.append(topology.find_pin(comp.instance_id, (uln["outputs"] as PackedStringArray)[ci]))
+				sink_nodes.append(CircuitGraph.make_pin_key(comp.instance_id, "%s_%d" % [ULN_NODE_PREFIX, ci]))
+			topology.uln2003_drivers.append({
+				"instance_id": comp.instance_id,
+				"behavior": behavior,
+				"vcc_root": topology.find_pin(comp.instance_id, uln["vcc"]),
+				"gnd_root": topology.find_pin(comp.instance_id, uln["gnd"]),
+				"com_root": topology.find_pin(comp.instance_id, uln["com"]),
+				"in_roots": in_roots,
+				"out_roots": out_roots,
+				"sink_nodes": sink_nodes,
+				"v_min_v": float(uln["v_min_v"]),
+				"v_sat_v": float(uln["v_sat_v"]),
+				"r_on_ohm": float(uln["r_on_ohm"]),
+				"v_ih_v": float(uln["v_ih_v"]),
+				"max_channel_ma": float(uln["max_channel_ma"]),
+				"v_max_burn_v": float(uln["v_max_burn_v"]),
+			})
+		if behavior is Stepper28byj48Behavior and _is_part_connected(topology, comp):
+			var coil_roots: Array[String] = []
+			for cpin: String in Stepper28byj48Behavior.COIL_PINS:
+				coil_roots.append(topology.find_pin(comp.instance_id, cpin))
+			topology.steppers.append({
+				"instance_id": comp.instance_id,
+				"behavior": behavior,
+				"com_root": topology.find_pin(comp.instance_id, "COM"),
+				"coil_roots": coil_roots,
+				"v_min_v": comp.component_data.get_sim_float("v_min_v", Stepper28byj48Behavior.DEFAULT_V_MIN_V),
+			})
 		var output: Dictionary = behavior.get_signal_output()
 		if not output.is_empty():
 			topology.signal_outputs.append({
@@ -1035,6 +1338,8 @@ func _build_topology(
 				"ground": topology.find_pin(comp.instance_id, comp.component_data.get_return_pin()),
 				"volts": float(output["volts"]), "ohm": float(output["ohm"]), "min_v": comp.component_data.get_sim_float("min_v"),
 			})
+		if behavior.has_timed_state():
+			topology.timed_behaviors.append(behavior)
 		if behavior.has_motion():
 			topology.movers.append(behavior)
 		var link: Variant = behavior.link(topology)
@@ -1110,6 +1415,14 @@ func _solve_topology() -> void:
 	_network = null
 	_states_by_root.clear()
 	_reported_v = _capacitor_v.duplicate()
+	_h_bridge_drive.clear()
+	_uln_drive.clear()
+	for hb: Dictionary in topology.h_bridges:
+		(hb["behavior"] as L298nDriverBehavior).set_supply_load_ohm(L298nDriverBehavior.IDLE_OHM)
+	var hb_passes: int = 0
+	var hb_unloaded_powered: Dictionary = {}
+	var uln_passes: int = 0
+	var uln_unloaded_powered: Dictionary = {}
 	var sources: Sources = _gather_sources()
 	var period: CircuitNetwork.Period = null
 	var has_updated_loads: bool = topology.loads.is_empty()
@@ -1123,6 +1436,16 @@ func _solve_topology() -> void:
 		if _start_supplied_boards(period) or _start_supplied_outputs(period):
 			sources = _gather_sources()
 			continue
+		if not topology.h_bridges.is_empty() and hb_passes < H_BRIDGE_MAX_PASSES:
+			if _step_h_bridges(period, hb_passes, hb_unloaded_powered):
+				hb_passes += 1
+				sources = _gather_sources()
+				continue
+		if not topology.uln2003_drivers.is_empty() and uln_passes < ULN_MAX_PASSES:
+			if _step_uln2003_drivers(period, uln_unloaded_powered):
+				uln_passes += 1
+				sources = _gather_sources()
+				continue
 		if has_updated_loads:
 			break
 		has_updated_loads = true
@@ -1160,6 +1483,10 @@ func _solve_topology() -> void:
 	solution.supplies = period.supplies
 	solution.peaks_v = period.peaks_v
 	solution.highest_v = period.highest_v
+	if not topology.h_bridges.is_empty():
+		_finalize_h_bridges(period)
+	if not topology.uln2003_drivers.is_empty():
+		_finalize_uln2003_drivers(period)
 	_report_pin_states(sources, period)
 	_update_parts(sources, period)
 	_bus_manager.sync_circuit(self, topology, solution, sources)
@@ -1168,7 +1495,8 @@ func _solve_topology() -> void:
 func _get_load_ohms() -> PackedFloat64Array:
 	var ohms := PackedFloat64Array()
 	for edge: Dictionary in _topology.loads:
-		ohms.append((edge["load"] as ComponentBehavior).get_load_ohm())
+		var behavior := edge["load"] as ComponentBehavior
+		ohms.append(behavior.get_section_load_ohm(edge["load_key"]) if edge.has("load_key") else behavior.get_load_ohm())
 	return ohms
 
 
@@ -1182,6 +1510,8 @@ func _update_loads(sources: Sources, period: CircuitNetwork.Period) -> bool:
 	_propagate_ws2812b_cascade(frames_by_root, sources, period)
 	var has_changed: bool = false
 	for edge: Dictionary in _topology.loads:
+		if edge.has("load_key"):
+			continue
 		var supply_v: float = float(period.eff_v.get(edge["a"], 0.0)) - float(period.eff_v.get(edge["b"], 0.0))
 		var sent: Dictionary = frames_by_root.get(_topology.links.get(edge["part"], ""), {})
 		var colors := PackedInt32Array()
@@ -1438,9 +1768,11 @@ func _gather_sources() -> Sources:
 			sources.ties.append(PackedStringArray([commons[i], commons[0]]))
 	sources.references.append_array(topology.supply_references)
 	sources.domains = sources.all
-	if not topology.signal_outputs.is_empty():
+	if not topology.signal_outputs.is_empty() or not _h_bridge_drive.is_empty() or not _uln_drive.is_empty():
 		sources.domains = sources.all.duplicate()
 		_add_signal_outputs(sources)
+		_add_h_bridges(sources)
+		_add_uln2003_drivers(sources)
 
 	# Step 4: Detect Short Circuits (power wired to gnd, and sources that work against each other)
 	for root: String in topology.wired_short_roots:
@@ -1465,6 +1797,357 @@ func _add_signal_outputs(sources: Sources) -> void:
 		sources.all.append(source)
 		sources.held[output["node"]] = true
 		sources.pullups.append({ "a": output["node"], "b": output["out"], "ohm": output["ohm"] })
+
+
+## Stamps finite-impedance Thevenin H-bridge outputs on private internal nodes so direct OUT1-OUT2
+## or OUT3-OUT4 shorts never cause singular matrices and always produce real finite overcurrent.
+func _add_h_bridges(sources: Sources) -> void:
+	for hb: Dictionary in _topology.h_bridges:
+		var pid: String = hb["instance_id"]
+		if _solution.dead_parts.has(pid) or not _h_bridge_drive.has(pid):
+			continue
+		var drive: Dictionary = _h_bridge_drive[pid]
+		if not bool(drive["powered"]):
+			continue
+		var gnd_root: String = hb["gnd_root"]
+		var r_leg: float = float(hb["r_leg_ohm"])
+		var ch_drives: Array = drive["channels"]
+		for ci: int in range(ch_drives.size()):
+			var ch_d: Dictionary = ch_drives[ci]
+			if not bool(ch_d["active"]):
+				continue
+			var ch: Dictionary = hb["channels"][ci]
+			var src_a: CircuitSource = CircuitSource.create(ch["node_a"], gnd_root, float(ch_d["v_a"]))
+			src_a.part_id = pid
+			sources.all.append(src_a)
+			sources.held[ch["node_a"]] = true
+			sources.pullups.append({ "a": ch["node_a"], "b": ch["out1_root"], "ohm": r_leg })
+
+			var src_b: CircuitSource = CircuitSource.create(ch["node_b"], gnd_root, float(ch_d["v_b"]))
+			src_b.part_id = pid
+			sources.all.append(src_b)
+			sources.held[ch["node_b"]] = true
+			sources.pullups.append({ "a": ch["node_b"], "b": ch["out2_root"], "ohm": r_leg })
+
+
+## Updates active H-bridge output states and VMS-GND reflected supply load until VMS, channel outputs,
+## and supply current (quiescent + |I_chA| + |I_chB|) reach equilibrium (including CC foldback & battery sag).
+func _step_h_bridges(period: CircuitNetwork.Period, pass_idx: int, unloaded_powered: Dictionary) -> bool:
+	var changed: bool = false
+	for hb: Dictionary in _topology.h_bridges:
+		var pid: String = hb["instance_id"]
+		var behavior := hb["behavior"] as L298nDriverBehavior
+		if _solution.dead_parts.has(pid):
+			if _h_bridge_drive.erase(pid):
+				behavior.set_supply_load_ohm(L298nDriverBehavior.IDLE_OHM)
+				changed = true
+			continue
+
+		var gnd_root: String = hb["gnd_root"]
+		var gnd_island: int = int(period.islands.get(gnd_root, -1))
+		var v_gnd: float = float(period.eff_v.get(gnd_root, 0.0))
+		var vms_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(hb["vms_root"], -2)) == gnd_island:
+			vms_v = float(period.eff_v.get(hb["vms_root"], 0.0)) - v_gnd
+		var v5_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(hb["v5_root"], -2)) == gnd_island:
+			v5_v = float(period.eff_v.get(hb["v5_root"], 0.0)) - v_gnd
+
+		var motor_ok: bool = vms_v >= float(hb["v_min_v"]) - CircuitSolution.MIN_V_TOLERANCE_V
+		var logic_ok: bool = (
+			v5_v >= float(hb["v_5v_min_v"]) - CircuitSolution.MIN_V_TOLERANCE_V
+			or vms_v >= float(hb["v_reg_min_v"]) - CircuitSolution.MIN_V_TOLERANCE_V
+		)
+		if motor_ok and logic_ok:
+			unloaded_powered[pid] = true
+		var powered: bool = (
+			(motor_ok and logic_ok)
+			or (bool(unloaded_powered.get(pid, false)) and vms_v > float(hb["v_drop_v"]) + 0.05)
+		)
+
+		var prev_drive: Dictionary = _h_bridge_drive.get(pid, {})
+		var prev_channels: Array = prev_drive.get("channels", [])
+		var prev_ohm: float = behavior.get_load_ohm()
+		var prev_vms_v: float = float(prev_drive.get("vms_v", vms_v))
+		var r_leg: float = float(hb["r_leg_ohm"])
+		var v_drop: float = float(hb["v_drop_v"])
+		var v_ih: float = float(hb["v_ih_v"])
+
+		var new_channels: Array[Dictionary] = []
+		var total_ch_a: float = 0.0
+		var part_changed: bool = (
+			prev_drive.is_empty() != (not powered)
+			or bool(prev_drive.get("powered", false)) != powered
+		)
+
+		for ci: int in range((hb["channels"] as Array).size()):
+			var ch: Dictionary = (hb["channels"] as Array)[ci]
+			var prev_ch: Dictionary = prev_channels[ci] if ci < prev_channels.size() else {}
+			var ch_i_a: float = _measure_h_bridge_channel_a(period, ch, prev_ch, r_leg)
+			if String(prev_ch.get("mode", "")) in [L298nDriverBehavior.MODE_FWD, L298nDriverBehavior.MODE_REV]:
+				total_ch_a += ch_i_a
+
+			var mode: String = L298nDriverBehavior.MODE_OFF
+			var duty: float = 0.0
+			var active: bool = false
+			var v_a: float = 0.0
+			var v_b: float = 0.0
+			if powered:
+				var en_d: float = _read_logic_duty(period, ch["en_root"], gnd_root, gnd_island, v_ih)
+				var in1_d: float = _read_logic_duty(period, ch["in1_root"], gnd_root, gnd_island, v_ih)
+				var in2_d: float = _read_logic_duty(period, ch["in2_root"], gnd_root, gnd_island, v_ih)
+				var in1_hi: bool = in1_d > H_BRIDGE_DUTY_ON
+				var in2_hi: bool = in2_d > H_BRIDGE_DUTY_ON
+				if en_d <= H_BRIDGE_DUTY_ON or (not in1_hi and not in2_hi):
+					mode = L298nDriverBehavior.MODE_COAST
+				elif in1_hi and in2_hi:
+					mode = L298nDriverBehavior.MODE_BRAKE
+					duty = en_d
+					active = true
+				elif in1_hi and not in2_hi:
+					mode = L298nDriverBehavior.MODE_FWD
+					duty = clampf(en_d * in1_d, 0.0, 1.0)
+					active = true
+					v_a = maxf(0.0, (vms_v - v_drop) * duty)
+				else:
+					mode = L298nDriverBehavior.MODE_REV
+					duty = clampf(en_d * in2_d, 0.0, 1.0)
+					active = true
+					v_b = maxf(0.0, (vms_v - v_drop) * duty)
+
+			if (
+				String(prev_ch.get("mode", "")) != mode
+				or bool(prev_ch.get("active", false)) != active
+				or absf(float(prev_ch.get("v_a", 0.0)) - v_a) > H_BRIDGE_V_TOL
+				or absf(float(prev_ch.get("v_b", 0.0)) - v_b) > H_BRIDGE_V_TOL
+			):
+				part_changed = true
+			new_channels.append({ "mode": mode, "duty": duty, "active": active, "v_a": v_a, "v_b": v_b })
+
+		var target_ohm: float = L298nDriverBehavior.IDLE_OHM
+		if powered:
+			var target_i_a: float = float(hb["quiescent_a"]) + total_ch_a
+			target_ohm = clampf(maxf(vms_v, 0.5) / maxf(target_i_a, 0.001), 0.2, L298nDriverBehavior.IDLE_OHM)
+			if pass_idx >= 2 and prev_ohm < L298nDriverBehavior.IDLE_OHM * 0.5 and absf(vms_v - prev_vms_v) > 0.02:
+				target_ohm = lerpf(prev_ohm, target_ohm, 0.6)
+
+		if absf(target_ohm - prev_ohm) > maxf(0.05, prev_ohm * H_BRIDGE_R_REL_TOL):
+			part_changed = true
+
+		if part_changed:
+			_h_bridge_drive[pid] = {
+				"powered": powered,
+				"vms_v": vms_v,
+				"logic_5v_v": v5_v,
+				"channels": new_channels,
+			}
+			behavior.set_supply_load_ohm(target_ohm)
+			changed = true
+	return changed
+
+
+func _finalize_h_bridges(period: CircuitNetwork.Period) -> void:
+	for hb: Dictionary in _topology.h_bridges:
+		var pid: String = hb["instance_id"]
+		var gnd_root: String = hb["gnd_root"]
+		var gnd_island: int = int(period.islands.get(gnd_root, -1))
+		var v_gnd: float = float(period.eff_v.get(gnd_root, 0.0))
+		var vms_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(hb["vms_root"], -2)) == gnd_island:
+			vms_v = float(period.eff_v.get(hb["vms_root"], 0.0)) - v_gnd
+		var v5_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(hb["v5_root"], -2)) == gnd_island:
+			v5_v = float(period.eff_v.get(hb["v5_root"], 0.0)) - v_gnd
+		var drive: Dictionary = _h_bridge_drive.get(pid, {})
+		var powered: bool = not _solution.dead_parts.has(pid) and bool(drive.get("powered", false))
+		var ch_drives: Array = drive.get("channels", [])
+		var r_leg: float = float(hb["r_leg_ohm"])
+		var ch_states: Array[Dictionary] = []
+		for ci: int in range((hb["channels"] as Array).size()):
+			var ch: Dictionary = (hb["channels"] as Array)[ci]
+			var ch_d: Dictionary = ch_drives[ci] if ci < ch_drives.size() else {}
+			var mode: String = String(ch_d.get("mode", L298nDriverBehavior.MODE_OFF)) if powered else L298nDriverBehavior.MODE_OFF
+			var duty: float = float(ch_d.get("duty", 0.0)) if powered else 0.0
+			var diff_v: float = 0.0
+			var out1_island: int = int(period.islands.get(ch["out1_root"], -1))
+			var out2_island: int = int(period.islands.get(ch["out2_root"], -2))
+			if powered and out1_island >= 0 and out1_island == out2_island:
+				diff_v = float(period.eff_v.get(ch["out1_root"], 0.0)) - float(period.eff_v.get(ch["out2_root"], 0.0))
+			var i_a: float = _measure_h_bridge_channel_a(period, ch, ch_d, r_leg) if powered else 0.0
+			ch_states.append({
+				"mode": mode,
+				"voltage_v": diff_v,
+				"current_ma": i_a * L298nDriverBehavior.MA_PER_A,
+				"duty": duty,
+			})
+		_solution.h_bridges[pid] = {
+			"powered": powered,
+			"vms_v": vms_v,
+			"logic_5v_v": v5_v,
+			"channels": ch_states,
+		}
+
+
+static func _measure_h_bridge_channel_a(
+	period: CircuitNetwork.Period, ch: Dictionary, ch_drive: Dictionary, r_leg: float
+) -> float:
+	if not bool(ch_drive.get("active", false)):
+		return 0.0
+	if not period.eff_v.has(ch["node_a"]) or not period.eff_v.has(ch["node_b"]):
+		return 0.0
+	var va_src: float = float(period.eff_v[ch["node_a"]])
+	var vb_src: float = float(period.eff_v[ch["node_b"]])
+	var va_out: float = float(period.eff_v.get(ch["out1_root"], va_src))
+	var vb_out: float = float(period.eff_v.get(ch["out2_root"], vb_src))
+	return maxf(absf((va_src - va_out) / r_leg), absf((vb_src - vb_out) / r_leg))
+
+
+## Stamps finite-impedance open-collector Darlington sinks (R_on ~ 2.0 ohm, V_sat ~ 0.7 V) on
+## private internal nodes so direct OUTk-COM/VCC shorts never cause singular matrices and always
+## produce real finite overcurrent (> 500 mA) and thermal burnout.
+func _add_uln2003_drivers(sources: Sources) -> void:
+	for uln: Dictionary in _topology.uln2003_drivers:
+		var pid: String = uln["instance_id"]
+		if _solution.dead_parts.has(pid) or not _uln_drive.has(pid):
+			continue
+		var drive: Dictionary = _uln_drive[pid]
+		if not bool(drive["powered"]):
+			continue
+		var gnd_root: String = uln["gnd_root"]
+		var r_on: float = float(uln["r_on_ohm"])
+		var active_list: Array = drive["channels"]
+		var v_sinks: Array = drive["v_sinks"]
+		var sink_nodes: Array = uln["sink_nodes"]
+		var out_roots: Array = uln["out_roots"]
+		for ci: int in Uln2003DriverBehavior.CHANNEL_COUNT:
+			if not bool(active_list[ci]):
+				continue
+			var s_node: String = sink_nodes[ci]
+			var src: CircuitSource = CircuitSource.create(s_node, gnd_root, float(v_sinks[ci]))
+			src.part_id = pid
+			sources.all.append(src)
+			sources.held[s_node] = true
+			sources.pullups.append({ "a": s_node, "b": out_roots[ci], "ohm": r_on })
+
+
+## Updates active ULN2003 Darlington channel sink states until VCC and active outputs converge.
+func _step_uln2003_drivers(period: CircuitNetwork.Period, unloaded_powered: Dictionary) -> bool:
+	var changed: bool = false
+	for uln: Dictionary in _topology.uln2003_drivers:
+		var pid: String = uln["instance_id"]
+		if _solution.dead_parts.has(pid):
+			if _uln_drive.erase(pid):
+				changed = true
+			continue
+
+		var gnd_root: String = uln["gnd_root"]
+		var gnd_island: int = int(period.islands.get(gnd_root, -1))
+		var v_gnd: float = float(period.eff_v.get(gnd_root, 0.0))
+		var vcc_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(uln["vcc_root"], -2)) == gnd_island:
+			vcc_v = float(period.eff_v.get(uln["vcc_root"], 0.0)) - v_gnd
+
+		var v_sat: float = float(uln["v_sat_v"])
+		var vcc_ok: bool = vcc_v >= float(uln["v_min_v"]) - CircuitSolution.MIN_V_TOLERANCE_V
+		if vcc_ok:
+			unloaded_powered[pid] = true
+		var powered: bool = vcc_ok or (bool(unloaded_powered.get(pid, false)) and vcc_v > v_sat + 0.2)
+
+		var prev_drive: Dictionary = _uln_drive.get(pid, {})
+		var prev_channels: Array = prev_drive.get("channels", [])
+		var prev_sinks: Array = prev_drive.get("v_sinks", [])
+		var part_changed: bool = (
+			prev_drive.is_empty() != (not powered)
+			or bool(prev_drive.get("powered", false)) != powered
+		)
+
+		var in_roots: Array = uln["in_roots"]
+		var out_roots: Array = uln["out_roots"]
+		var v_ih: float = float(uln["v_ih_v"])
+		var new_channels: Array[bool] = [false, false, false, false]
+		var new_sinks: Array[float] = [0.0, 0.0, 0.0, 0.0]
+
+		for ci: int in Uln2003DriverBehavior.CHANNEL_COUNT:
+			var prev_on: bool = ci < prev_channels.size() and bool(prev_channels[ci])
+			var prev_vs: float = float(prev_sinks[ci]) if ci < prev_sinks.size() else 0.0
+			var active: bool = false
+			var v_sink: float = 0.0
+			if powered:
+				active = _read_logic_duty(period, in_roots[ci], gnd_root, gnd_island, v_ih) >= 0.5
+				if active:
+					var out_root: String = out_roots[ci]
+					if out_root != gnd_root and int(period.islands.get(out_root, -2)) == gnd_island:
+						var v_out_rel: float = float(period.eff_v.get(out_root, v_gnd)) - v_gnd
+						# Clamp sink voltage to [0, V_sat] so open-collector Darlington never sources reverse current.
+						v_sink = clampf(v_sat, 0.0, maxf(0.0, v_out_rel))
+			new_channels[ci] = active
+			new_sinks[ci] = v_sink
+			if prev_on != active or absf(prev_vs - v_sink) > ULN_V_TOL:
+				part_changed = true
+
+		if part_changed:
+			_uln_drive[pid] = {
+				"powered": powered,
+				"vcc_v": vcc_v,
+				"channels": new_channels,
+				"v_sinks": new_sinks,
+			}
+			changed = true
+	return changed
+
+
+func _finalize_uln2003_drivers(period: CircuitNetwork.Period) -> void:
+	for uln: Dictionary in _topology.uln2003_drivers:
+		var pid: String = uln["instance_id"]
+		var gnd_root: String = uln["gnd_root"]
+		var gnd_island: int = int(period.islands.get(gnd_root, -1))
+		var v_gnd: float = float(period.eff_v.get(gnd_root, 0.0))
+		var vcc_v: float = 0.0
+		if gnd_island >= 0 and int(period.islands.get(uln["vcc_root"], -2)) == gnd_island:
+			vcc_v = float(period.eff_v.get(uln["vcc_root"], 0.0)) - v_gnd
+		var drive: Dictionary = _uln_drive.get(pid, {})
+		var powered: bool = not _solution.dead_parts.has(pid) and bool(drive.get("powered", false))
+		var active_list: Array = drive.get("channels", [])
+		var sink_nodes: Array = uln["sink_nodes"]
+		var out_roots: Array = uln["out_roots"]
+		var r_on: float = float(uln["r_on_ohm"])
+		var ch_states: Array[bool] = [false, false, false, false]
+		var ch_currents_ma: Array[float] = [0.0, 0.0, 0.0, 0.0]
+		for ci: int in Uln2003DriverBehavior.CHANNEL_COUNT:
+			var active: bool = powered and ci < active_list.size() and bool(active_list[ci])
+			ch_states[ci] = active
+			if active and period.eff_v.has(sink_nodes[ci]) and period.eff_v.has(out_roots[ci]):
+				var v_out: float = float(period.eff_v[out_roots[ci]])
+				var v_src: float = float(period.eff_v[sink_nodes[ci]])
+				ch_currents_ma[ci] = maxf(0.0, (v_out - v_src) / r_on) * Uln2003DriverBehavior.MA_PER_A
+		_solution.uln2003_drivers[pid] = {
+			"powered": powered,
+			"vcc_v": vcc_v,
+			"channels": ch_states,
+			"currents_ma": ch_currents_ma,
+		}
+
+
+## Reads a logic/PWM pin relative to the driver's GND (strictly requiring the same electrical island).
+static func _read_logic_duty(
+	period: CircuitNetwork.Period, pin_root: String, gnd_root: String, gnd_island: int, v_ih: float
+) -> float:
+	if gnd_island < 0 or int(period.islands.get(pin_root, -2)) != gnd_island:
+		return 0.0
+	var v_gnd: float = float(period.eff_v.get(gnd_root, 0.0))
+	var v_peak: float = float(period.highest_v.get(pin_root, v_gnd)) - v_gnd
+	if v_peak < v_ih:
+		return 0.0
+	var v_avg: float = float(period.eff_v.get(pin_root, v_gnd)) - v_gnd
+	return clampf(v_avg / maxf(v_peak, 0.001), 0.0, 1.0)
+
+
+static func _is_part_connected(topology: CircuitTopology, comp: ComponentInstance) -> bool:
+	for pin: Dictionary in comp.component_data.pins:
+		var root: String = topology.find_pin(comp.instance_id, pin["id"])
+		if topology.wire_ids.has(root) or topology.mount_roots.has(root):
+			return true
+	return false
 
 
 ## Gives a pulsing pin its real period: that of its timer, of its tone, or the 20 ms of a servo. The solver only needs the duty.
@@ -1692,16 +2375,32 @@ func _build_supernodes(
 
 
 ## The resistances inside all parts as edges between nodes.
-static func _collect_resistor_edges(topology: CircuitTopology) -> Array[Dictionary]:
+static func _collect_resistor_edges(topology: CircuitTopology, skip_unwired: bool = false) -> Array[Dictionary]:
 	var edges: Array[Dictionary] = []
 	for comp: ComponentInstance in topology.components:
-		for section: Dictionary in comp.get_behavior().get_resistor_sections():
+		var sections: Array[Dictionary] = comp.get_behavior().get_resistor_sections()
+		if sections.is_empty():
+			continue
+		if skip_unwired and comp.get_behavior().get_rails().is_empty() and comp.get_behavior().get_supply().is_empty():
+			var connected: bool = false
+			for pin: Dictionary in comp.component_data.pins:
+				var root: String = topology.find_pin(comp.instance_id, pin["id"])
+				if topology.wire_ids.has(root) or topology.mount_roots.has(root):
+					connected = true
+					break
+			if not connected:
+				continue
+		for section: Dictionary in sections:
 			var ra: String = topology.find_pin(comp.instance_id, section["a"])
 			var rb: String = topology.find_pin(comp.instance_id, section["b"])
 			if ra != rb:
 				var edge: Dictionary = { "a": ra, "b": rb, "ohm": float(section["ohm"]), "part": comp.instance_id }
 				if section.get("is_load", false):
 					edge["load"] = comp.get_behavior()
+					if section.has("load_key"):
+						edge["load_key"] = section["load_key"]
+				if section.get("is_switch", false):
+					edge["is_switch"] = true
 				edges.append(edge)
 	return edges
 

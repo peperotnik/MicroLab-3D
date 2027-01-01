@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/test_gadgets_and_examples.gd
 ## It measures time, so run it alone. Exit code 0 = all passed, 1 = failure. With `-- _test_name`, only that part is run.
 
-const VERSION: String = "0.9.0"
+const VERSION: String = "0.9.8"
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1920, 1080)]
@@ -329,15 +329,15 @@ func _test_release() -> void:
 
 func _test_catalog() -> void:
 	var registry := ComponentRegistry.new()
-	_check_eq("41 parts", registry.load_from_directory(), 41)
+	_check_eq("48 parts", registry.load_from_directory(), 48)
 	_check_eq("No errors", registry.get_errors().size(), 0)
 	_check_eq("5 categories", registry.get_categories().size(), 5)
 	_check_eq("6 pin types", ComponentData.VALID_PIN_TYPES.size(), 6)
-	_check_eq("16 presets", FirmwarePresets.PRESET_IDS.size(), 16)
-	_check_eq("16 examples", ProjectSerializer.list_example_projects().size(), 16)
+	_check_eq("22 presets", FirmwarePresets.PRESET_IDS.size(), 22)
+	_check_eq("20 examples", ProjectSerializer.list_example_projects().size(), 20)
 	var parts: Array[ComponentData] = registry.get_all()
 	_check_eq("6 programmable boards", parts.filter(func(part: ComponentData) -> bool: return part.is_mcu_board()).size(), 6)
-	_check_eq("36 parts have openings", parts.filter(func(part: ComponentData) -> bool: return not part.enclosure_cutouts.is_empty()).size(), 36)
+	_check_eq("40 parts have openings", parts.filter(func(part: ComponentData) -> bool: return not part.enclosure_cutouts.is_empty()).size(), 40)
 	await _open_workshop()
 	var board: ComponentInstance = _inter.place_component_at_mm(PERFBOARD, 0.0, 150.0, 0)
 	_check("A perfboard", board != null)
@@ -374,7 +374,7 @@ func _test_catalog() -> void:
 	enc_params.expand_right_mm = 0.0
 	for id: String in NEW_PARTS:
 		_check(id + " goes on a panel", registry.get_component(id).is_panel_mountable())
-	print("    %d of 41 parts can be fixed to the lid or a wall" % panel_parts)
+	print("    %d of 48 parts can be fixed to the lid or a wall" % panel_parts)
 
 
 ## With a language that marks every text, anything that stays without the mark was not handed to tr() or Loc.t().
@@ -971,6 +971,10 @@ func _play(seen: Dictionary) -> int:
 					_slide(part, LIGHT, 0.05 + 0.9 * turn)
 				"sensor_ds18b20":
 					_slide(part, TemperatureSensorBehavior.TEMPERATURE, 45.0 - 25.0 * turn)
+				"switch_toggle":
+					_click_part(part)
+				"potentiometer_10k":
+					_inter.set_wiper_position(part, 0.8 if turn == 0 else 0.5)
 				_:
 					break
 			touched += 1
@@ -980,7 +984,7 @@ func _play(seen: Dictionary) -> int:
 
 func _test_examples() -> void:
 	var originals: Dictionary = _hash_examples()
-	_check_eq("16 files", originals.size(), 16)
+	_check_eq("20 files", originals.size(), 20)
 	await _open_workshop()
 	var autosave: AutosaveManager = _workshop.get_autosave()
 	var played: int = 0
@@ -1015,14 +1019,10 @@ func _test_examples() -> void:
 			[autosave.get_project_path(), autosave.has_unsaved_changes(), _inter.get_history().can_undo()], [path, false, false])
 		_check_eq(tag + ": no copy", Array(DirAccess.get_files_at(_work_dir)), [])
 
-		# A switch, a wiper and a distance are saved with a project, so moving one makes a copy of the example
+		# A sensor distance is saved with a project, so moving it makes a copy of the example
 		for part: ComponentInstance in _inter.get_placed_components():
 			var edit: Callable
 			match part.component_data.id:
-				"switch_toggle":
-					edit = _click_part.bind(part)
-				"potentiometer_10k":
-					edit = _inter.set_wiper_position.bind(part, 0.8)
 				"sensor_hcsr04":
 					edit = _slide.bind(part, DistanceSensorBehavior.DISTANCE, 77.0)
 				_:
@@ -1254,7 +1254,7 @@ func _test_layout_fit() -> void:
 		library.set_collapsed(false)
 		await _frames(10)
 		_check("%s: the drawer fits: %s" % [tag, library.get_panel().get_global_rect()], window.encloses(library.get_panel().get_global_rect()))
-		_check_eq(tag + ": 41 parts in the drawer", library.get_visible_component_ids().size(), 41)
+		_check_eq(tag + ": 48 parts in the drawer", library.get_visible_component_ids().size(), 48)
 		for id: String in library.get_visible_component_ids():
 			var row: Button = library.get_item_button(id)
 			var scroll: ScrollContainer = _find_scroll(row)
@@ -1292,7 +1292,7 @@ func _test_layout_fit() -> void:
 		await _frames(5)
 		var dialog: Rect2 = (panel.get_node("Center/Panel") as Control).get_global_rect()
 		_check("%s: the gallery fits: %s" % [tag, dialog], window.encloses(dialog))
-		_check_eq(tag + ": 16 examples", panel.get_example_count(), 16)
+		_check_eq(tag + ": 20 examples", panel.get_example_count(), 20)
 		var new_card: Rect2 = panel.get_new_card().get_global_rect()
 		var new_label: Control = panel.get_new_card().find_child("NewProjectLabel", true, false)
 		_check_eq(tag + ": no saved projects here", panel.get_project_count(), 0)

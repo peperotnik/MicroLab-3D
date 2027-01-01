@@ -262,12 +262,16 @@ func sync_circuit(
 			_spi_devices.erase(dev_id)
 	for comp: ComponentInstance in topology.components:
 		var behavior: ComponentBehavior = comp.get_behavior()
+		if behavior is Mpu6050Behavior:
+			(behavior as Mpu6050Behavior).bind_bus_manager(self)
 		var i2c_spec: Dictionary = behavior.get_i2c_device()
 		if not i2c_spec.is_empty():
 			var dev := I2cDevice.new()
 			dev.instance_id = comp.instance_id
 			dev.address = int(i2c_spec.get("address", 0)) & 0x7F
 			dev.get_address = i2c_spec.get("get_address", Callable())
+			if dev.get_address.is_valid():
+				dev.address = int(dev.get_address.call()) & 0x7F
 			dev.sda_pin = String(i2c_spec.get("sda", "SDA"))
 			dev.scl_pin = String(i2c_spec.get("scl", "SCL"))
 			dev.gnd_pin = String(i2c_spec.get("gnd", "GND"))
@@ -498,6 +502,107 @@ func tm1637_update(
 		if (behavior as Tm1637Behavior).apply_tm1637_command(segments, brightness, display_on):
 			updated_any = true
 	return updated_any
+
+
+## Traces the real CircuitTopology netlist from an MCU's configured rowPins and colPins to any
+## wired Keypad4x4Behavior's R1..R4 and C1..C4 pins (supporting any pin order / breadboard routing).
+## Returns logical (row, col) pairs of keys that are both physically pressed AND fully wired.
+## Missing row or column wires yield isolated roots and will never register.
+func scan_keypad_matrix(
+	board_id: String,
+	row_pins: PackedStringArray,
+	col_pins: PackedStringArray
+) -> Array[Vector2i]:
+	var hits: Array[Vector2i] = []
+	if _simulator == null or _simulator.has_short_circuit() or _topology == null:
+		return hits
+	if board_id.is_empty() or row_pins.is_empty() or col_pins.is_empty():
+		return hits
+	var row_roots := PackedStringArray()
+	row_roots.resize(row_pins.size())
+	for r: int in row_pins.size():
+		row_roots[r] = get_pin_root(board_id, row_pins[r])
+	var col_roots := PackedStringArray()
+	col_roots.resize(col_pins.size())
+	for c: int in col_pins.size():
+		col_roots[c] = get_pin_root(board_id, col_pins[c])
+
+	for comp: ComponentInstance in _topology.components:
+		var behavior: ComponentBehavior = comp.get_behavior()
+		if not behavior is Keypad4x4Behavior:
+			continue
+		if _solution != null and _solution.dead_parts.has(comp.instance_id):
+			continue
+		var kp := behavior as Keypad4x4Behavior
+		var kp_row_roots := PackedStringArray()
+		kp_row_roots.resize(Keypad4x4Behavior.ROWS)
+		for pr: int in Keypad4x4Behavior.ROWS:
+			kp_row_roots[pr] = get_pin_root(comp.instance_id, Keypad4x4Behavior.ROW_PINS[pr])
+		var kp_col_roots := PackedStringArray()
+		kp_col_roots.resize(Keypad4x4Behavior.COLS)
+		for pc: int in Keypad4x4Behavior.COLS:
+			kp_col_roots[pc] = get_pin_root(comp.instance_id, Keypad4x4Behavior.COL_PINS[pc])
+		for pr: int in Keypad4x4Behavior.ROWS:
+			var kr: String = kp_row_roots[pr]
+			if kr.is_empty():
+				continue
+			for pc: int in Keypad4x4Behavior.COLS:
+				if not kp.is_key_pressed_index(pr * Keypad4x4Behavior.COLS + pc):
+					continue
+				var kc: String = kp_col_roots[pc]
+				if kc.is_empty() or kr == kc:
+					continue
+				# Normal orientation: MCU row -> keypad R, MCU col -> keypad C
+				for r: int in row_roots.size():
+					if row_roots[r] == kr:
+						for c: int in col_roots.size():
+							if col_roots[c] == kc:
+								hits.append(Vector2i(r, c))
+				# Transposed orientation (passive switch symmetry): MCU row -> keypad C, MCU col -> keypad R
+				for r: int in row_roots.size():
+					if row_roots[r] == kc:
+						for c: int in col_roots.size():
+							if col_roots[c] == kr:
+								hits.append(Vector2i(r, c))
+	return hits
+
+
+## Reads a validly powered, common-GND DHT22 sensor wired to `board_id`'s `pin_id`.
+## Delegates to CircuitSimulator.get_dht22_reading() and returns NAN values when unavailable.
+func read_dht22(board_id: String, pin_id: String) -> Dictionary:
+	if _simulator == null:
+		return { "ok": false, "temperature_c": NAN, "humidity_pct": NAN, "instance_id": "" }
+	return _simulator.get_dht22_reading(board_id, pin_id)
+
+
+## Live voltage of `pin_id` above `gnd_pin` on `instance_id`, or NAN when floating / isolated.
+## Checks live MCU MODE_OUTPUT drivers on the net first (same-ms immediate visibility for GPIO-driven
+## address pins like MPU6050 AD0), then falls back to the latest solved MNA voltages in _solution.
+func get_pin_voltage_above_gnd(instance_id: String, pin_id: String, gnd_pin: String = "GND") -> float:
+	if _topology == null or _solution == null:
+		return NAN
+	var root: String = get_pin_root(instance_id, pin_id)
+	if not root.is_empty():
+		for board_id: String in _boards:
+			if not _solution.is_board_powered(board_id):
+				continue
+			if not has_common_gnd(board_id, instance_id, gnd_pin):
+				continue
+			var ctx: BoardContext = _boards[board_id]
+			if ctx.runtime == null:
+				continue
+			var states: Dictionary = ctx.runtime.get_pin_states()
+			for pid: String in states:
+				if get_pin_root(board_id, pid) == root:
+					var st: Dictionary = states[pid]
+					if int(st.get("mode", McuRuntime.MODE_UNSET)) == McuRuntime.MODE_OUTPUT:
+						if int(st.get("pwm", -1)) >= 0:
+							return ctx.logic_v * (float(st["pwm"]) / float(McuRuntime.PWM_MAX))
+						return ctx.logic_v if int(st.get("value", 0)) != 0 else 0.0
+	return CircuitSolution.get_difference_v(
+		_solution.get_pin_state(instance_id, pin_id),
+		_solution.get_pin_state(instance_id, gnd_pin)
+	)
 
 
 ## True when a net is actively pulled LOW right now (checking live MCU pin states before solved voltages,

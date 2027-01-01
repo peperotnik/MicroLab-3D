@@ -343,7 +343,7 @@ func get_matrix_state() -> Dictionary:
 
 
 # ---------------------------------------------------------------------------
-# SPI Device Hook (BusManager integration — software or hardware SPI)
+# SPI Device Hook (BusManager integration - software or hardware SPI)
 # ---------------------------------------------------------------------------
 func get_spi_device() -> Dictionary:
 	return {

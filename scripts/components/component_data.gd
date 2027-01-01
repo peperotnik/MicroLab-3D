@@ -23,7 +23,7 @@ const VALID_PIN_TYPES: PackedStringArray = [
 
 ## Sides of a part that an enclosure wall can face, as seen from the front (+Z).
 const CUTOUT_FACES: PackedStringArray = ["front", "back", "left", "right", "top", "bottom"]
-## What an opening is for. Optional: parts from before the enclosure generator do not have to say it.
+## What an opening is for. Optional: older parts do not have to say it.
 const CUTOUT_KINDS: PackedStringArray = [
 	"usb", "power_jack", "display", "button", "led", "shaft", "switch", "sensor", "sound", "servo", "battery", "mounting",
 ]

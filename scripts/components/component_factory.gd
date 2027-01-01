@@ -9,7 +9,7 @@ extends RefCounted
 ## Layer 1 = room/workbench/ESD mat surfaces (do not modify)
 ## Layer 2 = placed ComponentInstance collision bodies (do not modify)
 ## Layer 3 = interactive pin colliders
-## Layer 4 = reserved for wires
+## Layer 4 = wires
 const SURFACE_COLLISION_LAYER: int = 1
 const COMPONENT_COLLISION_LAYER: int = 2
 const PIN_COLLISION_LAYER: int = 3

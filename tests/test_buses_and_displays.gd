@@ -18,7 +18,7 @@ extends SceneTree
 ##
 ## Run alone, because it measures time: godot --headless --path . --script res://tests/test_buses_and_displays.gd
 
-const VERSION: String = "0.9.0"
+const VERSION: String = "0.9.8"
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const UK_TRANS_PATH: String = "res://assets/translations/microlab.uk.translation"
@@ -211,8 +211,8 @@ func _test_release_and_gallery_fit() -> void:
 	var inc: String = String(presets.get_value("preset.0", "include_filter", ""))
 	for pat: String in ["*.json", "*.glb", "*.png", "*.svg", "*.translation", "*.ttf"]:
 		_check("export include_filter covers %s" % pat, inc.contains(pat))
-	_check("README.md names Version 0.9.0", FileAccess.get_file_as_string("res://README.md").contains("**Version %s**" % VERSION))
-	_check("CHANGELOG.md has ## [0.9.0]", FileAccess.get_file_as_string("res://CHANGELOG.md").contains("## [%s]" % VERSION))
+	_check("README.md names Version %s" % VERSION, FileAccess.get_file_as_string("res://README.md").contains("**Version %s**" % VERSION))
+	_check("CHANGELOG.md has ## [%s]" % VERSION, FileAccess.get_file_as_string("res://CHANGELOG.md").contains("## [%s]" % VERSION))
 
 	for locale: String in ["en", "uk"]:
 		TranslationServer.set_locale(locale)
@@ -233,7 +233,7 @@ func _test_release_and_gallery_fit() -> void:
 			var window := Rect2(Vector2.ZERO, Vector2(size))
 			var dialog: Rect2 = (panel.get_node("Center/Panel") as Control).get_global_rect()
 			_check("%s %s gallery fits inside window" % [locale, size], window.encloses(dialog))
-			_check_eq("%s %s gallery lists 16 examples" % [locale, size], panel.get_example_count(), 16)
+			_check_eq("%s %s gallery lists 20 examples" % [locale, size], panel.get_example_count(), 20)
 			var scroll: ScrollContainer = panel.find_child("ExampleScroll", true, false) as ScrollContainer
 			_check("%s %s example list scrolls vertically only" % [locale, size],
 				scroll.get_v_scroll_bar().max_value > scroll.size.y and not scroll.get_h_scroll_bar().visible)
@@ -254,11 +254,11 @@ func _test_release_and_gallery_fit() -> void:
 # 2. All 41 Components, 36 Cutouts & 100% EN/UK Translations
 # ---------------------------------------------------------------------------
 func _test_catalog_cutouts_and_localization() -> void:
-	_check_eq("41 components loaded", _registry.get_count(), 41)
+	_check_eq("48 components loaded", _registry.get_count(), 48)
 	_check_eq("0 registry errors", _registry.get_errors().size(), 0)
 	_check_eq("5 categories", _registry.get_categories().size(), 5)
 	_check_eq("6 pin types", ComponentData.VALID_PIN_TYPES.size(), 6)
-	_check_eq("16 firmware presets", FirmwarePresets.PRESET_IDS.size(), 16)
+	_check_eq("22 firmware presets", FirmwarePresets.PRESET_IDS.size(), 22)
 
 	var parts: Array[ComponentData] = _registry.get_all()
 	var cutout_parts: int = 0
@@ -283,7 +283,7 @@ func _test_catalog_cutouts_and_localization() -> void:
 			_check("%s UK copy trademark-clean" % data.id,
 				not uk_name.containsn("arduino") and not uk_name.containsn("neopixel")
 				and not uk_desc_clean.containsn("arduino") and not uk_desc_clean.containsn("neopixel"))
-	_check_eq("36 parts define enclosure_cutouts", cutout_parts, 36)
+	_check_eq("40 parts define enclosure_cutouts", cutout_parts, 40)
 
 	for id: String in NEW_DISPLAYS:
 		var d: ComponentData = _registry.get_component(id)
@@ -312,8 +312,8 @@ func _test_catalog_cutouts_and_localization() -> void:
 # ---------------------------------------------------------------------------
 func _test_all_16_examples_and_zero_copy() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("Exactly 16 examples listed", examples.size(), 16)
-	_check_eq("16 example files on disk", DirAccess.get_files_at(ProjectSerializer.EXAMPLES_DIR).size(), 16)
+	_check_eq("Exactly 20 examples listed", examples.size(), 20)
+	_check_eq("20 example files on disk", DirAccess.get_files_at(ProjectSerializer.EXAMPLES_DIR).size(), 20)
 	await _open_workshop()
 	var autosave: AutosaveManager = _workshop.get_autosave()
 	var scope_panel: OscilloscopePanel = _hud.get_oscilloscope_panel()

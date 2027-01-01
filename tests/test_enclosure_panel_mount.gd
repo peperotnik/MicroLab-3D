@@ -1062,15 +1062,15 @@ func _test_round_trip() -> void:
 
 func _test_old_projects() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("Built-in examples", examples.size(), 16)
+	_check_eq("Built-in examples", examples.size(), 20)
 	var paths: Array = examples.map(func(example: Dictionary) -> String: return example["path"])
 	_workshop.set_process(false)
 	for path: String in paths + [OLD_GADGET]:
 		var tag: String = path.get_file()
 		await _load(path)
-		var is_new: bool = path in [GADGET, ROBOT] or path.get_file().begins_with("11_")
+		var is_new: bool = path in [GADGET, ROBOT] or path.get_file().left(3) in ["11_", "19_", "20_"]
 		_check(tag + ": corners as in the file", _panel.get_params().corner_style == ("fillet" if is_new else "sharp"))
-		_check(tag + ": parts on the box only in the examples 09, 10 and 11", is_new == _inter.get_placed_components().any(func(part: ComponentInstance) -> bool: return part.is_panel_mounted()))
+		_check(tag + ": parts on the box only in enclosure examples", is_new == _inter.get_placed_components().any(func(part: ComponentInstance) -> bool: return part.is_panel_mounted()))
 		_check(tag + ": it starts", _workshop.call("set_simulation_running", true))
 		_step(0.6)
 		var sim: CircuitSimulator = _workshop.call("get_simulator")

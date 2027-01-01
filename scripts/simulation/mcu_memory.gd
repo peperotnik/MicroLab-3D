@@ -44,6 +44,10 @@ const LIBRARIES: Dictionary = {
 	&"tm1637": [540, 12],
 	&"lcd_i2c": [1250, 48],
 	&"tft_spi": [4800, 96],
+	&"keypad": [1350, 36],
+	&"dht": [1450, 16],
+	&"mpu6050": [1850, 176],
+	&"stepper": [850, 0],
 }
 
 const Native := McuCompiler.Native
@@ -73,6 +77,8 @@ static func measure(program: McuCompiler.Program, board: ComponentData) -> Dicti
 		libraries.erase(&"wire")
 	if libraries.has(&"tft_spi"):
 		libraries.erase(&"spi")
+	if libraries.has(&"mpu6050"):
+		libraries.erase(&"wire")
 	for library: StringName in libraries:
 		if LIBRARIES.has(library):
 			flash += LIBRARIES[library][0]
@@ -126,6 +132,14 @@ static func _get_size(type: McuCompiler.Type, is_long: bool, core: Dictionary) -
 			return 24
 		McuCompiler.Type.TFT:
 			return 64
+		McuCompiler.Type.KEYPAD:
+			return 38
+		McuCompiler.Type.DHT:
+			return 18
+		McuCompiler.Type.MPU6050:
+			return 16
+		McuCompiler.Type.STEPPER:
+			return 28
 		McuCompiler.Type.UINT16, McuCompiler.Type.INT16:
 			return 2
 		McuCompiler.Type.UINT32, McuCompiler.Type.INT32:
@@ -182,6 +196,14 @@ static func _get_library(native: Native) -> StringName:
 		return &"lcd_i2c"
 	if native >= Native.TFT_NEW and native <= Native.TFT_POINT_ALIAS:
 		return &"tft_spi"
+	if native >= Native.KEYPAD_NEW and native <= Native.KEYPAD_SET_HOLD_TIME:
+		return &"keypad"
+	if native >= Native.DHT_NEW and native <= Native.DHT_HEAT_INDEX:
+		return &"dht"
+	if native >= Native.MPU_NEW and native <= Native.MPU_SET_GYRO_RANGE:
+		return &"mpu6050"
+	if native >= Native.STEPPER_NEW and native <= Native.STEPPER_VERSION:
+		return &"stepper"
 	return &""
 
 

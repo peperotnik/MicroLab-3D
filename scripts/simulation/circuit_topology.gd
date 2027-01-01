@@ -39,9 +39,17 @@ var capacitors: Array[Dictionary] = []
 var transistors: Array[Dictionary] = []
 ## What ComponentBehavior.get_relay() says, with nodes instead of pin IDs, and the "instance_id".
 var relays: Array[Dictionary] = []
+## Active H-bridge motor drivers (e.g. L298N) connected to at least one wire or mount.
+var h_bridges: Array[Dictionary] = []
+## Active open-collector Darlington stepper drivers (e.g. ULN2003) connected to at least one wire or mount.
+var uln2003_drivers: Array[Dictionary] = []
+## Connected unipolar stepper motors (e.g. 28BYJ-48) for deterministic sub-frame MCU synchronization.
+var steppers: Array[Dictionary] = []
 ## Modules with an output of their own, see ComponentBehavior.get_signal_output(): { "instance_id", "behavior", "node": the output in
 ## front of its resistance, "out", "supply", "ground": node, "volts", "ohm", "min_v" }.
 var signal_outputs: Array[Dictionary] = []
+## Parts with time-stepped switch/phase state (e.g. rotary encoder quadrature, keypad tap windows).
+var timed_behaviors: Array[ComponentBehavior] = []
 ## instance_id -> [positive node, negative node], see ComponentBehavior.get_peak_pins().
 var peak_roots: Dictionary = {}
 ## instance_id -> result of ComponentBehavior.link(), for the parts that have one.
@@ -148,7 +156,12 @@ func remove_part(instance_id: String) -> void:
 	capacitors = capacitors.filter(is_other)
 	transistors = transistors.filter(is_other)
 	relays = relays.filter(is_other)
+	h_bridges = h_bridges.filter(is_other)
+	uln2003_drivers = uln2003_drivers.filter(is_other)
+	steppers = steppers.filter(is_other)
 	signal_outputs = signal_outputs.filter(is_other)
+	timed_behaviors = timed_behaviors.filter(func(behavior: ComponentBehavior) -> bool:
+		return behavior.component == null or behavior.component.instance_id != instance_id)
 	networks.clear()
 	scope_networks.clear()
 	# It counts junctions and transistors by their place in the lists

@@ -128,6 +128,7 @@ func get_value_spec(key: StringName) -> Dictionary:
 		return {}
 	return {
 		"undo_label": "Adjust Potentiometer", "range": Vector2(0.0, 1.0), "changes_circuit": true,
+		"keeps_examples": true,
 	}
 
 

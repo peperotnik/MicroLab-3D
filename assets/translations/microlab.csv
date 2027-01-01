@@ -1511,3 +1511,145 @@ SPI,SPI,SPI
 TFT,TFT,TFT
 LCD 16×2,LCD 16×2,LCD 16×2
 LED Matrix,LED Matrix,LED-матриця
+
+KY-040 Rotary Encoder,KY-040 Rotary Encoder,Енкодер KY-040 (обертовий)
+"Incremental quadrature rotary encoder (EC11, 20 detents/rev) with built-in 10 kΩ pull-ups on CLK and DT plus an active-low push button on SW. Turn CW/CCW while simulating to emit 2-bit Gray-code pulses on CLK and DT; use INPUT_PULLUP on SW. Power VCC with the board's logic voltage (3.3–5 V).","Incremental quadrature rotary encoder (EC11, 20 detents/rev) with built-in 10 kΩ pull-ups on CLK and DT plus an active-low push button on SW. Turn CW/CCW while simulating to emit 2-bit Gray-code pulses on CLK and DT; use INPUT_PULLUP on SW. Power VCC with the board's logic voltage (3.3–5 V).","Інкрементальний квадратурний енкодер (EC11, 20 кроків/оберт) із вбудованими підтяжками 10 кОм на CLK і DT та кнопкою SW з активним низьким рівнем. Обертайте за/проти годинникової стрілки під час симуляції для формування 2-бітного коду Грея; на SW використовуйте INPUT_PULLUP. Живіть VCC від логічної напруги плати (3.3–5 В)."
+Incremental Rotary Encoder,Incremental Rotary Encoder,Інкрементальний енкодер
+Quadrature CLK/DT + Active-Low SW,Quadrature CLK/DT + Active-Low SW,Квадратурний CLK/DT + кнопка SW
+3.3–5 V · 20 Detents · SW,3.3–5 V · 20 Detents · SW,3.3–5 В · 20 кроків · SW
+"CLK and DT pull up to VCC via internal 10 kΩ resistors: power VCC from 3.3 V on ESP32 / Blue Pill and 5 V on Uno R3 / Nano V3. Use INPUT_PULLUP on SW.","CLK and DT pull up to VCC via internal 10 kΩ resistors: power VCC from 3.3 V on ESP32 / Blue Pill and 5 V on Uno R3 / Nano V3. Use INPUT_PULLUP on SW.","CLK і DT підтягнуті до VCC через внутрішні резистори 10 кОм: живіть VCC від 3.3 В на ESP32 / Blue Pill і від 5 В на Uno R3 / Nano V3. На SW використовуйте INPUT_PULLUP."
+4×4 Membrane Keypad,4×4 Membrane Keypad,Мембранна клавіатура 4×4
+"16-key passive 4×4 matrix membrane keypad (1–9, 0, A–D, *, #) with an 8-pin 2.54 mm header (R1–R4 rows, C1–C4 columns). Pressing a key bridges its row and column through a low-resistance switch (~10 Ω) for authentic row/column MCU scanning.","16-key passive 4×4 matrix membrane keypad (1–9, 0, A–D, *, #) with an 8-pin 2.54 mm header (R1–R4 rows, C1–C4 columns). Pressing a key bridges its row and column through a low-resistance switch (~10 Ω) for authentic row/column MCU scanning.","Пасивна 16-клавішна мембранна матрична клавіатура 4×4 (1–9, 0, A–D, *, #) із 8-контактним роз'ємом 2.54 мм (рядки R1–R4, стовпці C1–C4). Натискання клавіші замикає її рядок і стовпець через низькоомний контакт (~10 Ом) для реалістичного сканування матриці мікроконтролером."
+4×4 Matrix Membrane Keypad,4×4 Matrix Membrane Keypad,Матрична мембранна клавіатура 4×4
+"8-Pin 4×4 Matrix (R1–R4, C1–C4)","8-Pin 4×4 Matrix (R1–R4, C1–C4)","8-пінова матриця 4×4 (R1–R4, C1–C4)"
+Passive · 16 Keys · 8 Pins,Passive · 16 Keys · 8 Pins,Пасивна · 16 клавіш · 8 пінів
+"Requires 8 free GPIO pins (4 rows + 4 columns). Use INPUT_PULLUP on sensed lines and drive one scan line LOW at a time.","Requires 8 free GPIO pins (4 rows + 4 columns). Use INPUT_PULLUP on sensed lines and drive one scan line LOW at a time.","Потребує 8 вільних пінів GPIO (4 рядки + 4 стовпці). Увімкніть INPUT_PULLUP на лініях зчитування й подавайте LOW по черзі на лінії сканування."
+'simulation.pullup_ohm' must be a number > 0.,'simulation.pullup_ohm' must be a number > 0.,'simulation.pullup_ohm' має бути числом > 0.
+'simulation.detents_per_rev' must be an integer >= 4.,'simulation.detents_per_rev' must be an integer >= 4.,'simulation.detents_per_rev' має бути цілим числом >= 4.
+'simulation.contact_ohm' must be a number > 0.,'simulation.contact_ohm' must be a number > 0.,'simulation.contact_ohm' має бути числом > 0.
+'simulation.open_ohm' must be a number > 1000000.,'simulation.open_ohm' must be a number > 1000000.,'simulation.open_ohm' має бути числом > 1000000.
+SW Pressed,SW Pressed,SW натисн.
+SW Open,SW Open,SW розімкн.
+Detent,Detent,Крок
+Phase,Phase,Фаза
+Active Keys,Active Keys,Активні клавіші
+Step 5 detents counter-clockwise (CCW),Step 5 detents counter-clockwise (CCW),Повернути на 5 кроків проти годинникової стрілки (CCW)
+Step 1 detent counter-clockwise (CCW),Step 1 detent counter-clockwise (CCW),Повернути на 1 крок проти годинникової стрілки (CCW)
+Step 1 detent clockwise (CW),Step 1 detent clockwise (CW),Повернути на 1 крок за годинниковою стрілкою (CW)
+Step 5 detents clockwise (CW),Step 5 detents clockwise (CW),Повернути на 5 кроків за годинниковою стрілкою (CW)
+Press or release the encoder push button (SW to GND),Press or release the encoder push button (SW to GND),Натиснути або відпустити кнопку енкодера (SW до GND)
+Press key '%s',Press key '%s',Натиснути клавішу '%s'
+Click key '%s',Click key '%s',Клацніть клавішу '%s'
+DHT22 Temp & Humidity Sensor,DHT22 Temp & Humidity Sensor,Датчик температури й вологості DHT22
+"Digital temperature and relative humidity sensor (AM2302 / DHT22, -40 to +80 °C ±0.5 °C, 0–100 % RH ±2 %) over a single-wire digital protocol. Four 2.54 mm through-hole leads (VCC, DATA, NC, GND; NC unused), breadboard- and perfboard-mountable, for 3.3–5.5 V supplies.","Digital temperature and relative humidity sensor (AM2302 / DHT22, -40 to +80 °C ±0.5 °C, 0–100 % RH ±2 %) over a single-wire digital protocol. Four 2.54 mm through-hole leads (VCC, DATA, NC, GND; NC unused), breadboard- and perfboard-mountable, for 3.3–5.5 V supplies.","Цифровий датчик температури та відносної вологості (AM2302 / DHT22, -40..+80 °C ±0.5 °C, 0–100 % RH ±2 %) з однопровідним цифровим протоколом. Чотири виводи 2.54 мм (VCC, DATA, NC, GND; NC не використовується), монтаж у макетну або перфоплату, живлення 3.3–5.5 В."
+Temp & Humidity Sensor,Temp & Humidity Sensor,Датчик температури й вологості
+Single-Wire Digital,Single-Wire Digital,Однопровідний цифровий
+3.3–5.5 V · -40..80 °C · 0–100% RH,3.3–5.5 V · -40..80 °C · 0–100% RH,3.3–5.5 В · -40..80 °C · 0–100% RH
+"Incompatible with direct 9 V power; connect VCC (3.3–5.5 V), GND, and DATA to a GPIO pin (NC is unused).","Incompatible with direct 9 V power; connect VCC (3.3–5.5 V), GND, and DATA to a GPIO pin (NC is unused).","Несумісний із прямим живленням 9 В; підключіть VCC (3.3–5.5 В), GND та DATA до піна GPIO (NC не використовується)."
+MPU6050 6-Axis IMU (GY-521),MPU6050 6-Axis IMU (GY-521),6-осьовий IMU MPU6050 (GY-521)
+"6-axis gyroscope and 3-axis accelerometer breakout module (GY-521 / MPU6050) with onboard regulator and 5 V-tolerant I2C interface. Eight 2.54 mm header pins (VCC, GND, SCL, SDA, XDA, XCL, AD0, INT); AD0 LOW selects I2C address 0x68, AD0 HIGH (>= 2.0 V) selects 0x69. Power VCC from 3.0–5.5 V and share GND.","6-axis gyroscope and 3-axis accelerometer breakout module (GY-521 / MPU6050) with onboard regulator and 5 V-tolerant I2C interface. Eight 2.54 mm header pins (VCC, GND, SCL, SDA, XDA, XCL, AD0, INT); AD0 LOW selects I2C address 0x68, AD0 HIGH (>= 2.0 V) selects 0x69. Power VCC from 3.0–5.5 V and share GND.","Модуль 6-осьового гіроскопа та 3-осьового акселерометра (GY-521 / MPU6050) із вбудованим стабілізатором і 5 В-толерантним інтерфейсом I2C. Вісім пінів 2.54 мм (VCC, GND, SCL, SDA, XDA, XCL, AD0, INT); AD0 LOW вибирає адресу I2C 0x68, AD0 HIGH (>= 2.0 В) — 0x69. Живіть VCC від 3.0–5.5 В зі спільною землею GND."
+6-Axis IMU (Accel + Gyro),6-Axis IMU (Accel + Gyro),6-осьовий IMU (акселерометр + гіроскоп)
+I2C (0x68 / 0x69),I2C (0x68 / 0x69),I2C (0x68 / 0x69)
+3.0–5.5 V · I2C · 6-Axis,3.0–5.5 V · I2C · 6-Axis,3.0–5.5 В · I2C · 6 осей
+"Incompatible with direct 9 V power; tie AD0 to GND (or leave floating) for 0x68, or drive AD0 HIGH (>= 2.0 V) for 0x69.","Incompatible with direct 9 V power; tie AD0 to GND (or leave floating) for 0x68, or drive AD0 HIGH (>= 2.0 V) for 0x69.","Несумісний із прямим живленням 9 В; з'єднайте AD0 із GND (або залиште вільним) для адреси 0x68, або подайте HIGH (>= 2.0 В) для 0x69."
+'simulation' DHT22 temperature limits must be finite numbers.,'simulation' DHT22 temperature limits must be finite numbers.,Межі температури DHT22 у 'simulation' мають бути скінченними числами.
+'simulation' DHT22 temperature range must stay within -40 to 80 °C.,'simulation' DHT22 temperature range must stay within -40 to 80 °C.,Діапазон температури DHT22 у 'simulation' має бути в межах від -40 до 80 °C.
+'simulation' DHT22 humidity limits must be finite numbers.,'simulation' DHT22 humidity limits must be finite numbers.,Межі вологості DHT22 у 'simulation' мають бути скінченними числами.
+'simulation' DHT22 humidity range must stay within 0 to 100 %.,'simulation' DHT22 humidity range must stay within 0 to 100 %.,Діапазон вологості DHT22 у 'simulation' має бути в межах від 0 до 100 %.
+Adjust Humidity,Adjust Humidity,Змінити вологість
+Sensor State,Sensor State,Стан датчика
+Unpowered,Unpowered,Без живлення
+Ready (%.1f V),Ready (%.1f V),Готовий (%.1f В)
+DATA bus conflict,DATA bus conflict,Конфлікт шини DATA
+Humidity (%),Humidity (%),Вологість (%)
+Ambient temperature at the DHT22 sensor (-40 to +80 °C),Ambient temperature at the DHT22 sensor (-40 to +80 °C),Температура довкілля біля датчика DHT22 (від -40 до +80 °C)
+Relative humidity at the DHT22 sensor (0 to 100 % RH),Relative humidity at the DHT22 sensor (0 to 100 % RH),Відносна вологість біля датчика DHT22 (від 0 до 100 % RH)
+Cold,Cold,Холод
+Room,Room,Кімната
+Tropical,Tropical,Тропіки
+has non-numeric 'temperature_c'.,has non-numeric 'temperature_c'.,має нечислове значення 'temperature_c'.
+has a 'temperature_c' outside %.1f to %.1f.,has a 'temperature_c' outside %.1f to %.1f.,має значення 'temperature_c' поза межами від %.1f до %.1f.
+has non-numeric 'humidity_pct'.,has non-numeric 'humidity_pct'.,має нечислове значення 'humidity_pct'.
+has 'humidity_pct' but is not a DHT22 sensor.,has 'humidity_pct' but is not a DHT22 sensor.,має 'humidity_pct', але не є датчиком DHT22.
+has a 'humidity_pct' outside %.1f to %.1f.,has a 'humidity_pct' outside %.1f to %.1f.,має значення 'humidity_pct' поза межами від %.1f до %.1f.
+Accel (g),Accel (g),Прискорення (g)
+Active,Active,Активний
+Sleeping,Sleeping,Режим сну
+Pitch,Pitch,Тангаж
+Roll,Roll,Крен
+Gyro X,Gyro X,Гіроскоп X
+Gyro Y,Gyro Y,Гіроскоп Y
+Gyro Z,Gyro Z,Гіроскоп Z
+Level (0°),Level (0°),Горизонт (0°)
+Shake,Shake,Струсити
+Tilt pitch angle (-90° to +90°),Tilt pitch angle (-90° to +90°),Кут тангажа (від -90° до +90°)
+Tilt roll angle (-90° to +90°),Tilt roll angle (-90° to +90°),Кут крену (від -90° до +90°)
+Gyroscope X angular rate (-250 to +250 °/s),Gyroscope X angular rate (-250 to +250 °/s),Кутова швидкість гіроскопа X (від -250 до +250 °/с)
+Gyroscope Y angular rate (-250 to +250 °/s),Gyroscope Y angular rate (-250 to +250 °/s),Кутова швидкість гіроскопа Y (від -250 до +250 °/с)
+Gyroscope Z angular rate (-250 to +250 °/s),Gyroscope Z angular rate (-250 to +250 °/s),Кутова швидкість гіроскопа Z (від -250 до +250 °/с)
+"Reset pitch, roll, and angular rates to level (0°)","Reset pitch, roll, and angular rates to level (0°)","Скинути тангаж, крен і кутові швидкості до горизонту (0°)"
+Apply a brief linear acceleration shake impulse,Apply a brief linear acceleration shake impulse,Подати короткий імпульс лінійного прискорення (струс)
+"'%s' needs a keymap array: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' needs a keymap array: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' потребує масив розкладки клавіш: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);"
+"'%s' needs row and column pin arrays: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' needs row and column pin arrays: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' потребує масиви пінів рядків і стовпців: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);"
+"'%s' needs keymap, rowPins, colPins, rows and cols: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' needs keymap, rowPins, colPins, rows and cols: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);","'%s' потребує розкладку, rowPins, colPins, кількість рядків і стовпців: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);"
+"'%s' needs a pin and sensor type: %s %s(pin, DHT22);","'%s' needs a pin and sensor type: %s %s(pin, DHT22);","'%s' потребує пін і тип датчика: %s %s(pin, DHT22);"
+'%s' takes 0 or 1 I2C address argument: %s %s(0x68);,'%s' takes 0 or 1 I2C address argument: %s %s(0x68);,'%s' приймає 0 або 1 аргумент адреси I2C: %s %s(0x68);
+%s() needs numeric variables for its output arguments,%s() needs numeric variables for its output arguments,%s() потребує числові змінні для вихідних аргументів
+"Keypad() requires keymap, rowPins, and colPins arrays","Keypad() requires keymap, rowPins, and colPins arrays","Keypad() потребує масиви keymap, rowPins і colPins"
+Rotary Encoder Counter,Rotary Encoder Counter,Лічильник поворотного енкодера
+4×4 Keypad PIN Reader,4×4 Keypad PIN Reader,Зчитувач PIN з клавіатури 4×4
+DHT22 Climate Monitor,DHT22 Climate Monitor,Кліматичний монітор DHT22
+MPU6050 Tilt & Gyro Monitor,MPU6050 Tilt & Gyro Monitor,Монітор нахилу й гіроскопа MPU6050
+Keypad,Keypad,Клавіатура
+DHT22,DHT22,DHT22
+MPU6050,MPU6050,MPU6050
+Encoder,Encoder,Енкодер
+Keypad Code Lock,Keypad Code Lock,Кодовий замок
+DHT22 Weather Station,DHT22 Weather Station,Метеостанція Pro
+"Uno R3 keypad code lock: 4×4 matrix keypad, 16×2 I2C LCD, SG90 bolt servo, buzzer, and status LEDs (PIN 1234).","Uno R3 keypad code lock: 4×4 matrix keypad, 16×2 I2C LCD, SG90 bolt servo, buzzer, and status LEDs (PIN 1234).","Кодовий замок на Uno R3: матрична клавіатура 4×4, LCD 16×2 I2C, сервопривід SG90, зумер і світлодіоди стану (PIN 1234)."
+"Uno R3 weather and tilt station: DHT22 climate sensor, KY-040 rotary encoder, MPU6050 IMU, and 16×2 I2C LCD on a shared I2C bus.","Uno R3 weather and tilt station: DHT22 climate sensor, KY-040 rotary encoder, MPU6050 IMU, and 16×2 I2C LCD on a shared I2C bus.","Метеостанція Pro на Uno R3: датчик DHT22, поворотний енкодер KY-040, IMU MPU6050 та LCD 16×2 на спільній шині I2C."
+L298N Dual H-Bridge Motor Driver,L298N Dual H-Bridge Motor Driver,Драйвер двигунів L298N (подвійний H-міст)
+"Dual H-bridge motor driver module (L298N) with onboard 5 V regulator and internal flyback clamp diodes. Drives two brushed DC motors bidirectionally up to 2 A per channel from a 4.5–24 V VMS motor rail, with PWM speed control on ENA/ENB and direction logic on IN1–IN4. Supply external 5 V logic when VMS is below 6.5 V, and always share a common GND with the controller.","Dual H-bridge motor driver module (L298N) with onboard 5 V regulator and internal flyback clamp diodes. Drives two brushed DC motors bidirectionally up to 2 A per channel from a 4.5–24 V VMS motor rail, with PWM speed control on ENA/ENB and direction logic on IN1–IN4. Supply external 5 V logic when VMS is below 6.5 V, and always share a common GND with the controller.","Модуль драйвера двигунів на подвійному H-мості (L298N) із вбудованим стабілізатором 5 В та захисними діодами зворотного ходу. Керує двома колекторними двигунами постійного струму у двох напрямках до 2 А на канал від лінії живлення VMS 4.5–24 В, із ШІМ-керуванням швидкістю на ENA/ENB та напрямком на IN1–IN4. Якщо VMS нижче 6.5 В, подайте зовнішні 5 В логіки та завжди з’єднуйте спільну землю GND із контролером."
+Dual H-Bridge Driver,Dual H-Bridge Driver,Подвійний H-міст
+Dual H-Bridge (PWM / GPIO),Dual H-Bridge (PWM / GPIO),Подвійний H-міст (ШІМ / GPIO)
+4.5–24 V · 2× 2 A · Dual H-Bridge,4.5–24 V · 2× 2 A · Dual H-Bridge,4.5–24 В · 2× 2 А · Подвійний H-міст
+All 3.3 V and 5 V boards (share common GND; apply 5 V logic when VMS < 6.5 V),All 3.3 V and 5 V boards (share common GND; apply 5 V logic when VMS < 6.5 V),Усі плати 3.3 В та 5 В (спільна GND; подайте 5 В логіки при VMS < 6.5 В)
+"Do not exceed 24 V on VMS or 2 A per channel; never short OUT1–OUT2 or OUT3–OUT4 while driving. Requires common GND with the controller.","Do not exceed 24 V on VMS or 2 A per channel; never short OUT1–OUT2 or OUT3–OUT4 while driving. Requires common GND with the controller.","Не перевищуйте 24 В на VMS або 2 А на канал; не закорочуйте OUT1–OUT2 чи OUT3–OUT4 під навантаженням. Потрібна спільна земля GND із контролером."
+Motor Supply (VMS),Motor Supply (VMS),Живлення двигуна (VMS)
+Channel A,Channel A,Канал A
+Channel B,Channel B,Канал B
+COAST,COAST,ВІЛЬНИЙ ХІД
+BRAKE · %.0f mA,BRAKE · %.0f mA,ГАЛЬМО · %.0f мА
+"%.1f V on pin VMS, it takes %s at most","%.1f V on pin VMS, it takes %s at most","%.1f В на піні VMS, максимум %s"
+"Channel %s: %s through output, it takes %.0f mA at most","Channel %s: %s through output, it takes %.0f mA at most","Канал %s: %s через вихід, максимум %.0f мА"
+ULN2003 Stepper Driver,ULN2003 Stepper Driver,Драйвер крокового двигуна ULN2003
+"4-channel open-collector Darlington stepper driver module (ULN2003A) with internal COM–VCC flyback clamp and four red phase indicator LEDs (A–D). Drives unipolar 5–12 V stepper motors such as the 28BYJ-48 up to 500 mA per channel from 3.3 V or 5 V GPIO inputs (IN1–IN4). Always share a common GND with the controller.","4-channel open-collector Darlington stepper driver module (ULN2003A) with internal COM–VCC flyback clamp and four red phase indicator LEDs (A–D). Drives unipolar 5–12 V stepper motors such as the 28BYJ-48 up to 500 mA per channel from 3.3 V or 5 V GPIO inputs (IN1–IN4). Always share a common GND with the controller.","4-канальний модуль драйвера крокових двигунів на транзисторній збірці Дарлінгтона з відкритим колектором (ULN2003A), вбудованим діодним захистом COM–VCC і чотирма червоними індикаторами фаз (A–D). Керує уніполярними кроковими двигунами 5–12 В (наприклад, 28BYJ-48) до 500 мА на канал від входів GPIO 3.3 В або 5 В (IN1–IN4). Завжди з’єднуйте спільну землю GND із контролером."
+Stepper Driver Array,Stepper Driver Array,Драйвер крокового двигуна
+4-Ch Darlington Sink (GPIO),4-Ch Darlington Sink (GPIO),4-канальний драйвер Дарлінгтона (GPIO)
+5–12 V · 4× 500 mA · Darlington,5–12 V · 4× 500 mA · Darlington,5–12 В · 4× 500 мА · Дарлінгтон
+All 3.3 V and 5 V boards (share common GND),All 3.3 V and 5 V boards (share common GND),Усі плати 3.3 В та 5 В (спільна GND)
+"Do not exceed 12 V on VCC or 500 mA per channel; never short OUT1–OUT4 directly to VCC or COM while active. Requires common GND with the controller.","Do not exceed 12 V on VCC or 500 mA per channel; never short OUT1–OUT4 directly to VCC or COM while active. Requires common GND with the controller.","Не перевищуйте 12 В на VCC або 500 мА на канал; не закорочуйте OUT1–OUT4 безпосередньо на VCC чи COM під час роботи. Потрібна спільна земля GND із контролером."
+28BYJ-48 Stepper Motor (5V),28BYJ-48 Stepper Motor (5V),Кроковий двигун 28BYJ-48 (5 В)
+"5 V unipolar geared stepper motor (28BYJ-48, 64:1 reduction, 2048 full steps or 4096 half-steps per revolution, up to ~15 RPM) with an eccentric double-flat shaft and high-contrast indicator pointer arm. Drive COIL1–COIL4 and COM through a ULN2003 stepper driver; do not drive coils directly from GPIO pins or exceed 7.5 V.","5 V unipolar geared stepper motor (28BYJ-48, 64:1 reduction, 2048 full steps or 4096 half-steps per revolution, up to ~15 RPM) with an eccentric double-flat shaft and high-contrast indicator pointer arm. Drive COIL1–COIL4 and COM through a ULN2003 stepper driver; do not drive coils directly from GPIO pins or exceed 7.5 V.","Уніполярний кроковий двигун 5 В із редуктором (28BYJ-48, передаточне число 64:1, 2048 повних кроків або 4096 півкроків на оберт, до ~15 об/хв) зі зміщеним валом із двома лисками та контрастною стрілкою-покажчиком. Підключайте COIL1–COIL4 та COM через драйвер ULN2003; не живіть обмотки напряму від GPIO і не перевищуйте 7.5 В."
+Unipolar Geared Stepper Motor,Unipolar Geared Stepper Motor,Уніполярний кроковий двигун із редуктором
+5-Wire Unipolar (ULN2003 Driver),5-Wire Unipolar (ULN2003 Driver),5-провідний уніполярний (драйвер ULN2003)
+5 V · 2048 Steps/Rev · ~15 RPM,5 V · 2048 Steps/Rev · ~15 RPM,5 В · 2048 кроків/об · ~15 об/хв
+All 3.3 V and 5 V boards via ULN2003 stepper driver,All 3.3 V and 5 V boards via ULN2003 stepper driver,Усі плати 3.3 В та 5 В через драйвер ULN2003
+"Each coil draws ~85 mA at 5 V (two coils ~170 mA) — do not drive directly from GPIO pins (use ULN2003 driver) and do not exceed 7.5 V.","Each coil draws ~85 mA at 5 V (two coils ~170 mA) — do not drive directly from GPIO pins (use ULN2003 driver) and do not exceed 7.5 V.","Кожна обмотка споживає ~85 мА при 5 В (дві обмотки ~170 мА) — не керуйте напряму від пінів GPIO (використовуйте драйвер ULN2003) і не перевищуйте 7.5 В."
+Supply (VCC),Supply (VCC),Живлення (VCC)
+Phases (A–D),Phases (A–D),Фази (A–D)
+Angle,Angle,Кут
+Steps,Steps,Кроки
+Active Coils,Active Coils,Активні обмотки
+"'%s' needs steps per revolution and 2 or 4 pins: %s %s(2048, 8, 10, 9, 11);","'%s' needs steps per revolution and 2 or 4 pins: %s %s(2048, 8, 10, 9, 11);","'%s' потребує кількість кроків на оберт і 2 або 4 піни: %s %s(2048, 8, 10, 9, 11);"
+step() cannot wait inside a function that an interrupt has called,step() cannot wait inside a function that an interrupt has called,"step() не може чекати всередині функції, викликаної перериванням"
+L298N DC Motor Control,L298N DC Motor Control,Керування DC-мотором L298N
+28BYJ-48 Stepper Sweep,28BYJ-48 Stepper Sweep,Хід крокового двигуна 28BYJ-48
+Motor Speed & Reverse Box,Motor Speed & Reverse Box,Контролер DC-мотора
+Stepper Turntable Dial,Stepper Turntable Dial,Кроковий поворотний стіл
+L298N,L298N,L298N
+DC Motor,DC Motor,DC-мотор
+Stepper,Stepper,Кроковий
+ULN2003,ULN2003,ULN2003
+"Nano V3 DC motor controller in a printable enclosure: 4× AA battery pack, toggle switch, L298N H-bridge, potentiometer speed dial, FWD/REV button, and RGB status LED.","Nano V3 DC motor controller in a printable enclosure: 4× AA battery pack, toggle switch, L298N H-bridge, potentiometer speed dial, FWD/REV button, and RGB status LED.","Контролер DC-мотора на Nano V3 у корпусі для 3D-друку: батарейний блок 4× AA, тумблер, Н-міст L298N, потенціометр швидкості, кнопка реверсу та RGB-індикатор."
+"Nano V3 stepper turntable in a printable enclosure: 28BYJ-48 stepper driven by ULN2003, CW/CCW ±45° buttons, 16×2 I2C LCD, and 5 V supply.","Nano V3 stepper turntable in a printable enclosure: 28BYJ-48 stepper driven by ULN2003, CW/CCW ±45° buttons, 16×2 I2C LCD, and 5 V supply.","Кроковий поворотний стіл на Nano V3 у корпусі для 3D-друку: двигун 28BYJ-48 через ULN2003, кнопки ±45° за/проти годинникової стрілки, LCD 16×2 I2C та живлення 5 В."

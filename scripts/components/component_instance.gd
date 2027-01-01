@@ -169,6 +169,74 @@ func is_pir() -> bool:
 	return not is_ghost and _behavior is PirBehavior
 
 
+func is_rotary_encoder() -> bool:
+	return not is_ghost and _behavior is RotaryEncoderBehavior
+
+
+func get_rotary_state() -> Dictionary:
+	return (_behavior as RotaryEncoderBehavior).get_rotary_state() if is_rotary_encoder() else {}
+
+
+func step_rotary(steps: int) -> bool:
+	return (_behavior as RotaryEncoderBehavior).step_detents(steps) if is_rotary_encoder() else false
+
+
+func set_rotary_sw_pressed(pressed: bool) -> bool:
+	return (_behavior as RotaryEncoderBehavior).set_sw_pressed(pressed) if is_rotary_encoder() else false
+
+
+func is_keypad_4x4() -> bool:
+	return not is_ghost and _behavior is Keypad4x4Behavior
+
+
+func is_dht22() -> bool:
+	return not is_ghost and _behavior is Dht22Behavior
+
+
+func get_dht22_state() -> Dictionary:
+	return (_behavior as Dht22Behavior).get_dht22_state() if is_dht22() else {}
+
+
+func get_humidity_pct() -> float:
+	if is_dht22():
+		return (_behavior as Dht22Behavior).get_humidity_pct()
+	return Dht22Behavior.DEFAULT_HUMIDITY_PCT
+
+
+func set_humidity_pct(hum_pct: float) -> void:
+	if is_dht22():
+		(_behavior as Dht22Behavior).set_humidity_pct(hum_pct)
+
+
+func set_environment(temp_c: float, hum_pct: float) -> void:
+	if is_dht22():
+		(_behavior as Dht22Behavior).set_environment(temp_c, hum_pct)
+
+
+func is_mpu6050() -> bool:
+	return not is_ghost and _behavior is Mpu6050Behavior
+
+
+func get_mpu6050_state() -> Dictionary:
+	return (_behavior as Mpu6050Behavior).get_mpu6050_state() if is_mpu6050() else {}
+
+
+func get_keypad_state() -> Dictionary:
+	return (_behavior as Keypad4x4Behavior).get_keypad_state() if is_keypad_4x4() else {}
+
+
+func press_keypad_key(key_label: String) -> bool:
+	return (_behavior as Keypad4x4Behavior).press_key(key_label) if is_keypad_4x4() else false
+
+
+func release_keypad_key(key_label: String = "") -> bool:
+	return (_behavior as Keypad4x4Behavior).release_key(key_label) if is_keypad_4x4() else false
+
+
+func tap_keypad_key(key_label: String, duration_sec: float = Keypad4x4Behavior.DEFAULT_TAP_SEC) -> bool:
+	return (_behavior as Keypad4x4Behavior).tap_key(key_label, duration_sec) if is_keypad_4x4() else false
+
+
 func is_dc_motor() -> bool:
 	return not is_ghost and _behavior is DcMotorBehavior
 
@@ -191,6 +259,83 @@ func get_motor_voltage_v() -> float:
 ## Average current through a motor in either direction.
 func get_motor_current_ma() -> float:
 	return (_behavior as DcMotorBehavior).get_current_a() * DcMotorBehavior.MA_PER_A if is_dc_motor() else 0.0
+
+
+func is_l298n_driver() -> bool:
+	return not is_ghost and _behavior is L298nDriverBehavior
+
+
+func is_uln2003_driver() -> bool:
+	return not is_ghost and _behavior is Uln2003DriverBehavior
+
+
+func is_stepper_28byj48() -> bool:
+	return not is_ghost and _behavior is Stepper28byj48Behavior
+
+
+func is_driver_powered() -> bool:
+	if is_l298n_driver():
+		return (_behavior as L298nDriverBehavior).is_driver_powered()
+	if is_uln2003_driver():
+		return (_behavior as Uln2003DriverBehavior).is_driver_powered()
+	return false
+
+
+func get_uln2003_channel_states() -> Array[bool]:
+	return (_behavior as Uln2003DriverBehavior).get_uln2003_channel_states() if is_uln2003_driver() else ([false, false, false, false] as Array[bool])
+
+
+func get_uln2003_state() -> Dictionary:
+	return (_behavior as Uln2003DriverBehavior).get_uln2003_state() if is_uln2003_driver() else {}
+
+
+func get_stepper_angle_deg() -> float:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_angle_deg() if is_stepper_28byj48() else 0.0
+
+
+func get_stepper_total_angle_deg() -> float:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_total_angle_deg() if is_stepper_28byj48() else 0.0
+
+
+## Signed rotor position in half-steps (4096 half-steps = 2048 full steps = 360.0 deg).
+func get_stepper_step_count() -> int:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_step_count() if is_stepper_28byj48() else 0
+
+
+func get_stepper_rpm() -> float:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_rpm() if is_stepper_28byj48() else 0.0
+
+
+func get_stepper_direction() -> int:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_direction() if is_stepper_28byj48() else 0
+
+
+func get_stepper_coil_states() -> Array[bool]:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_coil_states() if is_stepper_28byj48() else ([false, false, false, false] as Array[bool])
+
+
+func get_stepper_state() -> Dictionary:
+	return (_behavior as Stepper28byj48Behavior).get_stepper_state() if is_stepper_28byj48() else {}
+
+
+func get_driver_channel_state(channel: int) -> String:
+	return (_behavior as L298nDriverBehavior).get_driver_channel_state(channel) if is_l298n_driver() else L298nDriverBehavior.MODE_OFF
+
+
+func get_driver_channel_voltage_v(channel: int) -> float:
+	return (_behavior as L298nDriverBehavior).get_driver_channel_voltage_v(channel) if is_l298n_driver() else 0.0
+
+
+func get_driver_channel_current_ma(channel: int) -> float:
+	return (_behavior as L298nDriverBehavior).get_driver_channel_current_ma(channel) if is_l298n_driver() else 0.0
+
+
+func get_driver_channel_duty(channel: int) -> float:
+	return (_behavior as L298nDriverBehavior).get_driver_channel_duty(channel) if is_l298n_driver() else 0.0
+
+
+func get_driver_state() -> Dictionary:
+	return (_behavior as L298nDriverBehavior).get_driver_state() if is_l298n_driver() else {}
 
 
 ## What every LED of an addressable strip or ring shows now, black while it has no supply. [] for any other part.
@@ -235,6 +380,8 @@ func get_lcd_state() -> Dictionary:
 func get_i2c_address() -> int:
 	if is_lcd_16x2():
 		return (_behavior as Lcd16x2Behavior).get_i2c_address()
+	if is_mpu6050():
+		return (_behavior as Mpu6050Behavior).resolve_active_i2c_address()
 	if is_oled():
 		return OledBehavior.DEFAULT_I2C_ADDRESS
 	return 0
@@ -779,6 +926,8 @@ func get_temperature_range_c() -> Vector2:
 
 
 func get_temperature_c() -> float:
+	if is_dht22():
+		return (_behavior as Dht22Behavior).get_temperature_c()
 	if is_temperature_sensor():
 		return (_behavior as SensorBehavior).reading
 	return ComponentData.DS18B20_DEFAULT_TEMP_C
@@ -786,7 +935,9 @@ func get_temperature_c() -> float:
 
 ## Limited to the range of the sensor.
 func set_temperature_c(temperature_c: float) -> void:
-	if is_temperature_sensor():
+	if is_dht22():
+		(_behavior as Dht22Behavior).set_temperature_c(temperature_c)
+	elif is_temperature_sensor():
 		(_behavior as SensorBehavior).set_reading(temperature_c)
 
 

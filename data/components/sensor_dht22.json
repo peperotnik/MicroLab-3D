@@ -1,0 +1,46 @@
+{
+  "id": "sensor_dht22",
+  "name": "DHT22 Temp & Humidity Sensor",
+  "category": "Sensors",
+  "description": "Digital temperature and relative humidity sensor (AM2302 / DHT22, -40 to +80 °C ±0.5 °C, 0–100 % RH ±2 %) over a single-wire digital protocol. Four 2.54 mm through-hole leads (VCC, DATA, NC, GND; NC unused), breadboard- and perfboard-mountable, for 3.3–5.5 V supplies.",
+  "specs": {
+    "type": "Temp & Humidity Sensor",
+    "vcc_min_v": 3.3,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 2,
+    "interface": "Single-Wire Digital",
+    "badge": "3.3–5.5 V · -40..80 °C · 0–100% RH",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "Incompatible with direct 9 V power; connect VCC (3.3–5.5 V), GND, and DATA to a GPIO pin (NC is unused)."
+  },
+  "dimensions_mm": {
+    "x": 15.1,
+    "y": 33.1,
+    "z": 7.7
+  },
+  "blockout_color": "#E6E8E6",
+  "pins": [
+    { "id": "VCC", "pos_mm": [-3.81, 0.7, 0.0], "type": "power", "male_pin": { "length_mm": 0.7 } },
+    { "id": "DATA", "pos_mm": [-1.27, 0.7, 0.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } },
+    { "id": "NC", "pos_mm": [1.27, 0.7, 0.0], "type": "gpio", "male_pin": { "length_mm": 0.7 } },
+    { "id": "GND", "pos_mm": [3.81, 0.7, 0.0], "type": "gnd", "male_pin": { "length_mm": 0.7 } }
+  ],
+  "mount": { "leads": "wire", "standoff_mm": 1.5 },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "sensor", "shape": "rect", "face": "front", "pos_mm": [0.0, 18.0, 3.85], "size_mm": [11.5, 14.5] }
+  ],
+  "simulation": {
+    "type": "dht22",
+    "min_v": 3.3,
+    "max_v": 5.5,
+    "default_temp_c": 22.5,
+    "min_temp_c": -40.0,
+    "max_temp_c": 80.0,
+    "default_humidity_pct": 45.0,
+    "min_humidity_pct": 0.0,
+    "max_humidity_pct": 100.0
+  }
+}

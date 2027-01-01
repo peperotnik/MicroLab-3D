@@ -78,6 +78,12 @@ static func create_for_type(sim_type: String) -> ComponentBehavior:
 			return ServoBehavior.new()
 		"dc_motor":
 			return DcMotorBehavior.new()
+		L298nDriverBehavior.SIM_TYPE:
+			return L298nDriverBehavior.new()
+		Uln2003DriverBehavior.SIM_TYPE:
+			return Uln2003DriverBehavior.new()
+		Stepper28byj48Behavior.SIM_TYPE:
+			return Stepper28byj48Behavior.new()
 		"ws2812b":
 			return Ws2812bBehavior.new()
 		"seven_segment":
@@ -96,6 +102,14 @@ static func create_for_type(sim_type: String) -> ComponentBehavior:
 			return LdrBehavior.new()
 		"pir":
 			return PirBehavior.new()
+		RotaryEncoderBehavior.SIM_TYPE:
+			return RotaryEncoderBehavior.new()
+		Keypad4x4Behavior.SIM_TYPE:
+			return Keypad4x4Behavior.new()
+		Dht22Behavior.SIM_TYPE:
+			return Dht22Behavior.new()
+		Mpu6050Behavior.SIM_TYPE:
+			return Mpu6050Behavior.new()
 		"power_source":
 			return PowerSourceBehavior.new()
 		"battery":
@@ -113,6 +127,7 @@ static func validate_entry(entry: Dictionary, part: ComponentData) -> String:
 	for check: Callable in [
 		PotentiometerBehavior.validate_entry,
 		TemperatureSensorBehavior.validate_entry,
+		Dht22Behavior.validate_entry,
 		DistanceSensorBehavior.validate_entry,
 		LdrBehavior.validate_entry,
 		PerfboardBehavior.validate_entry,

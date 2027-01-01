@@ -19,6 +19,7 @@ const COMPONENT_IDS: Array[String] = [
 	"joystick_ky023", "sensor_ds18b20", "sensor_hcsr04", "sensor_ldr", "sensor_pir_hc_sr501", "servo_sg90", "stm32_bluepill", "switch_toggle",
 	"motor_dc_3_6v", "ws2812b_strip_8", "display_7seg_1digit",
 	"led_matrix_8x8", "display_7seg_4digit_tm1637", "ws2812b_ring_12", "lcd_16x2_i2c", "tft_spi_160x128",
+	"rotary_encoder_ky040", "keypad_4x4", "sensor_dht22", "sensor_mpu6050", "driver_l298n", "driver_uln2003", "stepper_28byj48",
 ]
 
 var _failures: int = 0

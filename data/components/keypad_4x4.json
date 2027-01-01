@@ -1,0 +1,40 @@
+{
+  "id": "keypad_4x4",
+  "name": "4×4 Membrane Keypad",
+  "category": "Sensors",
+  "description": "16-key passive 4×4 matrix membrane keypad (1–9, 0, A–D, *, #) with an 8-pin 2.54 mm header (R1–R4 rows, C1–C4 columns). Pressing a key bridges its row and column through a low-resistance switch (~10 Ω) for authentic row/column MCU scanning.",
+  "specs": {
+    "type": "4×4 Matrix Membrane Keypad",
+    "contact_ohm": 10.0,
+    "open_ohm": 100000000.0,
+    "interface": "8-Pin 4×4 Matrix (R1–R4, C1–C4)",
+    "badge": "Passive · 16 Keys · 8 Pins",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "Requires 8 free GPIO pins (4 rows + 4 columns). Use INPUT_PULLUP on sensed lines and drive one scan line LOW at a time."
+  },
+  "dimensions_mm": {
+    "x": 69.0,
+    "y": 8.0,
+    "z": 76.0
+  },
+  "blockout_color": "#1E222A",
+  "pins": [
+    { "id": "R1", "pos_mm": [-8.89, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "R2", "pos_mm": [-6.35, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "R3", "pos_mm": [-3.81, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "R4", "pos_mm": [-1.27, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "C1", "pos_mm": [1.27, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "C2", "pos_mm": [3.81, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "C3", "pos_mm": [6.35, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "C4", "pos_mm": [8.89, 7.6, 35.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "button", "shape": "rect", "face": "top", "pos_mm": [0.0, 2.6, -4.0], "size_mm": [63.0, 62.0] }
+  ],
+  "simulation": {
+    "type": "keypad_4x4",
+    "contact_ohm": 10.0,
+    "open_ohm": 100000000.0
+  }
+}

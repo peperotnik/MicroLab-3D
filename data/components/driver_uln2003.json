@@ -1,0 +1,49 @@
+{
+  "id": "driver_uln2003",
+  "name": "ULN2003 Stepper Driver",
+  "category": "Passives",
+  "description": "4-channel open-collector Darlington stepper driver module (ULN2003A) with internal COM–VCC flyback clamp and four red phase indicator LEDs (A–D). Drives unipolar 5–12 V stepper motors such as the 28BYJ-48 up to 500 mA per channel from 3.3 V or 5 V GPIO inputs (IN1–IN4). Always share a common GND with the controller.",
+  "specs": {
+    "type": "Stepper Driver Array",
+    "supply_pin": "VCC",
+    "return_pin": "GND",
+    "vcc_min_v": 4.5,
+    "vcc_max_v": 12.0,
+    "logic_v_tolerant_max": 5.5,
+    "max_channel_ma": 500,
+    "channels": 4,
+    "interface": "4-Ch Darlington Sink (GPIO)",
+    "badge": "5–12 V · 4× 500 mA · Darlington",
+    "compatible_boards": "All 3.3 V and 5 V boards (share common GND)",
+    "incompatible_with": "Do not exceed 12 V on VCC or 500 mA per channel; never short OUT1–OUT4 directly to VCC or COM while active. Requires common GND with the controller."
+  },
+  "dimensions_mm": {
+    "x": 35.0,
+    "y": 11.0,
+    "z": 32.0
+  },
+  "blockout_color": "#1F6B3A",
+  "panel_mountable": false,
+  "pins": [
+    { "id": "IN1", "pos_mm": [-9.5, 9.14, 12.4], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN2", "pos_mm": [-6.96, 9.14, 12.4], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN3", "pos_mm": [-4.42, 9.14, 12.4], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN4", "pos_mm": [-1.88, 9.14, 12.4], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "VCC", "pos_mm": [6.35, 9.14, 12.4], "type": "power", "male_pin": { "length_mm": 5.0 } },
+    { "id": "GND", "pos_mm": [8.89, 9.14, 12.4], "type": "gnd", "male_pin": { "length_mm": 5.0 } },
+    { "id": "OUT1", "pos_mm": [-5.08, 9.14, -11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "OUT2", "pos_mm": [-2.54, 9.14, -11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "OUT3", "pos_mm": [0.0, 9.14, -11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "OUT4", "pos_mm": [2.54, 9.14, -11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "COM", "pos_mm": [5.08, 9.14, -11.5], "type": "analog", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "simulation": {
+    "type": "uln2003_driver",
+    "v_min_v": 4.5,
+    "v_sat_v": 0.7,
+    "r_on_ohm": 2.0,
+    "com_ohm": 0.05,
+    "max_channel_ma": 500.0,
+    "v_max_burn_v": 15.0
+  }
+}

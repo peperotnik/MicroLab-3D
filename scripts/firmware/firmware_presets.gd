@@ -7,6 +7,8 @@ const PRESET_IDS: PackedStringArray = [
 	"blink", "button_led", "pot_dimmer", "oled_hello", "temp_monitor", "servo_sweep",
 	"ultrasonic_alert", "joystick_game", "strip_rainbow", "night_alarm", "digit_counter",
 	"matrix_icon", "tm1637_clock", "ring_spinner", "lcd_status", "tft_dashboard",
+	"rotary_encoder", "keypad_pin", "dht22_climate", "mpu6050_tilt",
+	"l298n_motor_control", "stepper_sweep",
 ]
 const PRESET_NAMES: Dictionary = {
 	"blink": "Blink",
@@ -25,6 +27,12 @@ const PRESET_NAMES: Dictionary = {
 	"ring_spinner": "WS2812B 12-LED Ring Spinner",
 	"lcd_status": "16×2 LCD Status",
 	"tft_dashboard": "1.8\" TFT Dashboard",
+	"rotary_encoder": "Rotary Encoder Counter",
+	"keypad_pin": "4×4 Keypad PIN Reader",
+	"dht22_climate": "DHT22 Climate Monitor",
+	"mpu6050_tilt": "MPU6050 Tilt & Gyro Monitor",
+	"l298n_motor_control": "L298N DC Motor Control",
+	"stepper_sweep": "28BYJ-48 Stepper Sweep",
 }
 
 ## Component pin IDs used by the presets, per board.
@@ -71,6 +79,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "GPIO10_CS",
 		"tft_dc": "GPIO4",
 		"tft_rst": "GPIO5",
+		"enc_clk": "GPIO4",
+		"enc_dt": "GPIO5",
+		"enc_sw": "GPIO6",
+		"kp_r1": "GPIO4",
+		"kp_r2": "GPIO5",
+		"kp_r3": "GPIO6",
+		"kp_r4": "GPIO7",
+		"kp_c1": "GPIO15",
+		"kp_c2": "GPIO16",
+		"kp_c3": "GPIO17",
+		"kp_c4": "GPIO18",
+		"dht_data": "GPIO5",
+		"mot_ena": "GPIO4",
+		"mot_in1": "GPIO5",
+		"mot_in2": "GPIO6",
+		"stp_in1": "GPIO4",
+		"stp_in2": "GPIO5",
+		"stp_in3": "GPIO6",
+		"stp_in4": "GPIO7",
 	},
 	"esp32_wroom_32": {
 		"builtin_led": "GPIO2",
@@ -107,6 +134,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "GPIO5_CS",
 		"tft_dc": "GPIO25",
 		"tft_rst": "GPIO26",
+		"enc_clk": "GPIO25",
+		"enc_dt": "GPIO26",
+		"enc_sw": "GPIO27",
+		"kp_r1": "GPIO13_MOSI",
+		"kp_r2": "GPIO14_SCK",
+		"kp_r3": "GPIO27",
+		"kp_r4": "GPIO26",
+		"kp_c1": "GPIO25",
+		"kp_c2": "GPIO33",
+		"kp_c3": "GPIO32",
+		"kp_c4": "GPIO4",
+		"dht_data": "GPIO27",
+		"mot_ena": "GPIO25",
+		"mot_in1": "GPIO26",
+		"mot_in2": "GPIO27",
+		"stp_in1": "GPIO13_MOSI",
+		"stp_in2": "GPIO14_SCK",
+		"stp_in3": "GPIO27",
+		"stp_in4": "GPIO26",
 	},
 	"esp32_c3_supermini": {
 		"builtin_led": "GPIO8",
@@ -143,6 +189,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "GPIO7_CS",
 		"tft_dc": "GPIO3_ADC",
 		"tft_rst": "GPIO10",
+		"enc_clk": "GPIO3_ADC",
+		"enc_dt": "GPIO4_SCK",
+		"enc_sw": "GPIO5_MISO",
+		"kp_r1": "GPIO0_ADC",
+		"kp_r2": "GPIO1_ADC",
+		"kp_r3": "GPIO2_ADC",
+		"kp_r4": "GPIO3_ADC",
+		"kp_c1": "GPIO4_SCK",
+		"kp_c2": "GPIO5_MISO",
+		"kp_c3": "GPIO6_MOSI",
+		"kp_c4": "GPIO7_CS",
+		"dht_data": "GPIO4_SCK",
+		"mot_ena": "GPIO10",
+		"mot_in1": "GPIO4_SCK",
+		"mot_in2": "GPIO5_MISO",
+		"stp_in1": "GPIO4_SCK",
+		"stp_in2": "GPIO5_MISO",
+		"stp_in3": "GPIO6_MOSI",
+		"stp_in4": "GPIO7_CS",
 	},
 	"stm32_bluepill": {
 		"builtin_led": "PC13",
@@ -179,6 +244,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "PA4_NSS",
 		"tft_dc": "PB0",
 		"tft_rst": "PB12",
+		"enc_clk": "PB12",
+		"enc_dt": "PB13",
+		"enc_sw": "PB14",
+		"kp_r1": "PA2",
+		"kp_r2": "PA3",
+		"kp_r3": "PA4_NSS",
+		"kp_r4": "PA5_SCK",
+		"kp_c1": "PA6_MISO",
+		"kp_c2": "PA7_MOSI",
+		"kp_c3": "PB0",
+		"kp_c4": "PB1",
+		"dht_data": "PB12",
+		"mot_ena": "PB9",
+		"mot_in1": "PB8",
+		"mot_in2": "PB12",
+		"stp_in1": "PB12",
+		"stp_in2": "PB13",
+		"stp_in3": "PB14",
+		"stp_in4": "PB15",
 	},
 	"arduino_nano": {
 		"builtin_led": "D13",
@@ -215,6 +299,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "D10",
 		"tft_dc": "D9",
 		"tft_rst": "D8",
+		"enc_clk": "D2",
+		"enc_dt": "D3",
+		"enc_sw": "D4",
+		"kp_r1": "D9",
+		"kp_r2": "D8",
+		"kp_r3": "D7",
+		"kp_r4": "D6",
+		"kp_c1": "D5",
+		"kp_c2": "D4",
+		"kp_c3": "D3",
+		"kp_c4": "D2",
+		"dht_data": "D4",
+		"mot_ena": "D5",
+		"mot_in1": "D6",
+		"mot_in2": "D7",
+		"stp_in1": "D8",
+		"stp_in2": "D9",
+		"stp_in3": "D10",
+		"stp_in4": "D11",
 	},
 	"arduino_uno": {
 		"builtin_led": "D13",
@@ -251,6 +354,25 @@ const BOARD_PINS: Dictionary = {
 		"tft_cs": "D10",
 		"tft_dc": "D9",
 		"tft_rst": "D8",
+		"enc_clk": "D2",
+		"enc_dt": "D3",
+		"enc_sw": "D4",
+		"kp_r1": "D9",
+		"kp_r2": "D8",
+		"kp_r3": "D7",
+		"kp_r4": "D6",
+		"kp_c1": "D5",
+		"kp_c2": "D4",
+		"kp_c3": "D3",
+		"kp_c4": "D2",
+		"dht_data": "D4",
+		"mot_ena": "D5",
+		"mot_in1": "D6",
+		"mot_in2": "D7",
+		"stp_in1": "D8",
+		"stp_in2": "D9",
+		"stp_in3": "D10",
+		"stp_in4": "D11",
 	},
 }
 
@@ -836,6 +958,239 @@ void loop() {
 }
 """
 
+const ROTARY_ENCODER_CODE: String = """// Rotary Encoder Counter - {board}
+// KY-040: VCC to {supply_id}, GND to GND,
+// CLK to {enc_clk_id}, DT to {enc_dt_id}, SW to {enc_sw_id}
+const int CLK_PIN = {enc_clk};  // {enc_clk_id} (interrupt)
+const int DT_PIN = {enc_dt};  // {enc_dt_id}
+const int SW_PIN = {enc_sw};  // {enc_sw_id}
+
+volatile int counter = 0;
+int lastReported = 0;
+bool wasPressed = false;
+
+void onTurn() {
+  counter += (digitalRead(DT_PIN) == HIGH) ? 1 : -1;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CLK_PIN, INPUT);
+  pinMode(DT_PIN, INPUT);
+  pinMode(SW_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(CLK_PIN), onTurn, FALLING);
+  Serial.println("Encoder ready: 0");
+}
+
+void loop() {
+  if (counter != lastReported) {
+    lastReported = counter;
+    Serial.println("Count: " + String(lastReported));
+  }
+  bool pressed = (digitalRead(SW_PIN) == LOW);
+  if (pressed && !wasPressed) {
+    counter = 0;
+    lastReported = 0;
+    Serial.println("Reset: 0");
+  }
+  wasPressed = pressed;
+  delay(10);
+}
+"""
+
+const KEYPAD_PIN_CODE: String = """// 4x4 Keypad PIN Reader - {board}
+// 4x4 Keypad: R1..R4 to {kp_r1_id}, {kp_r2_id}, {kp_r3_id}, {kp_r4_id};
+// C1..C4 to {kp_c1_id}, {kp_c2_id}, {kp_c3_id}, {kp_c4_id}
+#include <Keypad.h>
+
+const byte ROWS = 4;
+const byte COLS = 4;
+char keys[ROWS][COLS] = {
+  {'1', '2', '3', 'A'},
+  {'4', '5', '6', 'B'},
+  {'7', '8', '9', 'C'},
+  {'*', '0', '#', 'D'}
+};
+{kp_pin_type} rowPins[ROWS] = {{kp_r1}, {kp_r2}, {kp_r3}, {kp_r4}};
+{kp_pin_type} colPins[COLS] = {{kp_c1}, {kp_c2}, {kp_c3}, {kp_c4}};
+
+Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
+const String SECRET_PIN = "1234";
+String entered = "";
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Enter 4-digit PIN (# submit, * clear):");
+}
+
+void loop() {
+  char key = keypad.getKey();
+  if (key != NO_KEY) {
+    if (key == '*') {
+      entered = "";
+      Serial.println("Cleared");
+    } else if (key == '#') {
+      entered.trim();
+      bool ok = entered.equals(SECRET_PIN);
+      Serial.println(ok ? "ACCESS GRANTED" : "ACCESS DENIED");
+      entered = "";
+    } else if (entered.length() < 4) {
+      entered += key;
+      Serial.println("PIN: " + entered);
+    }
+  }
+  delay(10);
+}
+"""
+
+const DHT22_CLIMATE_CODE: String = """// DHT22 Climate Monitor - {board}
+// DHT22: VCC to {supply_id}, GND to GND, DATA to {dht_data_id}
+#include <DHT.h>
+
+const int DHT_PIN = {dht_data};  // {dht_data_id}
+DHT dht(DHT_PIN, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  Serial.println("DHT22 Climate Monitor ready");
+}
+
+void loop() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  if (isnan(h) || isnan(t)) {
+    Serial.println("DHT22 read failed (check VCC, GND, DATA)");
+  } else {
+    float hi = dht.computeHeatIndex(t, h, false);
+    String comfort = (t > 28.0) ? "WARM" : (t < 16.0) ? "COOL" : "COMFY";
+    Serial.println(
+      "T: " + String(t, 1) + " C | H: " + String(h, 1)
+      + " % | HI: " + String(hi, 1) + " C (" + comfort + ")"
+    );
+  }
+  delay(1000);
+}
+"""
+
+const MPU6050_TILT_CODE: String = """// MPU6050 Tilt & Gyro Monitor - {board}
+// GY-521 MPU6050: VCC to {supply_id}, GND to GND,
+// SDA to {sda_id}, SCL to {scl_id} (default address 0x68)
+#include <Wire.h>
+#include <MPU6050.h>
+
+MPU6050 mpu;
+int16_t ax = 0;
+int16_t ay = 0;
+int16_t az = 0;
+int16_t gx = 0;
+int16_t gy = 0;
+int16_t gz = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  mpu.initialize();
+  Serial.println(mpu.testConnection() ? "MPU6050 connected" : "MPU6050 not found");
+}
+
+void loop() {
+  if (mpu.testConnection()) {
+    mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
+    float tempC = mpu.getTemperature() / 340.0 + 36.53;
+    Serial.println(
+      "A(" + String(ax) + "," + String(ay) + "," + String(az) + ") "
+      + "G(" + String(gx) + "," + String(gy) + "," + String(gz) + ") "
+      + "T:" + String(tempC, 1) + "C"
+    );
+  } else {
+    Serial.println("Waiting for MPU6050...");
+  }
+  delay(250);
+}
+"""
+
+const L298N_MOTOR_CONTROL_CODE: String = """// L298N DC Motor Control - {board}
+// L298N Driver: VMS to 6-12V supply, 5V to 5V logic, GND to shared GND,
+// ENA (PWM) to {mot_ena_id}, IN1 to {mot_in1_id}, IN2 to {mot_in2_id},
+// DC Motor across OUT1 and OUT2
+const int ENA_PIN = {mot_ena};  // {mot_ena_id} (hardware PWM)
+const int IN1_PIN = {mot_in1};  // {mot_in1_id}
+const int IN2_PIN = {mot_in2};  // {mot_in2_id}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ENA_PIN, OUTPUT);
+  pinMode(IN1_PIN, OUTPUT);
+  pinMode(IN2_PIN, OUTPUT);
+  analogWrite(ENA_PIN, 0);
+  Serial.println("L298N DC Motor Control ready");
+}
+
+void loop() {
+  // Forward PWM ramp
+  digitalWrite(IN1_PIN, HIGH);
+  digitalWrite(IN2_PIN, LOW);
+  Serial.println("FWD ramp");
+  for (int pwm = 90; pwm <= 255; pwm += 55) {
+    analogWrite(ENA_PIN, pwm);
+    Serial.println("FWD PWM: " + String(pwm));
+    delay(400);
+  }
+
+  // Active brake
+  digitalWrite(IN1_PIN, HIGH);
+  digitalWrite(IN2_PIN, HIGH);
+  analogWrite(ENA_PIN, 255);
+  Serial.println("BRAKE");
+  delay(500);
+
+  // Reverse PWM ramp
+  digitalWrite(IN1_PIN, LOW);
+  digitalWrite(IN2_PIN, HIGH);
+  Serial.println("REV ramp");
+  for (int pwm = 90; pwm <= 255; pwm += 55) {
+    analogWrite(ENA_PIN, pwm);
+    Serial.println("REV PWM: " + String(pwm));
+    delay(400);
+  }
+
+  // Coast stop
+  digitalWrite(IN1_PIN, LOW);
+  digitalWrite(IN2_PIN, LOW);
+  analogWrite(ENA_PIN, 0);
+  Serial.println("COAST");
+  delay(600);
+}
+"""
+
+const STEPPER_SWEEP_CODE: String = """// 28BYJ-48 Stepper Sweep - {board}
+// ULN2003 Driver: VCC to 5V supply, GND to shared GND,
+// IN1 to {stp_in1_id}, IN2 to {stp_in2_id}, IN3 to {stp_in3_id}, IN4 to {stp_in4_id}
+// 28BYJ-48 Stepper: COIL1..COIL4 to OUT1..OUT4, COM to COM
+#include <Stepper.h>
+
+const int STEPS_PER_REV = 2048;
+// 28BYJ-48 uses (pin1, pin3, pin2, pin4) coil order for Stepper.h
+Stepper myStepper(STEPS_PER_REV, {stp_in1}, {stp_in3}, {stp_in2}, {stp_in4});
+
+void setup() {
+  Serial.begin(115200);
+  myStepper.setSpeed(12);
+  Serial.println("28BYJ-48 Stepper Sweep ready (12 RPM)");
+}
+
+void loop() {
+  Serial.println("CW +90 deg (+512 steps)");
+  myStepper.step(512);
+  delay(500);
+
+  Serial.println("CCW -90 deg (-512 steps)");
+  myStepper.step(-512);
+  delay(500);
+}
+"""
+
 const PRESET_CODE: Dictionary = {
 	"blink": BLINK_CODE,
 	"button_led": BUTTON_LED_CODE,
@@ -853,6 +1208,12 @@ const PRESET_CODE: Dictionary = {
 	"ring_spinner": RING_SPINNER_CODE,
 	"lcd_status": LCD_STATUS_CODE,
 	"tft_dashboard": TFT_DASHBOARD_CODE,
+	"rotary_encoder": ROTARY_ENCODER_CODE,
+	"keypad_pin": KEYPAD_PIN_CODE,
+	"dht22_climate": DHT22_CLIMATE_CODE,
+	"mpu6050_tilt": MPU6050_TILT_CODE,
+	"l298n_motor_control": L298N_MOTOR_CONTROL_CODE,
+	"stepper_sweep": STEPPER_SWEEP_CODE,
 }
 
 
@@ -871,6 +1232,7 @@ static func get_code(preset_id: String, board: ComponentData) -> String:
 	values["adc_max"] = board.get_adc_max()
 	# analogRead() only covers its whole range when the parts run at the logic level
 	values["supply_id"] = "5V" if is_equal_approx(board.get_logic_v(), 5.0) else "3V3"
+	values["kp_pin_type"] = "int" if board.id.begins_with("stm32") else "byte"
 	if ACTIVE_LOW_LED_BOARDS.has(board.id):
 		values["builtin_led_note"] = "It lights up while the pin is LOW."
 	var pins: Dictionary = BOARD_PINS[board.id]

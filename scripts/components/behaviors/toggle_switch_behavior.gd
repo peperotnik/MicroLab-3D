@@ -98,7 +98,7 @@ func get_value_spec(key: StringName) -> Dictionary:
 		return {}
 	return {
 		"undo_label": "Toggle Switch", "range": Vector2(0.0, 1.0), "changes_circuit": true,
-		"is_toggle": true,
+		"is_toggle": true, "keeps_examples": true,
 	}
 
 

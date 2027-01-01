@@ -30,7 +30,8 @@ static func create(topology: CircuitTopology) -> OverloadChecker:
 
 ## `loads` comes from CircuitNetwork.get_loads() for these sources.
 func measure(
-	thermal: ThermalModel, loads: Dictionary, sources: Array[CircuitSource], capacitors_v: PackedFloat64Array
+	thermal: ThermalModel, loads: Dictionary, sources: Array[CircuitSource],
+	capacitors_v: PackedFloat64Array, h_bridges: Dictionary = {}, uln2003_drivers: Dictionary = {}
 ) -> void:
 	thermal.clear_loads()
 	_check_board_pins(thermal, sources, loads["sources_a"])
@@ -49,6 +50,8 @@ func measure(
 		_check(thermal, relay_id, "max_contact_a", loads["contacts_a"][i])
 	for i: int in range(mini(_topology.capacitors.size(), capacitors_v.size())):
 		_check_capacitor(thermal, _topology.capacitors[i]["instance_id"], capacitors_v[i])
+	_check_h_bridges(thermal, h_bridges)
+	_check_uln2003_drivers(thermal, uln2003_drivers)
 	if _topology.compatibility != null:
 		for excess: Dictionary in _topology.compatibility.excesses:
 			_check_voltage(thermal, excess)
@@ -95,6 +98,74 @@ func _check_capacitor(thermal: ThermalModel, part_id: String, volts: float) -> v
 	if specs.get("polarized", false) and volts < -REVERSE_V:
 		thermal.add_load(part_id, "", 1.0 - volts, tr("%.1f V the wrong way round, POS and NEG are swapped") % -volts)
 	_check(thermal, part_id, "v_max_v", absf(volts))
+
+
+func _check_h_bridges(thermal: ThermalModel, h_bridges: Dictionary) -> void:
+	for hb: Dictionary in _topology.h_bridges:
+		var part_id: String = hb["instance_id"]
+		var state: Dictionary = h_bridges.get(part_id, {})
+		if state.is_empty():
+			continue
+		var vms_v: float = absf(float(state.get("vms_v", 0.0)))
+		var v_max_burn: float = float(hb["v_max_burn_v"])
+		if vms_v > v_max_burn:
+			var vcc_max_v: float = 24.0
+			if _parts.has(part_id):
+				vcc_max_v = float((_parts[part_id] as ComponentInstance).component_data.specs.get("vcc_max_v", 24.0))
+			thermal.add_load(
+				part_id, "", pow(vms_v / maxf(vcc_max_v, 1.0), VOLTAGE_POWER),
+				tr("%.1f V on pin VMS, it takes %s at most") % [vms_v, ComponentData.format_volts(vcc_max_v)]
+			)
+		var max_ma: float = float(hb["max_channel_ma"])
+		var ch_list: Array = state.get("channels", [])
+		for ci: int in range(ch_list.size()):
+			var current_ma: float = absf(float((ch_list[ci] as Dictionary).get("current_ma", 0.0)))
+			if current_ma <= 0.0:
+				continue
+			var ratio: float = current_ma / max_ma
+			var ch_name: String = "A" if ci == 0 else "B"
+			thermal.add_load(
+				part_id, "", ratio,
+				"" if ratio <= 1.0 else (
+					tr("Channel %s: %s through output, it takes %.0f mA at most") % [
+						ch_name, _format_ma(current_ma), max_ma,
+					]
+				)
+			)
+
+
+func _check_uln2003_drivers(thermal: ThermalModel, uln2003_drivers: Dictionary) -> void:
+	for uln: Dictionary in _topology.uln2003_drivers:
+		var part_id: String = uln["instance_id"]
+		var state: Dictionary = uln2003_drivers.get(part_id, {})
+		if state.is_empty():
+			continue
+		var vcc_v: float = absf(float(state.get("vcc_v", 0.0)))
+		var v_max_burn: float = float(uln["v_max_burn_v"])
+		if vcc_v > v_max_burn:
+			var vcc_max_v: float = 12.0
+			if _parts.has(part_id):
+				vcc_max_v = float((_parts[part_id] as ComponentInstance).component_data.specs.get("vcc_max_v", 12.0))
+			thermal.add_load(
+				part_id, "", pow(vcc_v / maxf(vcc_max_v, 1.0), VOLTAGE_POWER),
+				tr("%.1f V on pin %s, it takes %s at most") % [vcc_v, "VCC", ComponentData.format_volts(vcc_max_v)]
+			)
+		var max_ma: float = float(uln["max_channel_ma"])
+		var currents: Array = state.get("currents_ma", [])
+		for ci: int in range(mini(currents.size(), Uln2003DriverBehavior.CHANNEL_COUNT)):
+			var current_ma: float = absf(float(currents[ci]))
+			if current_ma <= 0.0:
+				continue
+			var ratio: float = current_ma / max_ma
+			var ch_name: String = Uln2003DriverBehavior.CHANNEL_NAMES[ci]
+			thermal.add_load(
+				part_id, "", ratio,
+				"" if ratio <= 1.0 else (
+					tr("Channel %s: %s through output, it takes %.0f mA at most") % [
+						ch_name, _format_ma(current_ma), max_ma,
+					]
+				)
+			)
 
 
 ## Adds a load for the limit that this spec sets, if the part has it.

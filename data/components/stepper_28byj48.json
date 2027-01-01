@@ -1,0 +1,47 @@
+{
+  "id": "stepper_28byj48",
+  "name": "28BYJ-48 Stepper Motor (5V)",
+  "category": "Passives",
+  "description": "5 V unipolar geared stepper motor (28BYJ-48, 64:1 reduction, 2048 full steps or 4096 half-steps per revolution, up to ~15 RPM) with an eccentric double-flat shaft and high-contrast indicator pointer arm. Drive COIL1–COIL4 and COM through a ULN2003 stepper driver; do not drive coils directly from GPIO pins or exceed 7.5 V.",
+  "specs": {
+    "type": "Unipolar Geared Stepper Motor",
+    "vcc_min_v": 4.5,
+    "vcc_max_v": 6.5,
+    "nominal_v": 5.0,
+    "coil_ohm": 50.0,
+    "armature_max_v": 7.5,
+    "steps_per_rev": 2048,
+    "max_rpm": 15,
+    "interface": "5-Wire Unipolar (ULN2003 Driver)",
+    "badge": "5 V · 2048 Steps/Rev · ~15 RPM",
+    "compatible_boards": "All 3.3 V and 5 V boards via ULN2003 stepper driver",
+    "incompatible_with": "Each coil draws ~85 mA at 5 V (two coils ~170 mA) — do not drive directly from GPIO pins (use ULN2003 driver) and do not exceed 7.5 V."
+  },
+  "dimensions_mm": {
+    "x": 42.0,
+    "y": 29.0,
+    "z": 36.0
+  },
+  "blockout_color": "#8D949E",
+  "pins": [
+    { "id": "COIL1", "pos_mm": [-5.08, 8.6, 16.2], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "COIL2", "pos_mm": [-2.54, 8.6, 16.2], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "COIL3", "pos_mm": [0.0, 8.6, 16.2], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "COIL4", "pos_mm": [2.54, 8.6, 16.2], "type": "analog", "male_pin": { "length_mm": 5.0 } },
+    { "id": "COM", "pos_mm": [5.08, 8.6, 16.2], "type": "analog", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "shaft", "shape": "circle", "face": "top", "pos_mm": [0.0, 19.0, -8.0], "diameter_mm": 9.5 }
+  ],
+  "simulation": {
+    "type": "stepper_28byj48",
+    "v_min_v": 4.5,
+    "v_coil_on_v": 2.0,
+    "coil_ohm": 50.0,
+    "nominal_v": 5.0,
+    "steps_per_rev": 2048,
+    "half_steps_per_rev": 4096,
+    "max_rpm": 15.0
+  }
+}

@@ -30,7 +30,7 @@ func _process(_delta: float) -> bool:
 func _test_registry_and_validation() -> void:
 	var reg := ComponentRegistry.new()
 	var count: int = reg.load_from_directory()
-	_check_bool("Registry loads 41 starter components", count == 41)
+	_check_bool("Registry loads 48 starter components", count == 48)
 	_check_bool("Registry has zero load errors", reg.get_errors().is_empty())
 
 	var expected_ids: PackedStringArray = [
@@ -73,8 +73,8 @@ func _test_registry_and_validation() -> void:
 	# Filtering & search
 	_check_bool("Filter category 'Boards' returns 10 items", reg.filter_components("", "Boards").size() == 10)
 	_check_bool("Filter category 'Breadboards' returns 2 items", reg.filter_components("", "Breadboards").size() == 2)
-	_check_bool("Filter category 'Passives' returns 16 items", reg.filter_components("", "Passives").size() == 16)
-	_check_bool("Filter category 'Sensors' returns 5 items", reg.filter_components("", "Sensors").size() == 5)
+	_check_bool("Filter category 'Passives' returns 19 items", reg.filter_components("", "Passives").size() == 19)
+	_check_bool("Filter category 'Sensors' returns 9 items", reg.filter_components("", "Sensors").size() == 9)
 	_check_bool("Search 'oled' matches SSD1306", reg.filter_components("oled", "All").size() == 1)
 	_check_bool("Search '10k' matches resistor and potentiometer", reg.filter_components("10k", "All").size() == 2)
 	_check_bool("Search 'nonexistent_xyz' returns 0", reg.filter_components("nonexistent_xyz", "All").size() == 0)
@@ -260,19 +260,19 @@ func _test_component_library_ui() -> void:
 	root.add_child(lib)
 	lib.set_registry(reg)
 
-	_check_bool("Library shows all 41 components initially", lib.get_visible_component_ids().size() == 41)
+	_check_bool("Library shows all 48 components initially", lib.get_visible_component_ids().size() == 48)
 
 	# Search filtering
 	lib.set_search_text("stm32")
 	_check_bool("Library search 'stm32' narrows to 1 item", lib.get_visible_component_ids().size() == 1)
 	lib.set_search_text("")
-	_check_bool("Clearing search restores all 41 items", lib.get_visible_component_ids().size() == 41)
+	_check_bool("Clearing search restores all 48 items", lib.get_visible_component_ids().size() == 48)
 
 	# Category dropdown filtering
 	lib.set_category_filter("Boards")
 	_check_bool("Category 'Boards' shows 10 items", lib.get_visible_component_ids().size() == 10)
 	lib.set_category_filter("All")
-	_check_bool("Category 'All' restores 41 items", lib.get_visible_component_ids().size() == 41)
+	_check_bool("Category 'All' restores 48 items", lib.get_visible_component_ids().size() == 48)
 
 	# Collapse / expand
 	var panel: Control = lib.get_node_or_null("LibraryPanel") as Control

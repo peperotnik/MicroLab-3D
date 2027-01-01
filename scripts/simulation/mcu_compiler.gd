@@ -9,7 +9,7 @@ extends RefCounted
 ## BYTE and CHAR hold 8 bits, 0 to 255 and -128 to 127. ARRAY only appears in the bytecode: the compiler
 ## keeps the type of the elements and the size. SERVO, DISPLAY and STRIP are the objects of the built-in
 ## libraries. At run time an object is only its number. The last four hold 16 or 32 bits on every board.
-enum Type { VOID, INT, FLOAT, BOOL, STRING, BYTE, CHAR, ARRAY, SERVO, DISPLAY, STRIP, UINT16, INT16, UINT32, INT32, SOFT_SERIAL, LED_MATRIX, TM1637, LCD_I2C, TFT }
+enum Type { VOID, INT, FLOAT, BOOL, STRING, BYTE, CHAR, ARRAY, SERVO, DISPLAY, STRIP, UINT16, INT16, UINT32, INT32, SOFT_SERIAL, LED_MATRIX, TM1637, LCD_I2C, TFT, KEYPAD, DHT, MPU6050, STEPPER }
 
 enum Op {
 	CONST,  ## push constants[arg]
@@ -256,6 +256,51 @@ enum Native {
 	TFT_LINE_ALIAS,
 	TFT_CIRCLE_ALIAS,
 	TFT_POINT_ALIAS,
+	# Float/math & String helpers
+	ISNAN,
+	STRING_LENGTH,
+	STRING_CHAR_AT,
+	STRING_SUBSTRING,
+	STRING_INDEX_OF,
+	STRING_TRIM,
+	STRING_TO_INT,
+	STRING_TO_FLOAT,
+	STRING_EQUALS,
+	STRING_FORMAT,
+	# Keypad.h (4x4 matrix keypad bound to real CircuitTopology)
+	KEYPAD_NEW,
+	KEYPAD_GET_KEY,
+	KEYPAD_GET_STATE,
+	KEYPAD_SET_DEBOUNCE,
+	KEYPAD_SET_HOLD_TIME,
+	# DHT.h (DHT22 temperature & humidity sensor bound to CircuitSimulator)
+	DHT_NEW,
+	DHT_BEGIN,
+	DHT_READ_TEMP,
+	DHT_READ_HUMIDITY,
+	DHT_HEAT_INDEX,
+	# MPU6050.h (6-axis IMU routed through real Wire / BusManager I2C)
+	MPU_NEW,
+	MPU_INITIALIZE,
+	MPU_BEGIN,
+	MPU_TEST_CONNECTION,
+	MPU_GET_ACCEL_X,
+	MPU_GET_ACCEL_Y,
+	MPU_GET_ACCEL_Z,
+	MPU_GET_ROT_X,
+	MPU_GET_ROT_Y,
+	MPU_GET_ROT_Z,
+	MPU_GET_TEMP,
+	MPU_GET_ACCEL,
+	MPU_GET_ROTATION,
+	MPU_GET_MOTION6,
+	MPU_SET_ACCEL_RANGE,
+	MPU_SET_GYRO_RANGE,
+	# Stepper.h (2-pin and 4-pin stepper motor driver with non-blocking yielding step())
+	STEPPER_NEW,
+	STEPPER_SET_SPEED,
+	STEPPER_STEP,
+	STEPPER_VERSION,
 }
 
 ## Name -> [Native, fewest arguments, most arguments].
@@ -348,6 +393,7 @@ const NATIVES: Dictionary = {
 	# Only the ESP32 needs these two. The AVR and STM32 write at once, and so does the workshop on every board
 	"EEPROM.begin": [Native.EEPROM_BEGIN, 0, 1],
 	"EEPROM.commit": [Native.EEPROM_COMMIT, 0, 0],
+	"isnan": [Native.ISNAN, 1, 1],
 }
 ## Object without a class of its own -> the header that brings it.
 const OBJECT_HEADERS: Dictionary = {
@@ -377,6 +423,10 @@ const CLASSES: Dictionary = {
 	"LiquidCrystal_I2C": [Type.LCD_I2C, "LiquidCrystal_I2C.h"],
 	"Adafruit_ST7735": [Type.TFT, "Adafruit_ST7735.h"],
 	"TFT": [Type.TFT, "TFT.h"],
+	"Keypad": [Type.KEYPAD, "Keypad.h"],
+	"DHT": [Type.DHT, "DHT.h"],
+	"MPU6050": [Type.MPU6050, "MPU6050.h"],
+	"Stepper": [Type.STEPPER, "Stepper.h"],
 }
 ## Functions of the objects, as in NATIVES. A fourth entry is passed on as the second value.
 const METHODS: Dictionary = {
@@ -507,6 +557,57 @@ const METHODS: Dictionary = {
 		"circle": [Native.TFT_CIRCLE_ALIAS, 3, 3],
 		"point": [Native.TFT_POINT_ALIAS, 2, 2],
 	},
+	Type.KEYPAD: {
+		"getKey": [Native.KEYPAD_GET_KEY, 0, 0],
+		"getState": [Native.KEYPAD_GET_STATE, 0, 0],
+		"setDebounceTime": [Native.KEYPAD_SET_DEBOUNCE, 1, 1],
+		"setHoldTime": [Native.KEYPAD_SET_HOLD_TIME, 1, 1],
+	},
+	Type.DHT: {
+		"begin": [Native.DHT_BEGIN, 0, 1],
+		"readTemperature": [Native.DHT_READ_TEMP, 0, 2],
+		"readHumidity": [Native.DHT_READ_HUMIDITY, 0, 1],
+		"computeHeatIndex": [Native.DHT_HEAT_INDEX, 2, 3],
+	},
+	Type.MPU6050: {
+		"initialize": [Native.MPU_INITIALIZE, 0, 0],
+		"begin": [Native.MPU_BEGIN, 0, 0],
+		"testConnection": [Native.MPU_TEST_CONNECTION, 0, 0],
+		"getAccelerationX": [Native.MPU_GET_ACCEL_X, 0, 0],
+		"getAccelerationY": [Native.MPU_GET_ACCEL_Y, 0, 0],
+		"getAccelerationZ": [Native.MPU_GET_ACCEL_Z, 0, 0],
+		"getRotationX": [Native.MPU_GET_ROT_X, 0, 0],
+		"getRotationY": [Native.MPU_GET_ROT_Y, 0, 0],
+		"getRotationZ": [Native.MPU_GET_ROT_Z, 0, 0],
+		"getTemperature": [Native.MPU_GET_TEMP, 0, 0],
+		"getAcceleration": [Native.MPU_GET_ACCEL, 3, 3],
+		"getRotation": [Native.MPU_GET_ROTATION, 3, 3],
+		"getMotion6": [Native.MPU_GET_MOTION6, 6, 6],
+		"setFullScaleAccelRange": [Native.MPU_SET_ACCEL_RANGE, 1, 1],
+		"setFullScaleGyroRange": [Native.MPU_SET_GYRO_RANGE, 1, 1],
+	},
+	Type.STEPPER: {
+		"setSpeed": [Native.STEPPER_SET_SPEED, 1, 1],
+		"step": [Native.STEPPER_STEP, 1, 1],
+		"version": [Native.STEPPER_VERSION, 0, 0],
+	},
+}
+## Methods available on String variables and string expressions (separate from library objects).
+const STRING_METHODS: Dictionary = {
+	"length": [Native.STRING_LENGTH, 0, 0],
+	"charAt": [Native.STRING_CHAR_AT, 1, 1],
+	"substring": [Native.STRING_SUBSTRING, 1, 2],
+	"indexOf": [Native.STRING_INDEX_OF, 1, 2],
+	"trim": [Native.STRING_TRIM, 0, 0],
+	"toInt": [Native.STRING_TO_INT, 0, 0],
+	"toFloat": [Native.STRING_TO_FLOAT, 0, 0],
+	"equals": [Native.STRING_EQUALS, 1, 1],
+}
+## MPU6050 out-parameter methods that accept `&var` arguments ONLY inside these specific calls.
+const MPU_OUT_METHODS: Dictionary = {
+	Native.MPU_GET_ACCEL: 3,
+	Native.MPU_GET_ROTATION: 3,
+	Native.MPU_GET_MOTION6: 6,
 }
 ## Those that also work without an object, as in Adafruit_NeoPixel::Color(255, 0, 0).
 const STATIC_METHODS: Dictionary = {
@@ -591,6 +692,30 @@ const NATIVE_TYPES: Dictionary = {
 	Native.TFT_WIDTH: Type.INT,
 	Native.TFT_HEIGHT: Type.INT,
 	Native.TFT_COLOR565: Type.UINT16,
+	Native.ISNAN: Type.BOOL,
+	Native.STRING_LENGTH: Type.INT,
+	Native.STRING_CHAR_AT: Type.CHAR,
+	Native.STRING_SUBSTRING: Type.STRING,
+	Native.STRING_INDEX_OF: Type.INT,
+	Native.STRING_TO_INT: Type.INT,
+	Native.STRING_TO_FLOAT: Type.FLOAT,
+	Native.STRING_EQUALS: Type.BOOL,
+	Native.STRING_FORMAT: Type.STRING,
+	Native.KEYPAD_GET_KEY: Type.CHAR,
+	Native.KEYPAD_GET_STATE: Type.INT,
+	Native.DHT_READ_TEMP: Type.FLOAT,
+	Native.DHT_READ_HUMIDITY: Type.FLOAT,
+	Native.DHT_HEAT_INDEX: Type.FLOAT,
+	Native.MPU_BEGIN: Type.BOOL,
+	Native.MPU_TEST_CONNECTION: Type.BOOL,
+	Native.MPU_GET_ACCEL_X: Type.INT16,
+	Native.MPU_GET_ACCEL_Y: Type.INT16,
+	Native.MPU_GET_ACCEL_Z: Type.INT16,
+	Native.MPU_GET_ROT_X: Type.INT16,
+	Native.MPU_GET_ROT_Y: Type.INT16,
+	Native.MPU_GET_ROT_Z: Type.INT16,
+	Native.MPU_GET_TEMP: Type.INT16,
+	Native.STEPPER_VERSION: Type.INT,
 }
 ## Position of the argument that is shown as text, where a char is a character and not a number.
 const TEXT_ARGUMENTS: Dictionary = {
@@ -609,6 +734,8 @@ const TEXT_ARGUMENTS: Dictionary = {
 	Native.TFT_PRINT: 0,
 	Native.TFT_PRINTLN: 0,
 	Native.TFT_TEXT: 0,
+	Native.STRING_INDEX_OF: 0,
+	Native.STRING_EQUALS: 0,
 }
 ## Built-in functions with everyday names. A sketch may use these names for its own functions and
 ## variables, as sketches written before they were built in do.
@@ -695,6 +822,30 @@ const CONSTANTS: Dictionary = {
 	"INITR_18REDTAB": 0x01,
 	"INITR_18BLACKTAB": 0x02,
 	"INITR_MINI160x80": 0x04,
+	# Float NaN constant
+	"NAN": NAN,
+	# Keypad.h constants
+	"NO_KEY": 0,
+	"IDLE": 0,
+	"PRESSED": 1,
+	"HOLD": 2,
+	"RELEASED": 3,
+	# DHT.h sensor type constants
+	"DHT11": 11,
+	"DHT22": 22,
+	"AM2302": 22,
+	# MPU6050.h I2C address & full-scale range constants
+	"MPU6050_DEFAULT_ADDRESS": 0x68,
+	"MPU6050_ADDRESS_AD0_LOW": 0x68,
+	"MPU6050_ADDRESS_AD0_HIGH": 0x69,
+	"MPU6050_ACCEL_FS_2": 0,
+	"MPU6050_ACCEL_FS_4": 1,
+	"MPU6050_ACCEL_FS_8": 2,
+	"MPU6050_ACCEL_FS_16": 3,
+	"MPU6050_GYRO_FS_250": 0,
+	"MPU6050_GYRO_FS_500": 1,
+	"MPU6050_GYRO_FS_1000": 2,
+	"MPU6050_GYRO_FS_2000": 3,
 }
 
 ## int and long are 64-bit here. The types with their size in the name wrap around like the real ones.
@@ -825,6 +976,8 @@ class Value:
 	var constant: Variant = null
 	## The array it is, or is an element of.
 	var array: Variable = null
+	## Simple non-indexed variable that produced this value (used for in-place String.trim()), or null.
+	var variable: Variable = null
 	## Address of the LOAD_ELEMENT that put it on the stack, or -1.
 	var load_address: int = -1
 
@@ -893,6 +1046,10 @@ var _led_matrix_count: int = 0
 var _tm1637_count: int = 0
 var _lcd_i2c_count: int = 0
 var _tft_count: int = 0
+var _keypad_count: int = 0
+var _dht_count: int = 0
+var _mpu6050_count: int = 0
+var _stepper_count: int = 0
 ## True when _parse_type() has just read a type with `long` in it. It only matters for the size in memory.
 var _is_long: bool = false
 
@@ -1198,6 +1355,14 @@ func _parse_objects() -> void:
 			_make_lcd_i2c(class_text, object_name, line)
 		elif type == Type.TFT:
 			_make_tft(class_text, object_name, line)
+		elif type == Type.KEYPAD:
+			_make_keypad(class_text, object_name, line)
+		elif type == Type.DHT:
+			_make_dht(class_text, object_name, line)
+		elif type == Type.MPU6050:
+			_make_mpu6050(class_text, object_name, line)
+		elif type == Type.STEPPER:
+			_make_stepper(class_text, object_name, line)
 		else:
 			shape = _parse_dimensions(object_name, true)
 			_make_servos(object_name, shape, line)
@@ -1421,6 +1586,127 @@ func _make_tft(class_text: String, object_name: String, line: int) -> void:
 		)
 		return
 	_emit(Op.NATIVE, Native.TFT_NEW, count + 2, line)
+
+
+## Leaves a Keypad handle on the stack.
+## Supports both `Keypad kp(makeKeymap(keys), rowPins, colPins, ROWS, COLS);`
+## and `Keypad kp = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);`.
+func _make_keypad(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_keypad_count, line)
+	_keypad_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			if count == 0:
+				var used_make: bool = _accept("makeKeymap")
+				if used_make:
+					_expect("(")
+				var km: Value = _parse_value()
+				if used_make:
+					_expect(")")
+				if not has_error() and not km.is_array():
+					_fail(
+						tr("'%s' needs a keymap array: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);")
+						% [object_name, class_text, object_name],
+						line
+					)
+			elif count == 1 or count == 2:
+				var pins_arr: Value = _parse_value()
+				if not has_error() and (not pins_arr.is_array() or pins_arr.shape.size() != 1):
+					_fail(
+						tr("'%s' needs row and column pin arrays: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);")
+						% [object_name, class_text, object_name],
+						line
+					)
+			else:
+				_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count != 5:
+		_fail(
+			tr("'%s' needs keymap, rowPins, colPins, rows and cols: %s %s(makeKeymap(keys), rowPins, colPins, ROWS, COLS);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.KEYPAD_NEW, count + 1, line)
+
+
+## Leaves a DHT handle on the stack. Constructor: `DHT dht(pin, DHT22);`
+func _make_dht(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_dht_count, line)
+	_dht_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count < 2 or count > 3:
+		_fail(
+			tr("'%s' needs a pin and sensor type: %s %s(pin, DHT22);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.DHT_NEW, count + 1, line)
+
+
+## Leaves an MPU6050 handle on the stack. Constructors: `MPU6050 mpu;` or `MPU6050 mpu(0x69);`
+func _make_mpu6050(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_mpu6050_count, line)
+	_mpu6050_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count > 1:
+		_fail(
+			tr("'%s' takes 0 or 1 I2C address argument: %s %s(0x68);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.MPU_NEW, count + 1, line)
+
+
+## Leaves a Stepper handle on the stack.
+## Constructors: 4-pin `Stepper s(stepsPerRev, p1, p2, p3, p4);` or 2-pin `Stepper s(stepsPerRev, p1, p2);`
+func _make_stepper(class_text: String, object_name: String, line: int) -> void:
+	if _accept("="):
+		_expect(class_text)
+	_emit_const(_stepper_count, line)
+	_stepper_count += 1
+	var count: int = 0
+	if _accept("("):
+		var has_more: bool = not _is(")")
+		while has_more:
+			_parse_single()
+			count += 1
+			has_more = _accept(",")
+		_expect(")")
+	if count != 3 and count != 5:
+		_fail(
+			tr("'%s' needs steps per revolution and 2 or 4 pins: %s %s(2048, 8, 10, 9, 11);")
+			% [object_name, class_text, object_name],
+			line
+		)
+		return
+	_emit(Op.NATIVE, Native.STEPPER_NEW, count + 1, line)
 
 
 ## Supports `SPISettings cfg(1000000, MSBFIRST, SPI_MODE0);` as an int holding packed SPI settings.
@@ -2041,7 +2327,7 @@ func _expression() -> void:
 func _parse_value() -> Value:
 	if _is_word() and _kinds[_pos + 1] == Token.OP and ASSIGNMENTS.has(_values[_pos + 1]):
 		return _parse_assignment()
-	var value: Value = _parse_binary(1)
+	var value: Value = _parse_conditional()
 	if _kinds[_pos] == Token.OP and ASSIGNMENTS.has(_values[_pos]):
 		if value.load_address < 0:
 			_fail(tr("Only a variable can be assigned a value"), _line())
@@ -2050,10 +2336,54 @@ func _parse_value() -> Value:
 	return value
 
 
+## Ternary conditional operator `cond ? expr_true : expr_false`.
+## Higher precedence than assignment, lower than logical OR (`||`), right-associative,
+## and strictly short-circuiting so only the chosen branch executes.
+func _parse_conditional() -> Value:
+	var cond: Value = _parse_binary(1)
+	if not _accept("?"):
+		return cond
+	var line: int = _line()
+	_need_single(cond, line)
+	var to_false: int = _emit(Op.JUMP_IF_FALSE, 0, 0, line)
+	var true_val: Value = _parse_value()
+	var to_end: int = _emit(Op.JUMP, 0, 0, line)
+	_expect(":")
+	_patch(to_false)
+	var false_val: Value = _parse_value()
+
+	var is_text: bool = true_val.type == Type.STRING or false_val.type == Type.STRING
+	if is_text and true_val.is_char_text():
+		_need_single(false_val, line)
+		var skip_fix: int = _emit(Op.JUMP, 0, 0, line)
+		_patch(to_end)
+		_emit(Op.TEXT, 0, 0, line)
+		_patch(skip_fix)
+	else:
+		_need_single(true_val, line)
+		if is_text and false_val.is_char_text():
+			_emit(Op.TEXT, 0, 0, line)
+		else:
+			_need_single(false_val, line)
+		_patch(to_end)
+
+	var result_type: Type = Type.INT
+	if is_text:
+		result_type = Type.STRING
+	elif true_val.type == Type.FLOAT or false_val.type == Type.FLOAT:
+		result_type = Type.FLOAT
+	elif true_val.type == false_val.type:
+		result_type = true_val.type
+	var known: Variant = null
+	if cond.constant != null:
+		known = true_val.constant if int(cond.constant) != 0 else false_val.constant
+	return Value.new(result_type, known)
+
+
 ## The int that the expression always is, or null. Leaves nothing on the stack.
 func _parse_constant() -> Variant:
 	var address: int = _here()
-	var value: Value = _parse_binary(1)
+	var value: Value = _parse_conditional()
 	_discard(address)
 	return value.constant
 
@@ -2346,7 +2676,7 @@ func _parse_primary() -> Value:
 			type = Type.FLOAT
 		_advance()
 		_emit_const(value, line)
-		return Value.new(type, value if value is int else null)
+		return _parse_postfix(Value.new(type, value if value is int else null), line)
 	if _is("F") and _is("(", 1) and _kinds[_pos + 2] == Token.STRING and not _function_index.has("F"):
 		# F("text") keeps text in the flash memory of a real board. Here it is just the text, see McuMemory
 		_program.flash_texts[_program.constants.size()] = true
@@ -2354,35 +2684,88 @@ func _parse_primary() -> Value:
 	if _accept("("):
 		var inner: Value = _parse_value()
 		_expect(")")
-		return inner
+		return _parse_postfix(inner, line)
 	if _is_type():
 		var type: Type = _parse_type()
 		_expect("(")
 		var inner: Value = _parse_value()
+		if type == Type.STRING and _accept(","):
+			_need_single(inner, line)
+			_parse_single()
+			_expect(")")
+			_emit(Op.NATIVE, Native.STRING_FORMAT, 2, line)
+			return _parse_postfix(Value.new(Type.STRING), line)
 		_expect(")")
-		return _emit_cast(inner, type, line)
+		return _parse_postfix(_emit_cast(inner, type, line), line)
 	if not _is_word() or UNSUPPORTED.has(value) or (KEYWORDS.has(value) and not CONSTANTS.has(value)):
 		_unexpected(tr("Expected a value before %s"))
 		return Value.new(Type.INT)
 	if _is("::", 1):
-		return _parse_static_call(line)
+		return _parse_postfix(_parse_static_call(line), line)
 	var variable: Variable = _find_variable(value)
 	if variable != null and METHODS.has(variable.type):
-		return _parse_method_call(value, line)
-	if _is(".", 1):
+		return _parse_postfix(_parse_method_call(value, line), line)
+	if variable == null and _is(".", 1):
 		_advance()
 		_advance()
-		return _parse_call("%s.%s" % [value, _expect_name()], line)
+		return _parse_postfix(_parse_call("%s.%s" % [value, _expect_name()], line), line)
 	if _is("(", 1):
 		_advance()
-		return _parse_call(value, line)
+		return _parse_postfix(_parse_call(value, line), line)
 	if _is("++", 1) or _is("--", 1):
 		return _increment_variable(_values[_pos + 1], true)
 	var named: Value = _parse_name(value, line)
 	if named.load_address >= 0 and (_is("++") or _is("--")):
 		named = _increment_element(named, _values[_pos], Op.POST_INCREMENT)
 		_advance()
-	return named
+	return _parse_postfix(named, line)
+
+
+## Handles chained `.method(...)` calls on String variables and string expressions.
+func _parse_postfix(value: Value, line: int) -> Value:
+	while not has_error() and value.type == Type.STRING and not value.is_array() and _is("."):
+		var dot_line: int = _line()
+		_advance()
+		var method: String = _expect_name()
+		if has_error():
+			return Value.new(Type.INT)
+		var native: Array = STRING_METHODS.get(method, [])
+		if native.is_empty():
+			var label: String = value.variable.name if value.variable != null else "String"
+			_fail(tr("Unknown function %s()") % ("%s.%s" % [label, method]), dot_line)
+			return Value.new(Type.INT)
+		if native[0] == Native.STRING_TRIM:
+			var trim_args: Array[Value] = _parse_arguments(native, [], dot_line)
+			if not trim_args.is_empty():
+				_fail(_describe_count("String.trim", 0, trim_args.size()), dot_line)
+				return Value.new(Type.VOID)
+			if value.variable != null:
+				if value.variable.is_const:
+					_fail(tr("'%s' is a constant and cannot be changed") % value.variable.name, dot_line)
+					return Value.new(Type.VOID)
+				_emit(Op.NATIVE, Native.STRING_TRIM, 1, dot_line)
+				_emit_store(value.variable, dot_line)
+				_emit(Op.POP, 0, 0, dot_line)
+				_emit_const(null, dot_line)
+			elif value.load_address >= 0:
+				if _begin_element_change(value):
+					_emit(Op.DUP_PAIR, 0, 0, dot_line)
+					_emit_element(Op.LOAD_ELEMENT, value.array, dot_line)
+					_emit(Op.NATIVE, Native.STRING_TRIM, 1, dot_line)
+					_emit_element(Op.STORE_ELEMENT, value.array, dot_line)
+					_emit(Op.POP, 0, 0, dot_line)
+					_emit_const(null, dot_line)
+			else:
+				_emit(Op.NATIVE, Native.STRING_TRIM, 1, dot_line)
+				_emit(Op.POP, 0, 0, dot_line)
+				_emit_const(null, dot_line)
+			value = Value.new(Type.VOID)
+		else:
+			var arguments: Array[Value] = _parse_arguments(native, [], dot_line)
+			if has_error():
+				return Value.new(Type.INT)
+			value = _emit_native("String.%s" % method, native, arguments, dot_line, 1)
+	return value
 
 
 ## A variable with its indexes, a constant or a pin.
@@ -2394,10 +2777,17 @@ func _parse_name(text: String, line: int) -> Value:
 		value = Value.new(variable.type, variable.constant)
 		value.shape = variable.shape
 		value.array = variable
+		if variable.shape.is_empty():
+			value.variable = variable
 	elif CONSTANTS.has(text):
 		var constant: Variant = CONSTANTS[text]
 		_emit_const(constant, line)
-		value = Value.new(Type.BOOL if constant is bool else Type.INT, int(constant))
+		if constant is bool:
+			value = Value.new(Type.BOOL, int(constant))
+		elif constant is float:
+			value = Value.new(Type.FLOAT, null)
+		else:
+			value = Value.new(Type.INT, int(constant))
 	elif _resolve_pin(text) >= 0:
 		_emit_const(_resolve_pin(text), line)
 		value.constant = _resolve_pin(text)
@@ -2486,6 +2876,8 @@ func _parse_method_call(object_name: String, line: int) -> Value:
 	if native.is_empty():
 		_fail(tr("Unknown function %s()") % function_name, line)
 		return Value.new(Type.INT)
+	if MPU_OUT_METHODS.has(native[0]):
+		return _parse_mpu_out_call(function_name, native[0], int(MPU_OUT_METHODS[native[0]]), line)
 	var hidden: int = 1
 	if native.size() > 3:
 		_emit_const(native[3], line)
@@ -2494,6 +2886,43 @@ func _parse_method_call(object_name: String, line: int) -> Value:
 	if has_error():
 		return Value.new(Type.INT)
 	return _emit_native(function_name, native, arguments, line, hidden)
+
+
+## Parses MPU6050 out-parameter calls like `mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz)`.
+## Strictly confines `&var` syntax to these MPU6050 wrapper methods without relaxing the general pointer ban.
+func _parse_mpu_out_call(
+	function_name: String, native_op: Native, expected_count: int, line: int
+) -> Value:
+	var out_vars: Array[Variable] = []
+	_expect("(")
+	var has_more: bool = not _is(")")
+	while has_more and not has_error():
+		var arg_line: int = _line()
+		_expect("&")
+		var variable: Variable = _find_writable()
+		if variable != null:
+			if variable.type in [Type.STRING, Type.VOID]:
+				_fail(tr("%s() needs numeric variables for its output arguments") % function_name, arg_line)
+			_advance()
+			out_vars.append(variable)
+		has_more = _accept(",")
+	_expect(")")
+	if has_error():
+		return Value.new(Type.VOID)
+	if out_vars.size() != expected_count:
+		_fail(_describe_count(function_name, expected_count, out_vars.size()), line)
+		return Value.new(Type.VOID)
+	# Perform the real I2C burst read, leaving a result array [v0, v1, ...] on the stack.
+	_emit(Op.NATIVE, native_op, 1, line)
+	for i: int in range(out_vars.size()):
+		if i < out_vars.size() - 1:
+			_emit(Op.DUP, 0, 0, line)
+		_emit_const(i, line)
+		_emit(Op.LOAD_ELEMENT, 0, Type.INT, line)
+		_emit_store(out_vars[i], line)
+		_emit(Op.POP, 0, 0, line)
+	_emit_const(null, line)
+	return Value.new(Type.VOID)
 
 
 ## `Adafruit_NeoPixel::Color(255, 0, 0)`. The current token is the name of the class.

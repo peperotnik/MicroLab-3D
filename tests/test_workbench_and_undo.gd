@@ -455,7 +455,7 @@ func _test_command_history_undo_redo_and_project_load() -> void:
 func _test_all_components_in_registry() -> void:
 	var reg := ComponentRegistry.new()
 	var loaded_count: int = reg.load_from_directory()
-	_check_i("ComponentRegistry loads all 41 components", loaded_count, 41)
+	_check_i("ComponentRegistry loads all 48 components", loaded_count, 48)
 	_check("ComponentRegistry reports zero validation errors", reg.get_errors().is_empty())
 
 	var expected_ids: PackedStringArray = [

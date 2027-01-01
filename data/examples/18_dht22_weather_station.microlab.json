@@ -1,0 +1,218 @@
+{
+	"components": [
+		{
+			"component_id": "arduino_uno",
+			"firmware_code": "// Pro Weather & Tilt Station (Uno R3)\n// DHT22 on D7, KY-040 rotary encoder (CLK=D2 interrupt, DT=D3, SW=D4),\n// shared 5V-tolerant I2C bus on A4/A5: 16x2 LCD (0x27) + MPU6050 IMU (0x68).\n// Turn knob to cycle pages (Climate / Tilt / Gyro); press SW to toggle C/F.\n// Open Oscilloscope (O) -> Bus -> I2C (CH1=SDA, CH2=SCL) to decode live I2C traffic.\n#include <Wire.h>\n#include <DHT.h>\n#include <MPU6050.h>\n#include <LiquidCrystal_I2C.h>\n\nconst int DHT_PIN = 7;\nconst int ENC_CLK_PIN = 2;\nconst int ENC_DT_PIN = 3;\nconst int ENC_SW_PIN = 4;\n\nDHT dht(DHT_PIN, DHT22);\nMPU6050 mpu(0x68);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n\nvolatile int encPos = 0;\nbool useFahrenheit = false;\nbool wasSwPressed = false;\nint16_t ax = 0;\nint16_t ay = 0;\nint16_t az = 0;\nint16_t gx = 0;\nint16_t gy = 0;\nint16_t gz = 0;\n\nvoid onEncoderTurn() {\n  encPos += (digitalRead(ENC_DT_PIN) == HIGH) ? 1 : -1;\n}\n\nString fit16(String raw) {\n  raw.trim();\n  String padded = raw + \"                \";\n  return padded.substring(0, 16);\n}\n\nvoid renderPage(int page, float tempVal, float hum, float hi, bool imuOk) {\n  String unit = useFahrenheit ? \"F\" : \"C\";\n  if (page == 0) {\n    if (isnan(tempVal) || isnan(hum)) {\n      lcd.setCursor(0, 0);\n      lcd.print(fit16(\"DHT22 ERR\"));\n      lcd.setCursor(0, 1);\n      lcd.print(fit16(\"Check VCC/DATA\"));\n    } else {\n      float tC = useFahrenheit ? ((tempVal - 32.0) * 5.0 / 9.0) : tempVal;\n      String comfort = (tC > 28.0) ? \"WARM\" : (tC < 16.0) ? \"COOL\" : \"COMFY\";\n      String row0 = \"T:\" + String(tempVal, 1) + unit + \" H:\" + String(hum, 0) + \"%\";\n      String row1 = \"HI:\" + String(hi, 1) + unit + \" \" + comfort;\n      lcd.setCursor(0, 0);\n      lcd.print(fit16(row0));\n      lcd.setCursor(0, 1);\n      lcd.print(fit16(row1));\n    }\n  } else if (page == 1) {\n    String tilt = (!imuOk) ? \"NO IMU\" : ((abs(ax) > 4000 || abs(ay) > 4000) ? \"TILT\" : \"FLAT\");\n    String row0 = \"IMU \" + tilt + \" (0x68)\";\n    String row1 = \"X:\" + String(ax / 164) + \" Y:\" + String(ay / 164);\n    lcd.setCursor(0, 0);\n    lcd.print(fit16(row0));\n    lcd.setCursor(0, 1);\n    lcd.print(fit16(row1));\n  } else {\n    float dieC = imuOk ? (mpu.getTemperature() / 340.0 + 36.53) : 0.0;\n    float dieDisp = useFahrenheit ? (dieC * 9.0 / 5.0 + 32.0) : dieC;\n    String row0 = \"GYRO T:\" + String(dieDisp, 1) + unit;\n    String row1 = \"GX:\" + String(gx / 131) + \" GY:\" + String(gy / 131);\n    lcd.setCursor(0, 0);\n    lcd.print(fit16(row0));\n    lcd.setCursor(0, 1);\n    lcd.print(fit16(row1));\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(ENC_CLK_PIN, INPUT);\n  pinMode(ENC_DT_PIN, INPUT);\n  pinMode(ENC_SW_PIN, INPUT_PULLUP);\n  attachInterrupt(digitalPinToInterrupt(ENC_CLK_PIN), onEncoderTurn, FALLING);\n\n  Wire.begin();\n  dht.begin();\n  mpu.initialize();\n  lcd.init();\n  lcd.backlight();\n  Serial.println(\"Weather & Tilt Station Ready\");\n}\n\nvoid loop() {\n  bool swNow = (digitalRead(ENC_SW_PIN) == LOW);\n  if (swNow && !wasSwPressed) {\n    useFahrenheit = !useFahrenheit;\n    Serial.println(useFahrenheit ? \"Unit: F\" : \"Unit: C\");\n  }\n  wasSwPressed = swNow;\n\n  int page = ((encPos % 3) + 3) % 3;\n  float h = dht.readHumidity();\n  float t = dht.readTemperature(useFahrenheit);\n  float hi = (isnan(t) || isnan(h)) ? NAN : dht.computeHeatIndex(t, h, useFahrenheit);\n  bool imuOk = mpu.testConnection();\n  if (imuOk) {\n    mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);\n  }\n  renderPage(page, t, h, hi, imuOk);\n  delay(80);\n}\n",
+			"instance_id": "arduino_uno_1",
+			"pos_mm": [
+				-8.0,
+				753.0,
+				42.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "sensor_dht22",
+			"instance_id": "sensor_dht22_2",
+			"pos_mm": [
+				-98.0,
+				753.0,
+				-36.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "rotary_encoder_ky040",
+			"instance_id": "rotary_encoder_ky040_3",
+			"pos_mm": [
+				-98.0,
+				753.0,
+				42.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "sensor_mpu6050",
+			"instance_id": "sensor_mpu6050_4",
+			"pos_mm": [
+				-30.0,
+				753.0,
+				-40.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "lcd_16x2_i2c",
+			"instance_id": "lcd_16x2_i2c_5",
+			"pos_mm": [
+				68.0,
+				753.0,
+				-36.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"oscilloscope": {
+		"channels": {
+			"CH1": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH2": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH3": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			},
+			"CH4": {
+				"coupling": "DC",
+				"enabled": true,
+				"offset_div": 0.0,
+				"volts_per_div": 2.0
+			}
+		},
+		"math": false,
+		"probes": {
+			"CH1": {
+				"instance_id": "arduino_uno_1",
+				"pin_id": "A4"
+			},
+			"CH2": {
+				"instance_id": "arduino_uno_1",
+				"pin_id": "A5"
+			}
+		},
+		"time_per_div_sec": 0.002,
+		"trigger": {
+			"edge": "falling",
+			"level_v": 2.5,
+			"mode": "auto",
+			"source": "CH1"
+		}
+	},
+	"project_name": "DHT22_Weather_Station",
+	"saved_at": "2026-12-30T16:26:46",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "sensor_dht22_2",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND_3",
+			"to_instance_id": "sensor_dht22_2",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D7",
+			"to_instance_id": "sensor_dht22_2",
+			"to_pin_id": "DATA"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "IOREF",
+			"to_instance_id": "rotary_encoder_ky040_3",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND_2",
+			"to_instance_id": "rotary_encoder_ky040_3",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D2",
+			"to_instance_id": "rotary_encoder_ky040_3",
+			"to_pin_id": "CLK"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D3",
+			"to_instance_id": "rotary_encoder_ky040_3",
+			"to_pin_id": "DT"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "D4",
+			"to_instance_id": "rotary_encoder_ky040_3",
+			"to_pin_id": "SW"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "5V",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "GND",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A4",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "SDA"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "A5",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "SCL"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_5V",
+			"to_instance_id": "sensor_mpu6050_4",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "ICSP_GND",
+			"to_instance_id": "sensor_mpu6050_4",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "SDA",
+			"to_instance_id": "sensor_mpu6050_4",
+			"to_pin_id": "SDA"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "arduino_uno_1",
+			"from_pin_id": "SCL",
+			"to_instance_id": "sensor_mpu6050_4",
+			"to_pin_id": "SCL"
+		}
+	]
+}

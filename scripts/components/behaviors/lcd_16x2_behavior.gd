@@ -62,13 +62,13 @@ const PCB_COLOR := Color(0.055, 0.25, 0.11)
 const BEZEL_COLOR := Color(0.08, 0.085, 0.095)
 const UNPOWERED_BG := Color(0.16, 0.20, 0.14)
 const REFLECTIVE_BG := Color(0.32, 0.42, 0.24)
-const BACKLIT_BG := Color(0.56, 0.80, 0.14)
-const CELL_SHADOW_LIT := Color(0.50, 0.72, 0.12)
+const BACKLIT_BG := Color(0.44, 0.66, 0.12)
+const CELL_SHADOW_LIT := Color(0.38, 0.58, 0.10)
 const CELL_SHADOW_DIM := Color(0.28, 0.37, 0.21)
-const PIXEL_DARK_LIT := Color(0.05, 0.12, 0.04)
+const PIXEL_DARK_LIT := Color(0.02, 0.06, 0.02)
 const PIXEL_DARK_DIM := Color(0.08, 0.13, 0.06)
-const SCREEN_ROUGHNESS: float = 0.62
-const BACKLIGHT_EMISSION_ENERGY: float = 1.55
+const SCREEN_ROUGHNESS: float = 0.78
+const BACKLIGHT_EMISSION_ENERGY: float = 0.70
 
 static var _shared_screen_mesh: ArrayMesh = null
 
@@ -134,6 +134,7 @@ func build_model(parent: Node3D) -> void:
 	_screen_material = StandardMaterial3D.new()
 	_screen_material.roughness = SCREEN_ROUGHNESS
 	_screen_material.metallic = 0.0
+	_screen_material.metallic_specular = 0.08
 	_screen_material.albedo_color = Color.WHITE
 	_screen_material.albedo_texture = _screen_texture
 	_screen_material.emission_enabled = false
@@ -299,6 +300,7 @@ func flush_display() -> void:
 							if ((bits >> py) & 1) != 0:
 								_screen_image.set_pixel(ox + px, oy + py, px_col)
 	_screen_texture.update(_screen_image)
+	_screen_material.albedo_color = Color(0.55, 0.55, 0.55) if lit else Color.WHITE
 	_screen_material.emission_enabled = lit
 	_screen_material.emission_energy_multiplier = BACKLIGHT_EMISSION_ENERGY if lit else 0.0
 

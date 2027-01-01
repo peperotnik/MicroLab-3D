@@ -215,6 +215,16 @@ func get_load_ohm() -> float:
 	return INF
 
 
+## What one dynamic section identified by `load_key` has now (see get_resistor_sections()).
+func get_section_load_ohm(_load_key: Variant) -> float:
+	return get_load_ohm()
+
+
+## True when the simulator should step advance_time() / get_sec_to_change() even without get_signal_output().
+func has_timed_state() -> bool:
+	return false
+
+
 ## Runs whenever the circuit is solved, as part of it. `supply_v` is the voltage of "a" above "b" with the present load, or 0.0
 ## without a supply. `frame` has the colors that a sketch has just sent to the node of link(), as 0xRRGGBB, and is empty most of the
 ## time. Returns true when get_load_ohm() has changed, for then the circuit is solved once more.
@@ -257,6 +267,16 @@ func get_transistor() -> Dictionary:
 ## The contacts of a relay: { "coil_a", "coil_b", "com", "no", "nc": pin ID, "contact_ohm", "open_ohm", "pull_in_v", "drop_out_v",
 ## "delay_sec" }. The coil is one of get_resistor_sections(). {} for all other parts.
 func get_relay() -> Dictionary:
+	return {}
+
+
+## Active H-bridge motor driver descriptor (e.g. L298N), or {} for all other parts.
+func get_h_bridge() -> Dictionary:
+	return {}
+
+
+## Active open-collector Darlington stepper driver descriptor (e.g. ULN2003), or {} for all other parts.
+func get_uln2003_driver() -> Dictionary:
 	return {}
 
 

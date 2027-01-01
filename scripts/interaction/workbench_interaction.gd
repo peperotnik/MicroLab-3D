@@ -23,6 +23,8 @@ signal interactive_component_clicked(instance: ComponentInstance)
 signal onboard_button_changed(instance: ComponentInstance, control_id: StringName, pressed: bool)
 ## A click while simulating on a control with "is_trigger", see ComponentBehavior.get_onboard_controls().
 signal onboard_trigger_clicked(instance: ComponentInstance, control_id: StringName)
+## Transient 3D live input during simulation (e.g. clicking the 3D rotary encoder knob). No Undo, never marks dirty.
+signal live_inputs_requested(instance: ComponentInstance, values: Dictionary)
 ## Emitted after a value that the circuit depends on, such as a potentiometer's wiper, was changed with
 ## set_component_value() or undo/redo. Sensors report theirs themselves.
 signal circuit_value_changed(instance: ComponentInstance)
@@ -3112,7 +3114,7 @@ func _handle_simulation_input(event: InputEvent) -> void:
 		# Intentionally do NOT consume motion so Orbit camera drag/pan works seamlessly.
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if _handle_potentiometer_input(mb):
+		if _handle_potentiometer_input(mb) or _handle_rotary_encoder_input(mb):
 			get_viewport().set_input_as_handled()
 			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not mb.shift_pressed:
@@ -3219,6 +3221,45 @@ func pick_potentiometer_from_screen(screen_pos: Vector2) -> ComponentInstance:
 func pick_potentiometer_ray(ray_origin_units: Vector3, ray_dir: Vector3) -> ComponentInstance:
 	var comp: ComponentInstance = _pick_component_or_pin_ray(ray_origin_units, ray_dir)
 	return comp if comp != null and comp.is_potentiometer() else null
+
+
+## LMB / RMB on a rotary encoder steps CW (+1) / CCW (-1) and Shift+Scroll steps ±1 while simulating.
+## Plain mouse wheel is NEVER consumed so Orbit camera zoom stays untouched.
+func _handle_rotary_encoder_input(mb: InputEventMouseButton) -> bool:
+	if not mb.pressed:
+		return false
+	var step: int = 0
+	if mb.shift_pressed:
+		match mb.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_RIGHT:
+				step = 1
+			MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT:
+				step = -1
+	else:
+		match mb.button_index:
+			MOUSE_BUTTON_LEFT:
+				step = 1
+			MOUSE_BUTTON_RIGHT:
+				step = -1
+	if step == 0:
+		return false
+	var enc: ComponentInstance = pick_rotary_encoder_from_screen(mb.position)
+	if enc == null:
+		return false
+	select_component(enc)
+	_play_sound(SoundEffects.Sound.CLICK)
+	live_inputs_requested.emit(enc, { RotaryEncoderBehavior.STEP_INPUT: float(step) })
+	return true
+
+
+func pick_rotary_encoder_from_screen(screen_pos: Vector2) -> ComponentInstance:
+	if _camera_rig == null or _camera_rig.get_camera() == null:
+		return null
+	var cam: Camera3D = _camera_rig.get_camera()
+	var comp: ComponentInstance = _pick_component_or_pin_ray(
+		cam.project_ray_origin(screen_pos), cam.project_ray_normal(screen_pos)
+	)
+	return comp if comp != null and comp.is_rotary_encoder() else null
 
 
 ## The part with live controls or readings under a screen point that can be selected while simulating, or null.

@@ -57,7 +57,14 @@ const COMPONENTS: Dictionary = {
 	"joystick_ky023": ["Sensors", "joystick_behavior"],
 	"sensor_ldr": ["Sensors", "ldr_behavior"],
 	"sensor_pir_hc_sr501": ["Sensors", "pir_behavior"],
+	"rotary_encoder_ky040": ["Sensors", "rotary_encoder_behavior"],
+	"keypad_4x4": ["Sensors", "keypad_4x4_behavior"],
+	"sensor_dht22": ["Sensors", "dht22_behavior"],
+	"sensor_mpu6050": ["Sensors", "mpu6050_behavior"],
 	"motor_dc_3_6v": ["Passives", "dc_motor_behavior"],
+	"driver_l298n": ["Passives", "l298n_driver_behavior"],
+	"driver_uln2003": ["Passives", "uln2003_driver_behavior"],
+	"stepper_28byj48": ["Passives", "stepper_28byj48_behavior"],
 	"ws2812b_strip_8": ["Displays", "ws2812b_behavior"],
 	"display_7seg_1digit": ["Displays", "seven_segment_behavior"],
 	"led_matrix_8x8": ["Displays", "led_matrix_behavior"],
@@ -71,7 +78,7 @@ const COMPONENTS: Dictionary = {
 	"switch_toggle": ["Passives", "toggle_switch_behavior"],
 }
 const CATEGORY_COUNTS: Dictionary = {
-	"Boards": 10, "Breadboards": 2, "Displays": 8, "Passives": 16, "Sensors": 5,
+	"Boards": 10, "Breadboards": 2, "Displays": 8, "Passives": 19, "Sensors": 9,
 }
 const PIN_TYPES: PackedStringArray = ["analog", "gnd", "gpio", "i2c", "power", "spi"]
 const MCU_BOARDS: PackedStringArray = [
@@ -106,7 +113,11 @@ const CUTOUTS: Dictionary = {
 	"joystick_ky023": [["top", "circle"]],
 	"sensor_ldr": [["top", "circle"]],
 	"sensor_pir_hc_sr501": [["top", "circle"]],
+	"rotary_encoder_ky040": [["top", "circle"]],
+	"keypad_4x4": [["top", "rect"]],
+	"sensor_dht22": [["front", "rect"]],
 	"motor_dc_3_6v": [["top", "circle"]],
+	"stepper_28byj48": [["top", "circle"]],
 	"ws2812b_strip_8": [["top", "rect"]],
 	"display_7seg_1digit": [["top", "rect"]],
 	"led_matrix_8x8": [["top", "rect"]],
@@ -503,7 +514,7 @@ func _check_powered(tag: String, b: Bench, powered: bool, ohm: float = 220.0) ->
 func _test_library() -> void:
 	var registry: ComponentRegistry = _registry()
 	_check("The library has no errors: %s" % [registry.get_errors()], registry.get_errors().is_empty())
-	_check_eq("41 components", COMPONENTS.size(), 41)
+	_check_eq("48 components", COMPONENTS.size(), 48)
 	_check_eq("Exactly the known components", _sorted(registry.get_all().map(
 		func(data: ComponentData) -> String: return data.id)), _sorted(COMPONENTS.keys()))
 	_check_eq("Exactly the known categories", _sorted(ComponentData.VALID_CATEGORIES), _sorted(CATEGORY_COUNTS.keys()))
@@ -1173,7 +1184,7 @@ func _click_in_menu(button_name: String) -> void:
 ## 05 and 06 run from the battery, all others from USB.
 func _test_all_examples() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("16 built-in examples", examples.size(), 16)
+	_check_eq("20 built-in examples", examples.size(), 20)
 	for i: int in examples.size():
 		var tag: String = examples[i]["file_name"]
 		var b: Bench = _open_bench()

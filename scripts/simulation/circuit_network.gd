@@ -170,8 +170,12 @@ func _build(
 		_is_only_limited[ends.x] = not hard_nodes.has(ends.x)
 	for edges: Array[Dictionary] in [topology.resistor_edges, pullups]:
 		for edge: Dictionary in edges:
+			var a_idx: int = _add_node(edge["a"])
+			var b_idx: int = _add_node(edge["b"])
 			_resistor_branches.append(
-				solver.add_resistor(_add_node(edge["a"]), _add_node(edge["b"]), edge["ohm"])
+				solver.add_switched_branch(a_idx, b_idx, edge["ohm"], 0.0)
+				if edge.get("is_switch", false)
+				else solver.add_resistor(a_idx, b_idx, edge["ohm"])
 			)
 	_resistor_branches.resize(topology.resistor_edges.size())
 	for i: int in range(topology.resistor_edges.size()):

@@ -2,6 +2,51 @@
 
 All notable changes to MicroLab 3D. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.9.8]
+
+Motor Drivers & Steppers: an L298N dual H-bridge, a ULN2003 stepper driver, a 28BYJ-48 stepper motor, `#include <Stepper.h>`, two motorized enclosure examples, and a clean launch straight into the main menu. **48 parts, 20 examples, and 22 firmware presets in all.**
+
+### Added
+
+- **3 new motor components (45 → 48 parts):**
+  - **L298N Dual H-Bridge Motor Driver:** two channels with `FWD`, `REV`, `BRAKE`, `COAST` and PWM speed control on `ENA`/`ENB` or the `IN` pins, `4.5–24 V` motor supply on `VMS`, onboard 5 V regulator (logic from `5V` or from `VMS` ≥ 6.5 V), internal flyback diodes (no false flyback warnings on motors and relay coils), a red power LED, and burnout above 2 A per channel or 28 V. Live supply and channel readouts in the Inspector while simulating.
+  - **ULN2003 Stepper Driver Board:** four open-collector Darlington channels (`IN1`–`IN4` → `OUT1`–`OUT4`) with the internal `COM` clamp, four red phase LEDs `A`–`D`, a 5-pin stepper header, and burnout above 500 mA per channel.
+  - **28BYJ-48 5 V Stepper Motor:** four `50 Ω` coils around `COM`, wave, full-step and half-step drive (`4096` half-steps per turn), stall on invalid coil patterns, a brushed metal can with mounting ears, and an off-center shaft with a pointer arm. Panel-mountable with an opening that follows the `8.0 mm` shaft offset. Live angle, steps, speed and active coils in the Inspector.
+- **`#include <Stepper.h>`:** 4-pin and 2-pin constructors, `setSpeed(rpm)`, `step(n)` and `version()`. `step()` waits like the real library but never freezes the workshop: the steps happen at their exact times inside a frame, the stepper turns by exactly the commanded angle, and the oscilloscope sees each pulse. Each stepper takes `28 B` of SRAM.
+- **2 new board-aware firmware presets (20 → 22):** *L298N DC Motor Control* and *28BYJ-48 Stepper Sweep* across all six boards.
+- **2 new motorized enclosure examples (18 → 20):** *Motor Speed & Reverse Box* (`19_l298n_dc_motor_controller`, Nano V3 on a perfboard in a printed case, L298N from four AA cells through a lid power switch, DC motor with propeller, speed knob, reverse button and RGB status LED) and *Stepper Turntable Dial* (`20_stepper_turntable_dial`, Nano V3 on a perfboard in a printed case, ULN2003 + 28BYJ-48 pointer dial with `+45°` / `-45°` buttons and a 16×2 I2C LCD showing the live angle). Both export watertight `.stl` base, lid and print plate.
+- **English & Ukrainian:** all new parts, Inspector readouts, presets and examples are translated into both languages, and the Parts drawer finds them by either name.
+
+### Changed
+
+- **Clean launch:** the default engine boot splash is gone. The app opens on a background in the color of the main menu and goes straight into it, without a logo or a flash.
+- **Built-in examples stay untouched while you play:** flipping a toggle switch or turning a potentiometer while simulating a built-in example no longer makes a copy of it or saves anything.
+
+## [0.9.5]
+
+Pro Input & Sensors: rotary encoder, 4×4 membrane keypad, DHT22 climate sensor, MPU6050 6-axis IMU over real I2C, richer C/C++ sketch features (`?:`, `String` methods, `isnan()`), three new hardware-bound libraries, and two showcase examples. **45 parts, 18 examples, and 20 firmware presets in all.**
+
+### Added
+
+- **4 new input & sensor components (41 → 45 parts):**
+  - **KY-040 Rotary Encoder:** 20-detent incremental quadrature encoder with built-in `10 kΩ` pull-ups on `CLK`/`DT` and active-low `SW` push button. Turn the knob in 3D (`LMB`/`RMB` or `Shift` + wheel) or via the Inspector while simulating to emit 2-bit Gray-code pulses decoded by polling or `attachInterrupt()`. Breadboard-, perfboard-, and panel-mountable with circular shaft cutout.
+  - **4×4 Membrane Keypad:** 16-key passive matrix keypad (`R1`–`R4`, `C1`–`C4`) modeled as a genuine `10 Ω` / `100 MΩ` MNA switch matrix for authentic row/column scanning and multimeter continuity checks. Click individual keys in 3D or in the Inspector while simulating; panel-mountable with rectangular front cutout.
+  - **DHT22 Temp & Humidity Sensor:** digital climate sensor (`-40..+80 °C`, `0–100 % RH`, `3.3–5.5 V`) with live Inspector sliders and Cold / Room / Tropical presets, breadboard-, perfboard-, and panel-mountable with vented front grille cutout.
+  - **MPU6050 6-Axis IMU (GY-521):** blue breakout board with 5 V-tolerant I2C interface, dynamic `AD0` address selection (`0x68` when LOW/floating, `0x69` when driven HIGH `>= 2.0 V`), authentic register map (`WHO_AM_I`, `PWR_MGMT_1`, `ACCEL_CONFIG`, `GYRO_CONFIG`, 14-byte burst reads `0x3B..0x48`), live Pitch/Roll/Gyro/Level/Shake controls, and oscilloscope I2C bus decoding.
+- **Sketch compiler & runtime upgrades (`McuCompiler` / `McuRuntime`):**
+  - Right-associative short-circuiting **ternary conditional operator (`?:`)**.
+  - **`String` methods:** `.length()`, `.charAt()`, `.substring()`, `.indexOf()`, in-place `.trim()`, `.toInt()`, `.toFloat()`, `.equals()`, plus 2-argument `String(num, decimals)` formatting.
+  - **`isnan()` / `NAN`** and const-sized 2D arrays (`char keys[ROWS][COLS]`).
+  - **3 new hardware-bound wrapper libraries** with realistic Flash/SRAM accounting: `#include <Keypad.h>`, `#include <DHT.h>`, and `#include <MPU6050.h>` (routed through real `Wire` / `BusManager` I2C).
+- **4 new board-aware firmware presets (16 → 20):** *Rotary Encoder Counter*, *4×4 Keypad PIN Reader*, *DHT22 Climate Monitor*, and *MPU6050 Tilt & Gyro Monitor* across all six boards.
+- **2 new showcase examples (16 → 18):** *Keypad Code Lock* (`17_keypad_code_lock`, Uno R3 + 4×4 keypad + 16×2 I2C LCD + SG90 bolt servo + piezo buzzer + green/red status LEDs) and *DHT22 Weather Station* (`18_dht22_weather_station`, Uno R3 + DHT22 + KY-040 interrupt encoder + MPU6050 IMU + 16×2 LCD on a shared I2C bus with saved oscilloscope probes).
+- **English & Ukrainian:** all new parts, Inspector controls, compiler messages, presets, and examples are fully localized in both languages with bilingual Parts drawer search.
+
+### Changed
+
+- **Lazy-mounted Inspector sections:** specialized component sections (I2C address, motion, transistor, relay, motor, rotary encoder, keypad, DHT22, MPU6050) are created only while a matching part is selected and freed immediately on deselect, keeping the idle Inspector lean (`450 / 500` nodes) with zero leaks.
+- **Preset dropdown:** capped height in the Code Editor so all 20 presets scroll cleanly without overlapping the selector bar.
+
 ## [0.9.0]
 
 Multi-board I2C, SPI, and UART communication, oscilloscope live bus decoding, five new panel-mountable displays, and two showcase examples. **41 parts, 16 examples, and 16 firmware presets in all.**

@@ -12,7 +12,7 @@ const GADGET: String = "09_perfboard_oled_enclosure_gadget"
 const ROBOT: String = "10_studio_robo_head_hcsr04"
 ## An older gadget with every part soldered to its perfboard. Its USB port is 10.1 mm behind the wall.
 const FLAT_GADGET: String = "res://tests/fixtures/flat_gadget.microlab.json"
-const EXAMPLE_COUNT: int = 16
+const EXAMPLE_COUNT: int = 20
 const BOARD: String = "perfboard_50x70"
 const C3: String = "esp32_c3_supermini"
 const OLED: String = "oled_ssd1306_096"
@@ -43,6 +43,9 @@ const OPENINGS: Dictionary = {
 	"ws2812b_strip_8": ["display top"], "display_7seg_1digit": ["display top"],
 	"led_matrix_8x8": ["display top"], "display_7seg_4digit_tm1637": ["display top"], "ws2812b_ring_12": ["display top"],
 	"lcd_16x2_i2c": ["display top"], "tft_spi_160x128": ["display top"],
+	"rotary_encoder_ky040": ["shaft top"], "keypad_4x4": ["button top"],
+	"sensor_dht22": ["sensor front"], "sensor_mpu6050": [], "driver_l298n": [],
+	"driver_uln2003": [], "stepper_28byj48": ["shaft top"],
 	"servo_sg90": ["servo top"], "stm32_bluepill": ["usb left"],
 	SWITCH: ["switch top"],
 }
@@ -179,7 +182,7 @@ func _solve_gadget(values: Dictionary = {}) -> EnclosureLayout:
 # ---------------------------------------------------------------------------
 func _test_part_files() -> void:
 	var parts: Array[ComponentData] = _registry.get_all()
-	_check_eq("Parts", parts.size(), 41)
+	_check_eq("Parts", parts.size(), 48)
 	for data: ComponentData in parts:
 		_check(data.id + " is in the list", OPENINGS.has(data.id))
 		var found: Array = []

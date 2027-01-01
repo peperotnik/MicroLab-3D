@@ -82,12 +82,34 @@ var _joystick_press_button: Button
 var _pir_section: VBoxContainer
 var _pir_trigger_button: Button
 var _pir_hold_button: Button
+var _rotary_section: VBoxContainer
+var _rotary_step_buttons: Dictionary = {}
+var _rotary_sw_button: Button
+var _keypad_section: VBoxContainer
+var _keypad_buttons: Dictionary = {}
+var _keypad_down_handled: Dictionary = {}
+var _dht22_section: VBoxContainer
+var _dht22_temp_slider: HSlider
+var _dht22_temp_label: Label
+var _dht22_hum_slider: HSlider
+var _dht22_hum_label: Label
+var _dht22_preset_buttons: Dictionary = {}
+var _mpu6050_section: VBoxContainer
+var _mpu6050_sliders: Dictionary = {}
+var _mpu6050_value_labels: Dictionary = {}
+var _mpu6050_level_button: Button
+var _mpu6050_shake_button: Button
+## Lazily mounted per-component sections: key -> VBoxContainer. Freed on deselect / selection change / collapse.
+var _lazy_sections: Dictionary = {}
 var _resistance: InspectorResistanceSection
 var _capacitance: InspectorCapacitanceSection
 var _capacitor_section: VBoxContainer
 var _transistor_section: VBoxContainer
 var _relay_section: VBoxContainer
 var _motor_section: VBoxContainer
+var _driver_section: VBoxContainer
+var _uln2003_section: VBoxContainer
+var _stepper_section: VBoxContainer
 var _thermal_section: VBoxContainer
 var _thermal_label: Label
 ## See set_thermal_source().
@@ -196,6 +218,7 @@ func retranslate() -> void:
 		if lbl != null:
 			lbl.text = tr("I2C Address")
 		_i2c_address.selector.tooltip_text = tr("7-bit I2C address of the backpack (0x27 default, 0x3F alternate)")
+	_retranslate_lazy_sections()
 	if _specs_card != null:
 		_specs_card.retranslate()
 	_refresh_all()
@@ -269,6 +292,9 @@ func set_collapsed(collapsed: bool) -> void:
 	_is_collapsed = collapsed
 	if collapsed:
 		_set_pinned(false)
+		_unmount_all_lazy_sections()
+	elif get_selected_component() != null:
+		_refresh_part_sections(get_selected_component())
 	_update_shown()
 	collapsed_changed.emit(_is_collapsed)
 
@@ -483,15 +509,157 @@ func is_joystick_control_visible() -> bool:
 
 
 func get_motion_trigger_button() -> Button:
-	return _pir_trigger_button
+	return _pir_trigger_button if _pir_trigger_button != null and is_instance_valid(_pir_trigger_button) else null
 
 
 func get_motion_hold_button() -> Button:
-	return _pir_hold_button
+	return _pir_hold_button if _pir_hold_button != null and is_instance_valid(_pir_hold_button) else null
 
 
 func is_motion_control_visible() -> bool:
-	return _is_section_visible(_pir_section)
+	return _pir_section != null and is_instance_valid(_pir_section) and _is_section_visible(_pir_section)
+
+
+## Programmatic / headless helpers for lazy-mounted sections and new interactive parts.
+func get_active_lazy_section_keys() -> Array[StringName]:
+	var keys: Array[StringName] = []
+	for key: StringName in _lazy_sections:
+		if is_instance_valid(_lazy_sections[key]):
+			keys.append(key)
+	return keys
+
+
+func get_node_count() -> int:
+	return find_children("*", "", true, false).size()
+
+
+func is_rotary_encoder_control_visible() -> bool:
+	return _rotary_section != null and is_instance_valid(_rotary_section) and _is_section_visible(_rotary_section)
+
+
+func get_rotary_step_button(delta: int) -> Button:
+	var btn: Variant = _rotary_step_buttons.get(delta, null)
+	return btn as Button if btn != null and is_instance_valid(btn) else null
+
+
+func get_rotary_sw_button() -> Button:
+	return _rotary_sw_button if _rotary_sw_button != null and is_instance_valid(_rotary_sw_button) else null
+
+
+func trigger_rotary_step(steps: int) -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_rotary_encoder() or not _editing_locked or steps == 0:
+		return false
+	_send_live_inputs({ RotaryEncoderBehavior.STEP_INPUT: float(steps) })
+	return true
+
+
+func trigger_rotary_sw(pressed: bool) -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_rotary_encoder() or not _editing_locked:
+		return false
+	_send_live_inputs({ RotaryEncoderBehavior.SW_INPUT: float(pressed) })
+	return true
+
+
+func is_keypad_control_visible() -> bool:
+	return _keypad_section != null and is_instance_valid(_keypad_section) and _is_section_visible(_keypad_section)
+
+
+func get_keypad_button(key_label: String) -> Button:
+	var btn: Variant = _keypad_buttons.get(key_label.strip_edges().to_upper(), null)
+	return btn as Button if btn != null and is_instance_valid(btn) else null
+
+
+func trigger_keypad_press(key_label: String) -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_keypad_4x4() or not _editing_locked:
+		return false
+	if Keypad4x4Behavior.key_index(key_label) < 0:
+		return false
+	_send_live_inputs({ Keypad4x4Behavior.PRESS_KEY_INPUT: key_label })
+	return true
+
+
+func trigger_keypad_release(key_label: String = "") -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_keypad_4x4() or not _editing_locked:
+		return false
+	_send_live_inputs({ Keypad4x4Behavior.RELEASE_KEY_INPUT: key_label })
+	return true
+
+
+func is_dht22_control_visible() -> bool:
+	return _dht22_section != null and is_instance_valid(_dht22_section) and _is_section_visible(_dht22_section)
+
+
+func get_dht22_temperature_slider() -> HSlider:
+	return _dht22_temp_slider if _dht22_temp_slider != null and is_instance_valid(_dht22_temp_slider) else null
+
+
+func get_dht22_humidity_slider() -> HSlider:
+	return _dht22_hum_slider if _dht22_hum_slider != null and is_instance_valid(_dht22_hum_slider) else null
+
+
+func get_dht22_temperature_text() -> String:
+	return _dht22_temp_label.text if _dht22_temp_label != null and is_instance_valid(_dht22_temp_label) else ""
+
+
+func get_dht22_humidity_text() -> String:
+	return _dht22_hum_label.text if _dht22_hum_label != null and is_instance_valid(_dht22_hum_label) else ""
+
+
+func get_dht22_preset_button(preset_name: String) -> Button:
+	var btn: Variant = _dht22_preset_buttons.get(preset_name, null)
+	return btn as Button if btn != null and is_instance_valid(btn) else null
+
+
+func is_mpu6050_control_visible() -> bool:
+	return _mpu6050_section != null and is_instance_valid(_mpu6050_section) and _is_section_visible(_mpu6050_section)
+
+
+func get_mpu6050_slider(axis: String) -> HSlider:
+	var slider: Variant = _mpu6050_sliders.get(axis, null)
+	return slider as HSlider if slider != null and is_instance_valid(slider) else null
+
+
+func get_mpu6050_level_button() -> Button:
+	return _mpu6050_level_button if _mpu6050_level_button != null and is_instance_valid(_mpu6050_level_button) else null
+
+
+func get_mpu6050_shake_button() -> Button:
+	return _mpu6050_shake_button if _mpu6050_shake_button != null and is_instance_valid(_mpu6050_shake_button) else null
+
+
+func trigger_mpu6050_orientation(pitch_deg: float, roll_deg: float) -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_mpu6050() or not _editing_locked:
+		return false
+	_send_live_inputs({
+		Mpu6050Behavior.PITCH_INPUT: pitch_deg,
+		Mpu6050Behavior.ROLL_INPUT: roll_deg,
+	})
+	return true
+
+
+func trigger_mpu6050_gyro(gx: float, gy: float, gz: float) -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_mpu6050() or not _editing_locked:
+		return false
+	_send_live_inputs({
+		Mpu6050Behavior.GYRO_X_INPUT: gx,
+		Mpu6050Behavior.GYRO_Y_INPUT: gy,
+		Mpu6050Behavior.GYRO_Z_INPUT: gz,
+	})
+	return true
+
+
+func trigger_mpu6050_shake() -> bool:
+	var sel: ComponentInstance = get_selected_component()
+	if sel == null or not sel.is_mpu6050() or not _editing_locked:
+		return false
+	_send_live_inputs({ Mpu6050Behavior.SHAKE_INPUT: 1.0 })
+	return true
 
 
 func is_servo_status_visible() -> bool:
@@ -519,15 +687,30 @@ func get_capacitor_voltage_text() -> String:
 	return _get_readout_text(_capacitor_section, "CapacitorVoltageLabel") if _capacitor_section.visible else ""
 
 
-## What the Inspector says about a selected transistor, relay, motor, joystick, motion sensor or bench power supply, by the names of
-## get_readouts(). "" while it is not shown.
+## What the Inspector says about a selected transistor, relay, motor, joystick, motion sensor, rotary encoder,
+## keypad or bench power supply, by the names of get_readouts(). "" while it is not shown.
 func get_live_readout_text(label_name: String) -> String:
 	for section: VBoxContainer in [
-		_transistor_section, _relay_section, _motor_section, _supply_section, _joystick_section, _pir_section,
+		_transistor_section, _relay_section, _motor_section, _driver_section, _uln2003_section, _stepper_section,
+		_supply_section, _joystick_section, _pir_section, _rotary_section, _keypad_section,
+		_dht22_section, _mpu6050_section,
 	]:
-		if section.visible and (_readout_sections[section] as Dictionary).has(label_name):
-			return _get_readout_text(section, label_name)
+		if section != null and is_instance_valid(section) and section.visible and _readout_sections.has(section):
+			if (_readout_sections[section] as Dictionary).has(label_name):
+				return _get_readout_text(section, label_name)
 	return ""
+
+
+func is_l298n_driver_status_visible() -> bool:
+	return _driver_section != null and is_instance_valid(_driver_section) and _is_section_visible(_driver_section)
+
+
+func is_uln2003_driver_status_visible() -> bool:
+	return _uln2003_section != null and is_instance_valid(_uln2003_section) and _is_section_visible(_uln2003_section)
+
+
+func is_stepper_status_visible() -> bool:
+	return _stepper_section != null and is_instance_valid(_stepper_section) and _is_section_visible(_stepper_section)
 
 
 ## Temperature and state of the selected part, or "" while nothing is simulated.
@@ -631,12 +814,18 @@ func refresh_live_readouts() -> void:
 	refresh_temperature()
 	if sel.is_servo():
 		_refresh_readouts(sel, _servo_section)
-	elif sel.get_behavior() is TransistorBehavior:
+	elif sel.get_behavior() is TransistorBehavior and _transistor_section != null:
 		_refresh_readouts(sel, _transistor_section)
-	elif sel.get_behavior() is RelayBehavior:
+	elif sel.get_behavior() is RelayBehavior and _relay_section != null:
 		_refresh_readouts(sel, _relay_section)
-	elif sel.is_dc_motor():
+	elif sel.is_dc_motor() and _motor_section != null:
 		_refresh_readouts(sel, _motor_section)
+	elif sel.is_l298n_driver() and _driver_section != null:
+		_refresh_readouts(sel, _driver_section)
+	elif sel.is_uln2003_driver() and _uln2003_section != null:
+		_refresh_readouts(sel, _uln2003_section)
+	elif sel.is_stepper_28byj48() and _stepper_section != null:
+		_refresh_readouts(sel, _stepper_section)
 	elif sel.get_behavior() is CapacitorBehavior:
 		_refresh_readouts(sel, _capacitor_section)
 	elif sel.is_lab_supply():
@@ -645,8 +834,20 @@ func refresh_live_readouts() -> void:
 	elif sel.is_joystick():
 		_refresh_readouts(sel, _joystick_section)
 		_refresh_live_controls()
-	elif sel.is_pir():
+	elif sel.is_pir() and _pir_section != null:
 		_refresh_readouts(sel, _pir_section)
+		_refresh_live_controls()
+	elif sel.is_rotary_encoder() and _rotary_section != null:
+		_refresh_readouts(sel, _rotary_section)
+		_refresh_live_controls()
+	elif sel.is_keypad_4x4() and _keypad_section != null:
+		_refresh_readouts(sel, _keypad_section)
+		_refresh_live_controls()
+	elif sel.is_dht22() and _dht22_section != null:
+		_refresh_readouts(sel, _dht22_section)
+		_refresh_dht22_controls(sel)
+	elif sel.is_mpu6050() and _mpu6050_section != null:
+		_refresh_readouts(sel, _mpu6050_section)
 		_refresh_live_controls()
 	elif sel.is_mcu_board():
 		_refresh_readouts(sel, _power_section)
@@ -767,13 +968,14 @@ func _refresh_readouts(sel: ComponentInstance, section: VBoxContainer) -> void:
 func _refresh_part_sections(sel: ComponentInstance) -> void:
 	if _pins_section == null:
 		return
+	_sync_lazy_sections(sel)
 	for section: VBoxContainer in _readout_sections:
-		_refresh_readouts(sel, section)
+		if is_instance_valid(section):
+			_refresh_readouts(sel, section)
 	_refresh_supply_badge()
 	refresh_temperature()
 	for edit_section: InspectorEditSection in _edit_sections:
 		edit_section.refresh(sel.get_behavior())
-	_refresh_i2c_address_section(sel)
 	for part: Control in [_pins_section, _pins_header, _pin_scroll]:
 		part.visible = not sel.has_pin_grid()
 	_refresh_mount_section(sel)
@@ -1021,7 +1223,6 @@ func _build_ui() -> void:
 		"0% = dark, 50% = room light, 100% = bright (adjustable while simulating)", 1.0, 100.0
 	)
 	_build_joystick_section()
-	_build_pir_section()
 	_resistance = InspectorResistanceSection.new.callv(
 		_make_quantity_section(ResistorBehavior.RESISTANCE, "Resistance", "Resistance", "1 Ω to 10 MΩ (adjustable while simulating)")
 	)
@@ -1032,15 +1233,6 @@ func _build_ui() -> void:
 	))
 	_register_edit_section(_capacitance)
 	_capacitor_section = _add_readout_section("CapacitorStatus", { "CapacitorVoltageLabel": "Voltage (V_c)" })
-	_transistor_section = _add_readout_section("TransistorStatus", {
-		"TransistorStateLabel": "State", "TransistorCurrentLabel": "Load Current", "TransistorDropLabel": "Voltage Drop",
-	})
-	_relay_section = _add_readout_section("RelayStatus", {
-		"RelayContactLabel": "Contact", "RelayCoilLabel": "Coil",
-	})
-	_motor_section = _add_readout_section("MotorStatus", {
-		"MotorSpeedLabel": "Speed", "MotorDirectionLabel": "Direction", "MotorCurrentLabel": "Current",
-	})
 	_switch = _add_toggle_section(
 		ToggleSwitchBehavior.SWITCH_ON, _add_section(_selected_content, "SwitchState"), "SwitchButton",
 		"Switch", "Turn the switch on or off. Clicking it while simulating does the same."
@@ -1186,50 +1378,391 @@ func _build_joystick_section() -> void:
 	buttons.add_child(_joystick_press_button)
 
 
-func _build_pir_section() -> void:
-	_pir_section = _add_readout_section("MotionControl", { "PirStatusLabel": "Motion" })
+func _build_pir_section() -> VBoxContainer:
+	_pir_section = _add_lazy_readout_section("MotionControl", { "PirStatusLabel": "Motion" })
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
 	_section_body(_pir_section).add_child(buttons)
-	_pir_trigger_button = _make_action_button("MotionTriggerButton", "Trigger Motion", "")
+	_pir_trigger_button = _make_action_button("MotionTriggerButton", "Trigger Motion", "", false, false)
+	_pir_trigger_button.text = tr("Trigger Motion")
 	_pir_trigger_button.pressed.connect(func() -> void: _send_live_inputs({ PirBehavior.TRIGGER: 1.0 }))
 	buttons.add_child(_pir_trigger_button)
-	_pir_hold_button = _make_action_button("MotionHoldButton", "Hold Motion", "")
+	_pir_hold_button = _make_action_button("MotionHoldButton", "Hold Motion", "", false, false)
+	_pir_hold_button.text = tr("Hold Motion")
 	_pir_hold_button.toggle_mode = true
 	_pir_hold_button.toggled.connect(func(is_on: bool) -> void: _send_live_inputs({ PirBehavior.HOLD: float(is_on) }))
 	buttons.add_child(_pir_hold_button)
+	return _pir_section
+
+
+func _build_rotary_section() -> VBoxContainer:
+	_rotary_section = _add_lazy_readout_section("RotaryEncoderControl", {
+		"RotaryDetentLabel": "Detent",
+		"RotaryPhaseLabel": "Phase",
+	})
+	var body: VBoxContainer = _section_body(_rotary_section)
+	var step_row := HBoxContainer.new()
+	step_row.name = "RotaryStepRow"
+	step_row.add_theme_constant_override("separation", 4)
+	body.add_child(step_row)
+	_rotary_step_buttons.clear()
+	var step_specs: Array[Array] = [
+		[-5, "RotaryStepM5Button", "-5"],
+		[-1, "RotaryStepM1Button", "-1"],
+		[1, "RotaryStepP1Button", "+1"],
+		[5, "RotaryStepP5Button", "+5"],
+	]
+	for spec: Array in step_specs:
+		var delta: int = int(spec[0])
+		var btn: Button = _make_action_button(String(spec[1]), String(spec[2]), "", false, false)
+		ThemeBuilder.apply_compact_button(btn, 4, 2, ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+		btn.pressed.connect(func() -> void: _send_live_inputs({ RotaryEncoderBehavior.STEP_INPUT: float(delta) }))
+		step_row.add_child(btn)
+		_rotary_step_buttons[delta] = btn
+	_rotary_sw_button = _make_action_button("RotarySwButton", "Press SW", "", false, false)
+	_rotary_sw_button.text = tr("Press SW")
+	_rotary_sw_button.toggle_mode = true
+	_rotary_sw_button.toggled.connect(func(is_on: bool) -> void:
+		_send_live_inputs({ RotaryEncoderBehavior.SW_INPUT: float(is_on) }))
+	body.add_child(_rotary_sw_button)
+	return _rotary_section
+
+
+func _build_keypad_section() -> VBoxContainer:
+	_keypad_section = _add_lazy_readout_section("KeypadControl", {
+		"KeypadActiveLabel": "Active Keys",
+	})
+	var grid := GridContainer.new()
+	grid.name = "KeypadGrid"
+	grid.columns = Keypad4x4Behavior.COLS
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_section_body(_keypad_section).add_child(grid)
+	_keypad_buttons.clear()
+	_keypad_down_handled.clear()
+	for i: int in Keypad4x4Behavior.KEY_COUNT:
+		var key_label: String = Keypad4x4Behavior.KEY_LABELS[i]
+		var btn: Button = _make_action_button("KeypadKeyButton_%d" % i, key_label, "", false, false)
+		btn.custom_minimum_size = Vector2(0.0, 26.0)
+		ThemeBuilder.apply_compact_button(btn, 4, 2, ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+		btn.button_down.connect(func() -> void:
+			_keypad_down_handled[key_label] = true
+			_send_live_inputs({ Keypad4x4Behavior.PRESS_KEY_INPUT: key_label }))
+		btn.button_up.connect(func() -> void:
+			_send_live_inputs({ Keypad4x4Behavior.RELEASE_SOFT_INPUT: key_label }))
+		btn.pressed.connect(func() -> void:
+			if bool(_keypad_down_handled.get(key_label, false)):
+				_keypad_down_handled.erase(key_label)
+				return
+			_send_live_inputs({ Keypad4x4Behavior.TAP_KEY_INPUT: key_label }))
+		grid.add_child(btn)
+		_keypad_buttons[key_label] = btn
+	return _keypad_section
+
+
+func _build_dht22_section() -> VBoxContainer:
+	_dht22_section = _add_lazy_readout_section("Dht22Control", {
+		"Dht22StatusLabel": "Sensor State",
+	})
+	var body: VBoxContainer = _section_body(_dht22_section)
+	var key_labels: Dictionary = _dht22_section.get_meta(&"lazy_key_labels", {}) as Dictionary
+
+	# Temperature slider (-40.0 to +80.0 C)
+	var temp_hdr := HBoxContainer.new()
+	body.add_child(temp_hdr)
+	var temp_title := Label.new()
+	temp_title.text = tr("Temperature (°C)")
+	temp_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	temp_title.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+	temp_title.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+	temp_hdr.add_child(temp_title)
+	key_labels[temp_title] = "Temperature (°C)"
+	_dht22_temp_label = Label.new()
+	_dht22_temp_label.name = "Dht22TemperatureValueLabel"
+	_style_readout(_dht22_temp_label)
+	temp_hdr.add_child(_dht22_temp_label)
+
+	_dht22_temp_slider = HSlider.new()
+	_dht22_temp_slider.name = "Dht22TemperatureSlider"
+	_dht22_temp_slider.min_value = Dht22Behavior.MIN_TEMP_C
+	_dht22_temp_slider.max_value = Dht22Behavior.MAX_TEMP_C
+	_dht22_temp_slider.step = TEMPERATURE_STEP_C
+	_dht22_temp_slider.focus_mode = Control.FOCUS_NONE
+	_dht22_temp_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dht22_temp_slider.tooltip_text = tr("Ambient temperature at the DHT22 sensor (-40 to +80 °C)")
+	_dht22_temp_slider.value_changed.connect(func(v: float) -> void:
+		var sel: ComponentInstance = get_selected_component()
+		if sel != null and sel.is_dht22():
+			component_value_changed.emit(sel, Dht22Behavior.DHT_TEMPERATURE, snappedf(v, TEMPERATURE_STEP_C))
+			_refresh_dht22_controls(sel))
+	_dht22_temp_slider.drag_ended.connect(func(_changed: bool) -> void: edit_session_finished.emit())
+	body.add_child(_dht22_temp_slider)
+
+	# Humidity slider (0.0 to 100.0 % RH)
+	var hum_hdr := HBoxContainer.new()
+	body.add_child(hum_hdr)
+	var hum_title := Label.new()
+	hum_title.text = tr("Humidity (%)")
+	hum_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hum_title.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+	hum_title.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+	hum_hdr.add_child(hum_title)
+	key_labels[hum_title] = "Humidity (%)"
+	_dht22_hum_label = Label.new()
+	_dht22_hum_label.name = "Dht22HumidityValueLabel"
+	_style_readout(_dht22_hum_label)
+	hum_hdr.add_child(_dht22_hum_label)
+
+	_dht22_hum_slider = HSlider.new()
+	_dht22_hum_slider.name = "Dht22HumiditySlider"
+	_dht22_hum_slider.min_value = Dht22Behavior.MIN_HUMIDITY_PCT
+	_dht22_hum_slider.max_value = Dht22Behavior.MAX_HUMIDITY_PCT
+	_dht22_hum_slider.step = 0.5
+	_dht22_hum_slider.focus_mode = Control.FOCUS_NONE
+	_dht22_hum_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dht22_hum_slider.tooltip_text = tr("Relative humidity at the DHT22 sensor (0 to 100 % RH)")
+	_dht22_hum_slider.value_changed.connect(func(v: float) -> void:
+		var sel: ComponentInstance = get_selected_component()
+		if sel != null and sel.is_dht22():
+			component_value_changed.emit(sel, Dht22Behavior.DHT_HUMIDITY, snappedf(v, 0.5))
+			_refresh_dht22_controls(sel))
+	_dht22_hum_slider.drag_ended.connect(func(_changed: bool) -> void: edit_session_finished.emit())
+	body.add_child(_dht22_hum_slider)
+
+	# Quick weather-station presets (Cold / Room / Tropical)
+	var preset_row := HBoxContainer.new()
+	preset_row.name = "Dht22PresetRow"
+	preset_row.add_theme_constant_override("separation", 4)
+	body.add_child(preset_row)
+	_dht22_preset_buttons.clear()
+	var presets: Array[Array] = [
+		["Cold", "Dht22PresetColdButton", Dht22Behavior.PRESET_COLD],
+		["Room", "Dht22PresetRoomButton", Dht22Behavior.PRESET_ROOM],
+		["Tropical", "Dht22PresetTropicalButton", Dht22Behavior.PRESET_TROPICAL],
+	]
+	for spec: Array in presets:
+		var preset_key: String = String(spec[0])
+		var target_env: Vector2 = spec[2] as Vector2
+		var btn: Button = _make_action_button(String(spec[1]), tr(preset_key), "", false, false)
+		ThemeBuilder.apply_compact_button(btn, 4, 2, ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+		btn.tooltip_text = "%.1f °C · %.0f %%" % [target_env.x, target_env.y]
+		btn.pressed.connect(func() -> void:
+			var sel: ComponentInstance = get_selected_component()
+			if sel != null and sel.is_dht22():
+				component_value_changed.emit(sel, Dht22Behavior.DHT_TEMPERATURE, target_env.x)
+				component_value_changed.emit(sel, Dht22Behavior.DHT_HUMIDITY, target_env.y)
+				edit_session_finished.emit()
+				_refresh_dht22_controls(sel))
+		preset_row.add_child(btn)
+		_dht22_preset_buttons[preset_key] = btn
+
+	_dht22_section.set_meta(&"lazy_key_labels", key_labels)
+	return _dht22_section
+
+
+func _refresh_dht22_controls(sel: ComponentInstance) -> void:
+	if _dht22_section == null or not is_instance_valid(_dht22_section) or sel == null or not sel.is_dht22():
+		return
+	var dht := sel.get_behavior() as Dht22Behavior
+	if _dht22_temp_slider != null and is_instance_valid(_dht22_temp_slider):
+		var trng: Vector2 = dht.get_temp_range()
+		_dht22_temp_slider.min_value = trng.x
+		_dht22_temp_slider.max_value = trng.y
+		_dht22_temp_slider.set_value_no_signal(dht.get_temperature_c())
+	if _dht22_temp_label != null and is_instance_valid(_dht22_temp_label):
+		_dht22_temp_label.text = dht.format_value(Dht22Behavior.DHT_TEMPERATURE)
+	if _dht22_hum_slider != null and is_instance_valid(_dht22_hum_slider):
+		var hrng: Vector2 = dht.get_humidity_range()
+		_dht22_hum_slider.min_value = hrng.x
+		_dht22_hum_slider.max_value = hrng.y
+		_dht22_hum_slider.set_value_no_signal(dht.get_humidity_pct())
+	if _dht22_hum_label != null and is_instance_valid(_dht22_hum_label):
+		_dht22_hum_label.text = dht.format_value(Dht22Behavior.DHT_HUMIDITY)
+
+
+func _build_mpu6050_section() -> VBoxContainer:
+	_mpu6050_section = _add_lazy_readout_section("Mpu6050Control", {
+		"MpuAddressLabel": "I2C Address",
+		"MpuStateLabel": "Sensor State",
+		"MpuAccelLabel": "Accel (g)",
+	})
+	var body: VBoxContainer = _section_body(_mpu6050_section)
+	var key_labels: Dictionary = _mpu6050_section.get_meta(&"lazy_key_labels", {}) as Dictionary
+	_mpu6050_sliders.clear()
+	_mpu6050_value_labels.clear()
+
+	var slider_specs: Array[Array] = [
+		["pitch", "Pitch", Mpu6050Behavior.PITCH_INPUT, -90.0, 90.0, 1.0, "°"],
+		["roll", "Roll", Mpu6050Behavior.ROLL_INPUT, -90.0, 90.0, 1.0, "°"],
+		["gyro_x", "Gyro X", Mpu6050Behavior.GYRO_X_INPUT, -250.0, 250.0, 1.0, " °/s"],
+		["gyro_y", "Gyro Y", Mpu6050Behavior.GYRO_Y_INPUT, -250.0, 250.0, 1.0, " °/s"],
+		["gyro_z", "Gyro Z", Mpu6050Behavior.GYRO_Z_INPUT, -250.0, 250.0, 1.0, " °/s"],
+	]
+	for spec: Array in slider_specs:
+		var axis_key: String = String(spec[0])
+		var title_key: String = String(spec[1])
+		var input_key: StringName = spec[2] as StringName
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		body.add_child(row)
+		var lbl := Label.new()
+		lbl.text = tr(title_key)
+		lbl.custom_minimum_size.x = 46.0
+		lbl.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+		lbl.add_theme_color_override("font_color", ThemeBuilder.TEXT_MUTED)
+		row.add_child(lbl)
+		key_labels[lbl] = title_key
+
+		var slider := HSlider.new()
+		slider.name = "Mpu_%s_Slider" % axis_key
+		slider.min_value = float(spec[3])
+		slider.max_value = float(spec[4])
+		slider.step = float(spec[5])
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(v: float) -> void:
+			_send_live_inputs({ input_key: v }))
+		row.add_child(slider)
+		_mpu6050_sliders[axis_key] = slider
+
+		var val_lbl := Label.new()
+		val_lbl.name = "Mpu_%s_ValueLabel" % axis_key
+		val_lbl.custom_minimum_size.x = 58.0
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_style_readout(val_lbl)
+		row.add_child(val_lbl)
+		_mpu6050_value_labels[axis_key] = val_lbl
+
+	var btn_row := HBoxContainer.new()
+	btn_row.name = "MpuActionRow"
+	btn_row.add_theme_constant_override("separation", 6)
+	body.add_child(btn_row)
+	_mpu6050_level_button = _make_action_button("MpuLevelButton", tr("Level (0°)"), "", false, false)
+	_mpu6050_level_button.pressed.connect(func() -> void:
+		_send_live_inputs({ Mpu6050Behavior.LEVEL_INPUT: 1.0 }))
+	btn_row.add_child(_mpu6050_level_button)
+
+	_mpu6050_shake_button = _make_action_button("MpuShakeButton", tr("Shake"), "", false, false)
+	_mpu6050_shake_button.pressed.connect(func() -> void:
+		_send_live_inputs({ Mpu6050Behavior.SHAKE_INPUT: 1.0 }))
+	btn_row.add_child(_mpu6050_shake_button)
+
+	_mpu6050_section.set_meta(&"lazy_key_labels", key_labels)
+	return _mpu6050_section
+
+
+func _add_lazy_readout_section(section_name: String, titles: Dictionary) -> VBoxContainer:
+	var section: VBoxContainer = _add_section(_selected_content, section_name)
+	section.visible = false
+	var labels: Dictionary = {}
+	var key_labels: Dictionary = {}
+	for label_name: String in titles:
+		var key_text: String = String(titles[label_name])
+		var row: HBoxContainer = _add_labeled_row(_section_body(section), tr(key_text))
+		var val_lbl := Label.new()
+		val_lbl.name = label_name
+		val_lbl.text = "-"
+		val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		val_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_style_readout(val_lbl)
+		row.add_child(val_lbl)
+		labels[label_name] = val_lbl
+		key_labels[row.get_child(0)] = key_text
+	section.set_meta(&"lazy_key_labels", key_labels)
+	_readout_sections[section] = labels
+	return section
 
 
 func _send_live_inputs(values: Dictionary) -> void:
 	var sel: ComponentInstance = get_selected_component()
 	if sel != null and _editing_locked:
 		live_inputs_changed.emit(sel, values)
+		if sel.is_mpu6050() and _mpu6050_section != null and is_instance_valid(_mpu6050_section):
+			_refresh_readouts(sel, _mpu6050_section)
 	_refresh_live_controls()
 
 
 ## The controls that only do something while simulating, which is when editing is locked.
 func _refresh_live_controls() -> void:
 	var sel: ComponentInstance = get_selected_component()
-	if _pir_hold_button == null or sel == null or not (sel.is_joystick() or sel.is_pir()):
+	if sel == null:
 		return
 	var hint: String = "" if _editing_locked else tr("Start the simulation (P) to use this")
-	var tips: Dictionary = {
-		_joystick_center_button: tr("Let go of the stick"),
-		_joystick_press_button: tr("Press the stick down, and click again to release it"),
-		_pir_trigger_button: tr("Something moves once. Clicking the lens does the same."),
-		_pir_hold_button: tr("Something goes on moving until you switch this off"),
-	}
-	for button: Button in tips:
-		button.disabled = not _editing_locked
-		button.tooltip_text = tips[button] if hint.is_empty() else hint
-	_joystick_pad.set_locked(not _editing_locked)
-	_joystick_pad.tooltip_text = tr("Drag to tilt the stick") if hint.is_empty() else hint
-	var inputs: ComponentBehavior = sel.get_behavior()
 	if sel.is_joystick():
+		var joy_tips: Dictionary = {
+			_joystick_center_button: tr("Let go of the stick"),
+			_joystick_press_button: tr("Press the stick down, and click again to release it"),
+		}
+		for button: Button in joy_tips:
+			button.disabled = not _editing_locked
+			button.tooltip_text = joy_tips[button] if hint.is_empty() else hint
+		_joystick_pad.set_locked(not _editing_locked)
+		_joystick_pad.tooltip_text = tr("Drag to tilt the stick") if hint.is_empty() else hint
+		var inputs: ComponentBehavior = sel.get_behavior()
 		_joystick_pad.set_stick(Vector2(inputs.get_live_input(JoystickBehavior.AXIS_X), inputs.get_live_input(JoystickBehavior.AXIS_Y)))
 		_joystick_press_button.set_pressed_no_signal(inputs.get_live_input(JoystickBehavior.PRESSED) >= 0.5)
-	else:
-		_pir_hold_button.set_pressed_no_signal(inputs.get_live_input(PirBehavior.HOLD) >= 0.5)
+	elif sel.is_pir() and _pir_section != null and is_instance_valid(_pir_section):
+		var pir_tips: Dictionary = {
+			_pir_trigger_button: tr("Something moves once. Clicking the lens does the same."),
+			_pir_hold_button: tr("Something goes on moving until you switch this off"),
+		}
+		for button: Button in pir_tips:
+			button.disabled = not _editing_locked
+			button.tooltip_text = pir_tips[button] if hint.is_empty() else hint
+		_pir_hold_button.set_pressed_no_signal(sel.get_behavior().get_live_input(PirBehavior.HOLD) >= 0.5)
+	elif sel.is_rotary_encoder() and _rotary_section != null and is_instance_valid(_rotary_section):
+		var step_tips: Dictionary = {
+			-5: tr("Step 5 detents counter-clockwise (CCW)"),
+			-1: tr("Step 1 detent counter-clockwise (CCW)"),
+			1: tr("Step 1 detent clockwise (CW)"),
+			5: tr("Step 5 detents clockwise (CW)"),
+		}
+		for delta: int in _rotary_step_buttons:
+			var btn := _rotary_step_buttons[delta] as Button
+			btn.disabled = not _editing_locked
+			btn.tooltip_text = step_tips[delta] if hint.is_empty() else hint
+		_rotary_sw_button.disabled = not _editing_locked
+		_rotary_sw_button.tooltip_text = (
+			tr("Press or release the encoder push button (SW to GND)") if hint.is_empty() else hint
+		)
+		_rotary_sw_button.set_pressed_no_signal(
+			sel.get_behavior().get_live_input(RotaryEncoderBehavior.SW_INPUT) >= 0.5
+		)
+	elif sel.is_keypad_4x4() and _keypad_section != null and is_instance_valid(_keypad_section):
+		for key_label: String in _keypad_buttons:
+			var btn := _keypad_buttons[key_label] as Button
+			btn.disabled = not _editing_locked
+			btn.tooltip_text = (tr("Press key '%s'") % key_label) if hint.is_empty() else hint
+	elif sel.is_dht22() and _dht22_section != null and is_instance_valid(_dht22_section):
+		_refresh_dht22_controls(sel)
+	elif sel.is_mpu6050() and _mpu6050_section != null and is_instance_valid(_mpu6050_section):
+		var mpu := sel.get_behavior() as Mpu6050Behavior
+		var axis_vals: Dictionary = {
+			"pitch": [mpu.pitch_deg, "%+.0f°" % mpu.pitch_deg, tr("Tilt pitch angle (-90° to +90°)")],
+			"roll": [mpu.roll_deg, "%+.0f°" % mpu.roll_deg, tr("Tilt roll angle (-90° to +90°)")],
+			"gyro_x": [mpu.gyro_dps.x, "%+.0f °/s" % mpu.gyro_dps.x, tr("Gyroscope X angular rate (-250 to +250 °/s)")],
+			"gyro_y": [mpu.gyro_dps.y, "%+.0f °/s" % mpu.gyro_dps.y, tr("Gyroscope Y angular rate (-250 to +250 °/s)")],
+			"gyro_z": [mpu.gyro_dps.z, "%+.0f °/s" % mpu.gyro_dps.z, tr("Gyroscope Z angular rate (-250 to +250 °/s)")],
+		}
+		for axis_key: String in _mpu6050_sliders:
+			var slider := _mpu6050_sliders[axis_key] as HSlider
+			var info: Array = axis_vals[axis_key]
+			slider.editable = _editing_locked
+			slider.set_value_no_signal(float(info[0]))
+			slider.tooltip_text = String(info[2]) if hint.is_empty() else hint
+			var val_lbl := _mpu6050_value_labels[axis_key] as Label
+			val_lbl.text = String(info[1])
+		_mpu6050_level_button.disabled = not _editing_locked
+		_mpu6050_level_button.tooltip_text = (
+			tr("Reset pitch, roll, and angular rates to level (0°)") if hint.is_empty() else hint
+		)
+		_mpu6050_shake_button.disabled = not _editing_locked
+		_mpu6050_shake_button.tooltip_text = (
+			tr("Apply a brief linear acceleration shake impulse") if hint.is_empty() else hint
+		)
 
 
 func _build_supply_sections() -> void:
@@ -1362,45 +1895,208 @@ func _add_toggle_section(
 	return toggle
 
 
-## Lazily mounts the I2C Address selector only for parts that expose I2C_ADDRESS (e.g. lcd_16x2_i2c)
-## and frees it immediately otherwise so InspectorPanel stays under its 500-node budget.
-func _refresh_i2c_address_section(sel: ComponentInstance) -> void:
-	var needs: bool = sel != null and not sel.get_behavior().get_value_spec(Lcd16x2Behavior.I2C_ADDRESS).is_empty()
-	if not needs:
-		_destroy_i2c_address_section()
+## Generalized lazy-mounting manager: mounts component-specific sections only while a matching
+## component is selected and frees them immediately otherwise so idle InspectorPanel stays well
+## below its 500-node budget with zero orphan leaks.
+func _sync_lazy_sections(sel: ComponentInstance) -> void:
+	if sel == null or _is_collapsed:
+		_unmount_all_lazy_sections()
 		return
-	if _i2c_address == null:
-		var section: VBoxContainer = _add_section(_selected_content, "I2cAddressSection")
-		if _switch != null and is_instance_valid(_switch.row):
-			_selected_content.move_child(section, _switch.row.get_index() + 1)
-		var row: HBoxContainer = _add_labeled_row(_section_body(section), tr("I2C Address"))
-		var lbl := row.get_child(0) as Label
-		lbl.name = "I2cAddressLabel"
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var selector := OptionButton.new()
-		selector.name = "I2cAddressSelector"
-		selector.focus_mode = Control.FOCUS_NONE
-		selector.tooltip_text = tr("7-bit I2C address of the backpack (0x27 default, 0x3F alternate)")
-		selector.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
-		row.add_child(selector)
-		_i2c_address = InspectorOptionSection.new(
-			Lcd16x2Behavior.I2C_ADDRESS, section, selector,
-			[float(Lcd16x2Behavior.DEFAULT_I2C_ADDRESS), float(Lcd16x2Behavior.ALT_I2C_ADDRESS)],
-			PackedStringArray(["0x27 (Default)", "0x3F"])
-		)
-		_i2c_address.edited.connect(_on_value_edited.bind(_i2c_address))
-		_i2c_address.edit_finished.connect(func() -> void: edit_session_finished.emit())
-	_i2c_address.refresh(sel.get_behavior())
+	var behavior: ComponentBehavior = sel.get_behavior()
+	var needed: Dictionary = {
+		&"pir": sel.is_pir(),
+		&"rotary_encoder": sel.is_rotary_encoder(),
+		&"keypad_4x4": sel.is_keypad_4x4(),
+		&"dht22": sel.is_dht22(),
+		&"mpu6050": sel.is_mpu6050(),
+		&"transistor": behavior is TransistorBehavior,
+		&"relay": behavior is RelayBehavior,
+		&"motor": sel.is_dc_motor(),
+		&"l298n_driver": sel.is_l298n_driver(),
+		&"uln2003_driver": sel.is_uln2003_driver(),
+		&"stepper_28byj48": sel.is_stepper_28byj48(),
+		&"i2c_address": not behavior.get_value_spec(Lcd16x2Behavior.I2C_ADDRESS).is_empty(),
+	}
+	for key: StringName in _lazy_sections.keys():
+		if not bool(needed.get(key, false)):
+			_unmount_lazy_section(key)
+	if bool(needed[&"pir"]):
+		_mount_lazy_section(&"pir", _joystick_section, _build_pir_section)
+	if bool(needed[&"rotary_encoder"]):
+		_mount_lazy_section(&"rotary_encoder", _joystick_section, _build_rotary_section)
+	if bool(needed[&"keypad_4x4"]):
+		_mount_lazy_section(&"keypad_4x4", _joystick_section, _build_keypad_section)
+	if bool(needed[&"dht22"]):
+		_mount_lazy_section(&"dht22", _joystick_section, _build_dht22_section)
+		_refresh_dht22_controls(sel)
+	if bool(needed[&"mpu6050"]):
+		_mount_lazy_section(&"mpu6050", _joystick_section, _build_mpu6050_section)
+	if bool(needed[&"transistor"]):
+		_transistor_section = _mount_lazy_section(&"transistor", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("TransistorStatus", {
+				"TransistorStateLabel": "State",
+				"TransistorCurrentLabel": "Load Current",
+				"TransistorDropLabel": "Voltage Drop",
+			}))
+	if bool(needed[&"relay"]):
+		_relay_section = _mount_lazy_section(&"relay", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("RelayStatus", {
+				"RelayContactLabel": "Contact",
+				"RelayCoilLabel": "Coil",
+			}))
+	if bool(needed[&"motor"]):
+		_motor_section = _mount_lazy_section(&"motor", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("MotorStatus", {
+				"MotorSpeedLabel": "Speed",
+				"MotorDirectionLabel": "Direction",
+				"MotorCurrentLabel": "Current",
+			}))
+	if bool(needed[&"l298n_driver"]):
+		_driver_section = _mount_lazy_section(&"l298n_driver", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("L298nDriverStatus", {
+				"DriverVmsLabel": "Motor Supply (VMS)",
+				"DriverChALabel": "Channel A",
+				"DriverChBLabel": "Channel B",
+			}))
+	if bool(needed[&"uln2003_driver"]):
+		_uln2003_section = _mount_lazy_section(&"uln2003_driver", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("Uln2003DriverStatus", {
+				"UlnPowerLabel": "Supply (VCC)",
+				"UlnPhasesLabel": "Phases (A–D)",
+			}))
+	if bool(needed[&"stepper_28byj48"]):
+		_stepper_section = _mount_lazy_section(&"stepper_28byj48", _capacitor_section, func() -> VBoxContainer:
+			return _add_lazy_readout_section("StepperStatus", {
+				"StepperAngleLabel": "Angle",
+				"StepperStepsLabel": "Steps",
+				"StepperRpmLabel": "Speed",
+				"StepperCoilsLabel": "Active Coils",
+			}))
+	if bool(needed[&"i2c_address"]):
+		_mount_lazy_section(&"i2c_address", _switch.row, _build_i2c_address_section)
+		if _i2c_address != null:
+			_i2c_address.refresh(behavior)
 
 
-func _destroy_i2c_address_section() -> void:
-	if _i2c_address == null:
+func _mount_lazy_section(key: StringName, anchor: Control, builder: Callable) -> VBoxContainer:
+	if _lazy_sections.has(key) and is_instance_valid(_lazy_sections[key]):
+		return _lazy_sections[key] as VBoxContainer
+	var section: VBoxContainer = builder.call() as VBoxContainer
+	if section != null and anchor != null and is_instance_valid(anchor) and section.get_parent() == _selected_content:
+		_selected_content.move_child(section, anchor.get_index() + 1)
+	_lazy_sections[key] = section
+	return section
+
+
+func _unmount_lazy_section(key: StringName) -> void:
+	if not _lazy_sections.has(key):
 		return
-	if is_instance_valid(_i2c_address.row):
-		if _i2c_address.row.get_parent() != null:
-			_i2c_address.row.get_parent().remove_child(_i2c_address.row)
-		_i2c_address.row.free()
-	_i2c_address = null
+	var section: Variant = _lazy_sections[key]
+	_lazy_sections.erase(key)
+	if section != null and is_instance_valid(section):
+		_readout_sections.erase(section)
+		var node := section as Node
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		node.free()
+	match key:
+		&"i2c_address":
+			_i2c_address = null
+		&"pir":
+			_pir_section = null
+			_pir_trigger_button = null
+			_pir_hold_button = null
+		&"rotary_encoder":
+			_rotary_section = null
+			_rotary_step_buttons.clear()
+			_rotary_sw_button = null
+		&"keypad_4x4":
+			_keypad_section = null
+			_keypad_buttons.clear()
+			_keypad_down_handled.clear()
+		&"dht22":
+			_dht22_section = null
+			_dht22_temp_slider = null
+			_dht22_temp_label = null
+			_dht22_hum_slider = null
+			_dht22_hum_label = null
+			_dht22_preset_buttons.clear()
+		&"mpu6050":
+			_mpu6050_section = null
+			_mpu6050_sliders.clear()
+			_mpu6050_value_labels.clear()
+			_mpu6050_level_button = null
+			_mpu6050_shake_button = null
+		&"transistor":
+			_transistor_section = null
+		&"relay":
+			_relay_section = null
+		&"motor":
+			_motor_section = null
+		&"l298n_driver":
+			_driver_section = null
+		&"uln2003_driver":
+			_uln2003_section = null
+		&"stepper_28byj48":
+			_stepper_section = null
+
+
+func _unmount_all_lazy_sections() -> void:
+	for key: StringName in _lazy_sections.keys():
+		_unmount_lazy_section(key)
+
+
+func _retranslate_lazy_sections() -> void:
+	for key: StringName in _lazy_sections:
+		var section := _lazy_sections[key] as VBoxContainer
+		if section == null or not is_instance_valid(section):
+			continue
+		if section.has_meta(&"lazy_key_labels"):
+			var key_labels: Dictionary = section.get_meta(&"lazy_key_labels") as Dictionary
+			for lbl_var: Variant in key_labels:
+				var lbl := lbl_var as Label
+				if lbl != null and is_instance_valid(lbl):
+					lbl.text = tr(String(key_labels[lbl_var]))
+	if _pir_trigger_button != null and is_instance_valid(_pir_trigger_button):
+		_pir_trigger_button.text = tr("Trigger Motion")
+	if _pir_hold_button != null and is_instance_valid(_pir_hold_button):
+		_pir_hold_button.text = tr("Hold Motion")
+	if _rotary_sw_button != null and is_instance_valid(_rotary_sw_button):
+		_rotary_sw_button.text = tr("Press SW")
+	for preset_key: String in _dht22_preset_buttons:
+		var btn := _dht22_preset_buttons[preset_key] as Button
+		if btn != null and is_instance_valid(btn):
+			btn.text = tr(preset_key)
+	if _dht22_temp_slider != null and is_instance_valid(_dht22_temp_slider):
+		_dht22_temp_slider.tooltip_text = tr("Ambient temperature at the DHT22 sensor (-40 to +80 °C)")
+	if _dht22_hum_slider != null and is_instance_valid(_dht22_hum_slider):
+		_dht22_hum_slider.tooltip_text = tr("Relative humidity at the DHT22 sensor (0 to 100 % RH)")
+	if _mpu6050_level_button != null and is_instance_valid(_mpu6050_level_button):
+		_mpu6050_level_button.text = tr("Level (0°)")
+	if _mpu6050_shake_button != null and is_instance_valid(_mpu6050_shake_button):
+		_mpu6050_shake_button.text = tr("Shake")
+
+
+func _build_i2c_address_section() -> VBoxContainer:
+	var section: VBoxContainer = _add_section(_selected_content, "I2cAddressSection")
+	var row: HBoxContainer = _add_labeled_row(_section_body(section), tr("I2C Address"))
+	var lbl := row.get_child(0) as Label
+	lbl.name = "I2cAddressLabel"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var selector := OptionButton.new()
+	selector.name = "I2cAddressSelector"
+	selector.focus_mode = Control.FOCUS_NONE
+	selector.tooltip_text = tr("7-bit I2C address of the backpack (0x27 default, 0x3F alternate)")
+	selector.add_theme_font_size_override("font_size", ThemeBuilder.PANEL_LABEL_FONT_SIZE)
+	row.add_child(selector)
+	_i2c_address = InspectorOptionSection.new(
+		Lcd16x2Behavior.I2C_ADDRESS, section, selector,
+		[float(Lcd16x2Behavior.DEFAULT_I2C_ADDRESS), float(Lcd16x2Behavior.ALT_I2C_ADDRESS)],
+		PackedStringArray(["0x27 (Default)", "0x3F"])
+	)
+	_i2c_address.edited.connect(_on_value_edited.bind(_i2c_address))
+	_i2c_address.edit_finished.connect(func() -> void: edit_session_finished.emit())
+	return section
 
 
 ## Adds the controls of an InspectorQuantitySection and returns the arguments for it. `node_prefix` names its nodes:
@@ -1977,7 +2673,7 @@ func _refresh_all() -> void:
 
 	var sel_wire: WireInstance = get_selected_wire()
 	if sel_wire != null and _wire_content != null:
-		_destroy_i2c_address_section()
+		_unmount_all_lazy_sections()
 		_empty_state.visible = false
 		_selected_content.visible = false
 		_wire_content.visible = true
@@ -1988,7 +2684,7 @@ func _refresh_all() -> void:
 
 	var sel: ComponentInstance = get_selected_component()
 	if sel == null or sel.component_data == null:
-		_destroy_i2c_address_section()
+		_unmount_all_lazy_sections()
 		_empty_state.visible = true
 		_selected_content.visible = false
 		_clear_pin_list()

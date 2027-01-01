@@ -38,6 +38,10 @@ var capacitors: Dictionary = {}
 var transistors: Dictionary = {}
 ## instance_id -> { "is_pulled_in", "coil_v" }.
 var relays: Dictionary = {}
+## instance_id -> { "powered", "vms_v", "logic_5v_v", "channels": [...] }.
+var h_bridges: Dictionary = {}
+## instance_id -> { "powered", "vcc_v", "channels": Array[bool], "currents_ma": Array[float] }.
+var uln2003_drivers: Dictionary = {}
 ## instance_id of a supply with a current limit -> { "current_a": amperes that it delivers, "is_limiting", "is_blocked": the
 ## circuit is above its voltage all the time, so it delivers nothing }.
 var supplies: Dictionary = {}

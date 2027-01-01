@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tests/test_oscilloscope_and_psu.gd
 ## Exit code 0 = all passed, 1 = failure. With `-- _test_name`, only that part is run.
 
-const VERSION: String = "0.9.0"
+const VERSION: String = "0.9.8"
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1920, 1080)]
 const PSU: String = "power_supply_bench"
@@ -317,7 +317,7 @@ func _test_release() -> void:
 	for spec: Array in [["README.md", "**Version %s**" % VERSION], ["CHANGELOG.md", "## [%s]" % VERSION]]:
 		_check("%s names %s" % spec, FileAccess.get_file_as_string("res://" + spec[0]).contains(spec[1]))
 	var registry := ComponentRegistry.new()
-	_check_eq("41 parts", registry.load_from_directory(), 41)
+	_check_eq("48 parts", registry.load_from_directory(), 48)
 	_check_eq("6 programmable boards", registry.get_all().filter(func(part: ComponentData) -> bool: return part.is_mcu_board()).size(), 6)
 
 
@@ -587,7 +587,7 @@ func _test_examples() -> void:
 	for file: String in DirAccess.get_files_at(ProjectSerializer.EXAMPLES_DIR):
 		if file.ends_with(ProjectSerializer.FILE_EXTENSION):
 			examples.append(ProjectSerializer.EXAMPLES_DIR.path_join(file))
-	_check_eq("16 examples", examples.size(), 16)
+	_check_eq("20 examples", examples.size(), 20)
 	await _open_workshop()
 	var autosave: AutosaveManager = _workshop.get_autosave()
 	var files: PackedStringArray = DirAccess.get_files_at(_work_dir)
@@ -600,7 +600,7 @@ func _test_examples() -> void:
 	for path: String in examples:
 		var tag: String = path.get_file().get_slice(".", 0)
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
-		var has_saved_scope: bool = tag.begins_with("15_") or tag.begins_with("16_")
+		var has_saved_scope: bool = tag.begins_with("15_") or tag.begins_with("16_") or tag.begins_with("18_")
 		if not has_saved_scope:
 			_check("%s has no scope block" % tag, not FileAccess.get_file_as_string(path).contains("\"oscilloscope\""))
 		var opened: Dictionary = _workshop.open_project(path)

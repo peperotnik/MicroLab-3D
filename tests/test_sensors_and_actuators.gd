@@ -36,6 +36,11 @@ const COMPONENTS: Dictionary = {
 	"motor_dc_3_6v": "Passives", "ws2812b_strip_8": "Displays", "display_7seg_1digit": "Displays",
 	"led_matrix_8x8": "Displays", "display_7seg_4digit_tm1637": "Displays", "ws2812b_ring_12": "Displays",
 	"lcd_16x2_i2c": "Displays", "tft_spi_160x128": "Displays",
+	"rotary_encoder_ky040": "Sensors", "keypad_4x4": "Sensors",
+	"sensor_dht22": "Sensors", "sensor_mpu6050": "Sensors",
+	"driver_l298n": "Passives",
+	"driver_uln2003": "Passives",
+	"stepper_28byj48": "Passives",
 }
 const CATEGORIES: PackedStringArray = ["Boards", "Breadboards", "Displays", "Passives", "Sensors"]
 const PIN_TYPES: PackedStringArray = ["analog", "gnd", "gpio", "i2c", "power", "spi"]
@@ -54,6 +59,8 @@ const PRESETS: PackedStringArray = [
 const GADGET_PRESETS: PackedStringArray = [
 	"joystick_game", "strip_rainbow", "night_alarm", "digit_counter",
 	"matrix_icon", "tm1637_clock", "ring_spinner", "lcd_status", "tft_dashboard",
+	"rotary_encoder", "keypad_pin", "dht22_climate", "mpu6050_tilt",
+	"l298n_motor_control", "stepper_sweep",
 ]
 ## Boards on which the Button LED preset lights its LED with LOW.
 const ACTIVE_LOW_BUTTON_LED: String = "stm32_bluepill"
@@ -406,7 +413,7 @@ func _test_library() -> void:
 	var registry := ComponentRegistry.new()
 	registry.load_from_directory()
 	_check("The library has no errors: %s" % [registry.get_errors()], registry.get_errors().is_empty())
-	_check_eq("41 components", COMPONENTS.size(), 41)
+	_check_eq("48 components", COMPONENTS.size(), 48)
 	_check_eq("Exactly the known components", _sorted(registry.get_all().map(
 		func(data: ComponentData) -> String: return data.id)), _sorted(COMPONENTS.keys()))
 	_check_eq("Exactly 5 categories are allowed", _sorted(ComponentData.VALID_CATEGORIES), Array(CATEGORIES))

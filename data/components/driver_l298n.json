@@ -1,0 +1,55 @@
+{
+  "id": "driver_l298n",
+  "name": "L298N Dual H-Bridge Motor Driver",
+  "category": "Passives",
+  "description": "Dual H-bridge motor driver module (L298N) with onboard 5 V regulator and internal flyback clamp diodes. Drives two brushed DC motors bidirectionally up to 2 A per channel from a 4.5–24 V VMS motor rail, with PWM speed control on ENA/ENB and direction logic on IN1–IN4. Supply external 5 V logic when VMS is below 6.5 V, and always share a common GND with the controller.",
+  "specs": {
+    "type": "Dual H-Bridge Driver",
+    "supply_pin": "VMS",
+    "return_pin": "GND",
+    "vcc_min_v": 4.5,
+    "vcc_max_v": 24.0,
+    "logic_v_tolerant_max": 5.5,
+    "max_channel_ma": 2000,
+    "v_drop_v": 1.4,
+    "r_on_ohm": 1.5,
+    "channels": 2,
+    "interface": "Dual H-Bridge (PWM / GPIO)",
+    "badge": "4.5–24 V · 2× 2 A · Dual H-Bridge",
+    "compatible_boards": "All 3.3 V and 5 V boards (share common GND; apply 5 V logic when VMS < 6.5 V)",
+    "incompatible_with": "Do not exceed 24 V on VMS or 2 A per channel; never short OUT1–OUT2 or OUT3–OUT4 while driving. Requires common GND with the controller."
+  },
+  "dimensions_mm": {
+    "x": 43.0,
+    "y": 26.0,
+    "z": 43.0
+  },
+  "blockout_color": "#B82622",
+  "panel_mountable": false,
+  "pins": [
+    { "id": "VMS", "pos_mm": [-13.08, 15.0, 18.6], "type": "power", "male_pin": { "length_mm": 4.4 } },
+    { "id": "GND", "pos_mm": [-8.0, 15.0, 18.6], "type": "gnd", "male_pin": { "length_mm": 4.4 } },
+    { "id": "5V", "pos_mm": [-2.92, 15.0, 18.6], "type": "power", "male_pin": { "length_mm": 4.4 } },
+    { "id": "OUT1", "pos_mm": [-18.6, 15.0, -1.54], "type": "analog", "male_pin": { "length_mm": 4.4 } },
+    { "id": "OUT2", "pos_mm": [-18.6, 15.0, 3.54], "type": "analog", "male_pin": { "length_mm": 4.4 } },
+    { "id": "OUT3", "pos_mm": [18.6, 15.0, -1.54], "type": "analog", "male_pin": { "length_mm": 4.4 } },
+    { "id": "OUT4", "pos_mm": [18.6, 15.0, 3.54], "type": "analog", "male_pin": { "length_mm": 4.4 } },
+    { "id": "ENA", "pos_mm": [2.3, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN1", "pos_mm": [4.84, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN2", "pos_mm": [7.38, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN3", "pos_mm": [9.92, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "IN4", "pos_mm": [12.46, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "ENB", "pos_mm": [15.0, 9.14, 18.6], "type": "gpio", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "simulation": {
+    "type": "l298n_driver",
+    "v_min_v": 4.5,
+    "v_reg_min_v": 6.5,
+    "v_5v_min_v": 4.5,
+    "v_drop_v": 1.4,
+    "r_on_ohm": 1.5,
+    "quiescent_ma": 25.0,
+    "max_channel_ma": 2000.0,
+    "v_max_burn_v": 28.0
+  }
+}

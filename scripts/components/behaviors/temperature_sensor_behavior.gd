@@ -125,6 +125,8 @@ func format_value(_key: StringName) -> String:
 
 
 static func validate_entry(entry: Dictionary, part: ComponentData) -> String:
+	if part != null and part.get_sim_type() == Dht22Behavior.SIM_TYPE:
+		return ""
 	return validate_reading(
 		entry, part, TemperatureSensorBehavior.new(), "ds18b20", "temperature sensor"
 	)

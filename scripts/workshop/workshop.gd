@@ -106,6 +106,7 @@ func _ready() -> void:
 		return _autosave != null and _autosave.is_bound() and ProjectSerializer.is_example_path(_autosave.get_project_path()))
 	_interaction.onboard_trigger_clicked.connect(func(comp: ComponentInstance, control_id: StringName) -> void:
 		_on_live_inputs_requested(comp, { control_id: 1.0 }))
+	_interaction.live_inputs_requested.connect(_on_live_inputs_requested)
 	_multimeter = Multimeter.new()
 	_multimeter.name = "Multimeter"
 	_multimeter.setup(_simulator, _wire_manager, _interaction.get_placed_components)

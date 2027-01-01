@@ -195,6 +195,50 @@ class TftState:
 	var fill_color: int = 0x0000
 
 
+## A Keypad.h object bound to real CircuitTopology matrix pins via BusManager.
+class KeypadState:
+	extends RefCounted
+	const STATE_IDLE: int = 0
+	const STATE_PRESSED: int = 1
+	const STATE_HOLD: int = 2
+	const STATE_RELEASED: int = 3
+	var keymap: Array = []
+	var rows: int = 0
+	var cols: int = 0
+	var row_pins := PackedStringArray()
+	var col_pins := PackedStringArray()
+	var debounce_ms: int = 10
+	var hold_ms: int = 500
+	var state: int = STATE_IDLE
+	var active_key: int = 0
+	var last_scan_ms: int = -1000
+	var press_start_ms: int = 0
+
+
+## A DHT.h object bound to real CircuitSimulator DHT22 readings via BusManager.
+class DhtState:
+	extends RefCounted
+	var pin_id: String = ""
+	var sensor_type: int = 22
+
+
+## An MPU6050.h object routed over real Wire / BusManager I2C transactions.
+class Mpu6050State:
+	extends RefCounted
+	var address: int = Mpu6050Behavior.ADDR_LOW
+
+
+## A Stepper.h object with non-blocking yielding step() execution and 2-pin / 4-pin waveforms.
+class StepperState:
+	extends RefCounted
+	var steps_per_rev: int = 2048
+	var pins := PackedStringArray()
+	var step_number: int = 0
+	var step_delay_us: int = 2929
+	var last_step_us: int = 0
+	var has_stepped: bool = false
+
+
 ## Set when a pin mode, output level, PWM duty, servo angle, tone or the OLED picture changes, and by a
 ## reset.
 ## The reader clears it.
@@ -215,6 +259,9 @@ var board_id: String = ""
 ## Offset added to _clock_us to obtain simulated time in microseconds for bus timestamps.
 var bus_time_offset_us: int = 0
 var bus_start_us: int = 0
+## Deterministic sub-frame hook attached by McuSimulation to notify CircuitSimulator of settled MCU pin transitions.
+var stepper_pin_hook := Callable()
+var _pins_changed_for_stepper: bool = false
 
 var _pins: McuPinMap
 var _board_name: String = ""
@@ -337,6 +384,13 @@ var _led_controls: Array[LedControlState] = []
 var _tm1637s: Array[Tm1637State] = []
 var _lcd_i2cs: Array[LcdI2cState] = []
 var _tfts: Array[TftState] = []
+var _keypads: Array[KeypadState] = []
+var _dhts: Array[DhtState] = []
+var _mpu6050s: Array[Mpu6050State] = []
+var _steppers: Array[StepperState] = []
+var _active_stepper: StepperState = null
+var _stepper_steps_left: int = 0
+var _stepper_dir: int = 1
 
 
 # ---------------------------------------------------------------------------
@@ -438,6 +492,7 @@ func reset() -> void:
 	_reset_display()
 	_reset_buses()
 	_random.seed = RANDOM_SEED
+	_pins_changed_for_stepper = false
 	state_dirty = true
 
 
@@ -456,7 +511,7 @@ func step(delta_sec: float, deadline_usec: int = 0) -> void:
 	for interrupt: PinInterrupt in _interrupts.values():
 		_watch_level(interrupt)
 	while is_running():
-		if not is_resuming:
+		if not is_resuming or (_active_stepper != null and not _in_interrupt):
 			var interrupt: PinInterrupt = _find_due_interrupt()
 			var next_us: int = _wake_us if interrupt == null else maxi(interrupt.next_us, _clock_us)
 			if next_us > _target_us:
@@ -466,12 +521,20 @@ func step(delta_sec: float, deadline_usec: int = 0) -> void:
 			if interrupt != null:
 				_enter_interrupt(interrupt)
 		is_resuming = false
+		if _active_stepper != null and not _in_interrupt:
+			_advance_active_stepper()
+			if _active_stepper != null:
+				if _deadline_usec > 0 and Time.get_ticks_usec() >= _deadline_usec:
+					_suspended = true
+					return
+				continue
 		_execute()
 		if _suspended:
 			return
 	if is_running():
 		_clock_us = _target_us
 		_end_tone_in_time()
+	_flush_stepper_pin_hook()
 
 
 ## True while the last step() ran out of time before it was done.
@@ -709,6 +772,7 @@ func _execute() -> void:
 			_stack.resize(_stack.size() - count)
 			_stack.append(_call_native(arg, values, _program.lines[at]))
 			if _wake_us > _clock_us:
+				_flush_stepper_pin_hook()
 				_steps = 0
 				return
 		elif op == Op.CALL:
@@ -748,6 +812,7 @@ func _execute() -> void:
 			_steps = 0
 			_pass_start_us = _clock_us
 		elif op == Op.PASS_END:
+			_flush_stepper_pin_hook()
 			# A pass that took no time counts as 1 ms, so loop() cannot spin forever in one step
 			if _clock_us == _pass_start_us:
 				_wake_us = _clock_us + US_PER_MS
@@ -931,7 +996,7 @@ func _convert(value: Variant, type: Type, line: int) -> Variant:
 			return McuCompiler.wrap_to_8_bits(int(value), type)
 		Type.UINT16, Type.INT16, Type.UINT32, Type.INT32:
 			return McuCompiler.wrap_to_size(int(value), type)
-		Type.ARRAY, Type.SERVO, Type.DISPLAY, Type.STRIP, Type.SOFT_SERIAL, Type.LED_MATRIX, Type.TM1637, Type.LCD_I2C, Type.TFT:
+		Type.ARRAY, Type.SERVO, Type.DISPLAY, Type.STRIP, Type.SOFT_SERIAL, Type.LED_MATRIX, Type.TM1637, Type.LCD_I2C, Type.TFT, Type.KEYPAD, Type.DHT, Type.MPU6050, Type.STEPPER:
 			return value
 	return 0
 
@@ -941,7 +1006,7 @@ static func _to_text(value: Variant) -> String:
 	if value is bool:
 		return "1" if value else "0"
 	if value is float:
-		return "%.2f" % value
+		return "nan" if is_nan(value) else "%.2f" % value
 	return str(value)
 
 
@@ -1455,6 +1520,7 @@ func _set_pin(pin_id: String, changes: Dictionary) -> void:
 	var old_state: Dictionary = get_pin_state(pin_id)
 	if state != old_state:
 		state_dirty = true
+		_pins_changed_for_stepper = true
 	_pin_states[pin_id] = state
 	var is_new_mode: bool = state["mode"] != old_state["mode"]
 	if is_new_mode:
@@ -1465,6 +1531,17 @@ func _set_pin(pin_id: String, changes: Dictionary) -> void:
 				interrupt.was_high = _is_high(pin_id)
 			else:
 				_watch_level(interrupt)
+
+
+func _flush_stepper_pin_hook(pulse_len_sec: float = 0.0) -> void:
+	if not _pins_changed_for_stepper:
+		return
+	_pins_changed_for_stepper = false
+	if stepper_pin_hook.is_valid():
+		if pulse_len_sec > 0.0:
+			stepper_pin_hook.call(board_id, _pin_states, _get_bus_time_sec(), pulse_len_sec)
+		else:
+			stepper_pin_hook.call(board_id, _pin_states, float(bus_start_us + _clock_us) / US_PER_SEC)
 
 
 ## Pin voltage as a fraction of the logic voltage, 0.0 to 1.0.
@@ -1992,6 +2069,13 @@ func _reset_buses() -> void:
 	_tm1637s.clear()
 	_lcd_i2cs.clear()
 	_tfts.clear()
+	_keypads.clear()
+	_dhts.clear()
+	_mpu6050s.clear()
+	_steppers.clear()
+	_active_stepper = null
+	_stepper_steps_left = 0
+	_stepper_dir = 1
 
 
 func _get_bus_time_sec() -> float:
@@ -2132,7 +2216,23 @@ func _call_bus_native(native: Native, values: Array, line: int) -> Variant:
 		return _call_tm1637_native(native, values, line)
 	if native <= Native.LCD_NO_DISPLAY:
 		return _call_lcd_i2c_native(native, values, line)
-	return _call_tft_native(native, values, line)
+	if native <= Native.TFT_POINT_ALIAS:
+		return _call_tft_native(native, values, line)
+	if native == Native.ISNAN:
+		var v: Variant = values[0]
+		if v is float:
+			return is_nan(v)
+		_convert(v, Type.FLOAT, line)
+		return false
+	if native <= Native.STRING_FORMAT:
+		return _call_string_native(native, values, line)
+	if native <= Native.KEYPAD_SET_HOLD_TIME:
+		return _call_keypad_native(native, values, line)
+	if native <= Native.DHT_HEAT_INDEX:
+		return _call_dht_native(native, values, line)
+	if native <= Native.MPU_SET_GYRO_RANGE:
+		return _call_mpu6050_native(native, values, line)
+	return _call_stepper_native(native, values, line)
 
 
 func _call_wire_native(native: Native, values: Array, line: int) -> Variant:
@@ -3157,3 +3257,534 @@ func _tft_send_spi(tft: TftState, opcode: int, param_bytes: PackedByteArray, dra
 		_pin_states[tft.cs_pin] = prev_cs
 	else:
 		_pin_states[tft.cs_pin] = {"mode": MODE_OUTPUT, "value": 1, "pwm": -1}
+
+
+# ---------------------------------------------------------------------------
+# String Methods & String(num, decimals) Formatting
+# ---------------------------------------------------------------------------
+func _call_string_native(native: Native, values: Array, line: int) -> Variant:
+	if native == Native.STRING_FORMAT:
+		return _format_string_2arg(values[0], values[1], line)
+	var s: String = str(values[0])
+	match native:
+		Native.STRING_LENGTH:
+			return s.length()
+		Native.STRING_CHAR_AT:
+			var idx: int = _convert(values[1], Type.INT, line)
+			if has_error() or idx < 0 or idx >= s.length():
+				return 0
+			return McuCompiler.wrap_to_8_bits(s.unicode_at(idx), Type.CHAR)
+		Native.STRING_SUBSTRING:
+			var length: int = s.length()
+			var from_idx: int = clampi(_convert(values[1], Type.INT, line), 0, length)
+			var to_idx: int = length if values.size() < 3 else clampi(_convert(values[2], Type.INT, line), 0, length)
+			if has_error() or to_idx <= from_idx:
+				return ""
+			return s.substr(from_idx, to_idx - from_idx)
+		Native.STRING_INDEX_OF:
+			var needle: String = _to_text(values[1]) if not values[1] is String else str(values[1])
+			var from_idx: int = 0 if values.size() < 3 else _convert(values[2], Type.INT, line)
+			if has_error() or needle.is_empty():
+				return -1
+			if from_idx < 0:
+				from_idx = 0
+			if from_idx >= s.length():
+				return -1
+			return s.find(needle, from_idx)
+		Native.STRING_TRIM:
+			return s.strip_edges()
+		Native.STRING_TO_INT:
+			return _string_to_int(s)
+		Native.STRING_TO_FLOAT:
+			return _string_to_float(s)
+		Native.STRING_EQUALS:
+			var other: String = _to_text(values[1]) if not values[1] is String else str(values[1])
+			return s == other
+	return null
+
+
+func _format_string_2arg(val: Variant, second: Variant, line: int) -> String:
+	var arg2: int = _convert(second, Type.INT, line)
+	if has_error():
+		return ""
+	if val is float:
+		if is_nan(val):
+			return "nan"
+		var dec: int = clampi(arg2, 0, 6)
+		var fmt: String = "%%.%df" % dec
+		return fmt % float(val)
+	var num: int = _convert(val, Type.INT, line)
+	if has_error():
+		return ""
+	if arg2 == 16:
+		return "%x" % num
+	if arg2 == 8:
+		return "%o" % num
+	if arg2 == 2:
+		if num == 0:
+			return "0"
+		var u: int = num & 0xFFFFFFFF
+		var bits: String = ""
+		while u > 0:
+			bits = ("1" if (u & 1) != 0 else "0") + bits
+			u >>= 1
+		return bits
+	return str(num)
+
+
+## Standard C++ / atol leading-integer parsing: skips leading whitespace, reads optional sign
+## and consecutive ASCII digits; returns 0 if no numeric prefix exists.
+static func _string_to_int(s: String) -> int:
+	var trimmed: String = s.strip_edges(true, false)
+	if trimmed.is_empty():
+		return 0
+	var i: int = 0
+	var negative: bool = false
+	if trimmed[0] == "-":
+		negative = true
+		i = 1
+	elif trimmed[0] == "+":
+		i = 1
+	var result: int = 0
+	var has_digit: bool = false
+	while i < trimmed.length():
+		var code: int = trimmed.unicode_at(i)
+		if code < DIGIT_0 or code > DIGIT_0 + 9:
+			break
+		has_digit = true
+		result = result * 10 + (code - DIGIT_0)
+		i += 1
+	if not has_digit:
+		return 0
+	return -result if negative else result
+
+
+## Standard C++ / atof leading-float parsing: skips leading whitespace, reads optional sign,
+## integer/fractional digits, and optional exponent; returns 0.0 if non-numeric.
+static func _string_to_float(s: String) -> float:
+	var trimmed: String = s.strip_edges(true, false)
+	if trimmed.is_empty():
+		return 0.0
+	var i: int = 0
+	var n: int = trimmed.length()
+	if trimmed[i] == "+" or trimmed[i] == "-":
+		i += 1
+	var has_digit: bool = false
+	while i < n and trimmed.unicode_at(i) >= DIGIT_0 and trimmed.unicode_at(i) <= DIGIT_0 + 9:
+		has_digit = true
+		i += 1
+	if i < n and trimmed[i] == ".":
+		i += 1
+		while i < n and trimmed.unicode_at(i) >= DIGIT_0 and trimmed.unicode_at(i) <= DIGIT_0 + 9:
+			has_digit = true
+			i += 1
+	if not has_digit:
+		return 0.0
+	if i < n and (trimmed[i] == "e" or trimmed[i] == "E"):
+		var exp_start: int = i
+		i += 1
+		if i < n and (trimmed[i] == "+" or trimmed[i] == "-"):
+			i += 1
+		var has_exp_digit: bool = false
+		while i < n and trimmed.unicode_at(i) >= DIGIT_0 and trimmed.unicode_at(i) <= DIGIT_0 + 9:
+			has_exp_digit = true
+			i += 1
+		if not has_exp_digit:
+			i = exp_start
+	return trimmed.substr(0, i).to_float()
+
+
+# ---------------------------------------------------------------------------
+# Keypad.h (4x4 Matrix Keypad bound to real CircuitTopology via BusManager)
+# ---------------------------------------------------------------------------
+func _call_keypad_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.KEYPAD_NEW:
+		var raw_keymap: Variant = values[1]
+		var raw_rows: Variant = values[2]
+		var raw_cols: Variant = values[3]
+		var row_count: int = _convert(values[4], Type.INT, line)
+		var col_count: int = _convert(values[5], Type.INT, line)
+		if has_error():
+			return number
+		if not (raw_keymap is Array and raw_rows is Array and raw_cols is Array):
+			_fail(tr("Keypad() requires keymap, rowPins, and colPins arrays"), line)
+			return number
+		var row_arr: Array = raw_rows
+		var col_arr: Array = raw_cols
+		var kp := KeypadState.new()
+		kp.keymap = raw_keymap
+		kp.rows = clampi(row_count, 0, row_arr.size())
+		kp.cols = clampi(col_count, 0, col_arr.size())
+		for r: int in kp.rows:
+			kp.row_pins.append(_find_pin(row_arr[r], line))
+		for c: int in kp.cols:
+			kp.col_pins.append(_find_pin(col_arr[c], line))
+		if has_error():
+			return number
+		if number >= _keypads.size():
+			_keypads.resize(number + 1)
+		_keypads[number] = kp
+		return number
+	if number < 0 or number >= _keypads.size() or _keypads[number] == null:
+		return 0
+	var kp: KeypadState = _keypads[number]
+	match native:
+		Native.KEYPAD_GET_KEY:
+			return _keypad_get_key(kp)
+		Native.KEYPAD_GET_STATE:
+			return kp.state
+		Native.KEYPAD_SET_DEBOUNCE:
+			var ms: int = _convert(values[1], Type.INT, line)
+			if not has_error():
+				kp.debounce_ms = clampi(ms, 0, 10000)
+		Native.KEYPAD_SET_HOLD_TIME:
+			var ms: int = _convert(values[1], Type.INT, line)
+			if not has_error():
+				kp.hold_ms = clampi(ms, 10, 60000)
+	return null
+
+
+func _keypad_lookup_char(kp: KeypadState, row: int, col: int) -> int:
+	if row < 0 or row >= kp.rows or col < 0 or col >= kp.cols:
+		return 0
+	if row < kp.keymap.size() and kp.keymap[row] is Array:
+		var r_arr: Array = kp.keymap[row]
+		if col < r_arr.size():
+			return int(r_arr[col]) & 0xFF
+		return 0
+	var flat_idx: int = row * kp.cols + col
+	if flat_idx < kp.keymap.size():
+		return int(kp.keymap[flat_idx]) & 0xFF
+	return 0
+
+
+func _keypad_get_key(kp: KeypadState) -> int:
+	var now_ms: int = get_millis()
+	if now_ms - kp.last_scan_ms < kp.debounce_ms:
+		return 0
+	kp.last_scan_ms = now_ms
+	var pressed_char: int = 0
+	if bus_manager != null and not board_id.is_empty():
+		var hits: Array[Vector2i] = bus_manager.scan_keypad_matrix(board_id, kp.row_pins, kp.col_pins)
+		for pos: Vector2i in hits:
+			var ch: int = _keypad_lookup_char(kp, pos.x, pos.y)
+			if ch == 0:
+				continue
+			if ch == kp.active_key:
+				pressed_char = ch
+				break
+			if pressed_char == 0:
+				pressed_char = ch
+	if kp.state == KeypadState.STATE_IDLE:
+		if pressed_char != 0:
+			kp.state = KeypadState.STATE_PRESSED
+			kp.active_key = pressed_char
+			kp.press_start_ms = now_ms
+			return pressed_char
+		return 0
+	if kp.state == KeypadState.STATE_PRESSED:
+		if pressed_char == 0:
+			kp.state = KeypadState.STATE_RELEASED
+			return 0
+		if pressed_char != kp.active_key:
+			kp.active_key = pressed_char
+			kp.press_start_ms = now_ms
+			return pressed_char
+		if now_ms - kp.press_start_ms >= kp.hold_ms:
+			kp.state = KeypadState.STATE_HOLD
+		return 0
+	if kp.state == KeypadState.STATE_HOLD:
+		if pressed_char == 0:
+			kp.state = KeypadState.STATE_RELEASED
+			return 0
+		if pressed_char != kp.active_key:
+			kp.state = KeypadState.STATE_PRESSED
+			kp.active_key = pressed_char
+			kp.press_start_ms = now_ms
+			return pressed_char
+		return 0
+	# STATE_RELEASED
+	if pressed_char != 0:
+		kp.state = KeypadState.STATE_PRESSED
+		kp.active_key = pressed_char
+		kp.press_start_ms = now_ms
+		return pressed_char
+	kp.state = KeypadState.STATE_IDLE
+	kp.active_key = 0
+	return 0
+
+
+# ---------------------------------------------------------------------------
+# DHT.h (DHT22 Temp & Humidity Sensor bound to CircuitSimulator via BusManager)
+# ---------------------------------------------------------------------------
+func _call_dht_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.DHT_NEW:
+		var pin_id: String = _find_pin(values[1], line)
+		var sensor_type: int = _convert(values[2], Type.INT, line)
+		if has_error():
+			return number
+		var dht := DhtState.new()
+		dht.pin_id = pin_id
+		dht.sensor_type = sensor_type
+		if number >= _dhts.size():
+			_dhts.resize(number + 1)
+		_dhts[number] = dht
+		return number
+	if number < 0 or number >= _dhts.size() or _dhts[number] == null:
+		return NAN
+	var dht: DhtState = _dhts[number]
+	match native:
+		Native.DHT_BEGIN:
+			if get_pin_state(dht.pin_id)["mode"] == MODE_UNSET:
+				_set_pin(dht.pin_id, {"mode": MODE_INPUT, "value": 0, "pwm": -1})
+		Native.DHT_READ_TEMP:
+			var is_fahrenheit: bool = false if values.size() < 2 else _is_true(values[1], line)
+			if has_error() or bus_manager == null or board_id.is_empty():
+				return NAN
+			var reading: Dictionary = bus_manager.read_dht22(board_id, dht.pin_id)
+			if not bool(reading.get("ok", false)):
+				return NAN
+			var temp_c: float = float(reading["temperature_c"])
+			return (temp_c * 1.8 + 32.0) if is_fahrenheit else temp_c
+		Native.DHT_READ_HUMIDITY:
+			if bus_manager == null or board_id.is_empty():
+				return NAN
+			var reading: Dictionary = bus_manager.read_dht22(board_id, dht.pin_id)
+			if not bool(reading.get("ok", false)):
+				return NAN
+			return float(reading["humidity_pct"])
+		Native.DHT_HEAT_INDEX:
+			var temp: float = _convert(values[1], Type.FLOAT, line)
+			var hum: float = _convert(values[2], Type.FLOAT, line)
+			var is_fahrenheit: bool = true if values.size() < 4 else _is_true(values[3], line)
+			if has_error():
+				return NAN
+			return _compute_heat_index(temp, hum, is_fahrenheit)
+	return null
+
+
+## Standard Rothfusz / Steadman heat index formula matching the DHT library.
+static func _compute_heat_index(temp: float, hum: float, is_fahrenheit: bool) -> float:
+	if is_nan(temp) or is_nan(hum):
+		return NAN
+	var t: float = temp if is_fahrenheit else (temp * 1.8 + 32.0)
+	var hi: float = 0.5 * (t + 61.0 + ((t - 68.0) * 1.2) + (hum * 0.094))
+	if hi > 79.0:
+		hi = (
+			-42.379
+			+ 2.04901523 * t
+			+ 10.14333127 * hum
+			- 0.22475541 * t * hum
+			- 0.00683783 * t * t
+			- 0.05481717 * hum * hum
+			+ 0.00122874 * t * t * hum
+			+ 0.00085282 * t * hum * hum
+			- 0.00000199 * t * t * hum * hum
+		)
+		if hum < 13.0 and t >= 80.0 and t <= 112.0:
+			hi -= ((13.0 - hum) * 0.25) * sqrt((17.0 - absf(t - 95.0)) * 0.05882)
+		elif hum > 85.0 and t >= 80.0 and t <= 87.0:
+			hi += ((hum - 85.0) * 0.1) * ((87.0 - t) * 0.2)
+	return hi if is_fahrenheit else ((hi - 32.0) * 0.5555555556)
+
+
+# ---------------------------------------------------------------------------
+# MPU6050.h (6-Axis IMU routed through real Wire / BusManager I2C)
+# ---------------------------------------------------------------------------
+func _call_mpu6050_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.MPU_NEW:
+		var addr: int = Mpu6050Behavior.ADDR_LOW if values.size() < 2 else (_convert(values[1], Type.INT, line) & 0x7F)
+		if has_error():
+			return number
+		var mpu := Mpu6050State.new()
+		mpu.address = addr
+		if number >= _mpu6050s.size():
+			_mpu6050s.resize(number + 1)
+		_mpu6050s[number] = mpu
+		return number
+	if number < 0 or number >= _mpu6050s.size() or _mpu6050s[number] == null:
+		return 0
+	var mpu: Mpu6050State = _mpu6050s[number]
+	match native:
+		Native.MPU_INITIALIZE:
+			_mpu_i2c_write(mpu, PackedByteArray([Mpu6050Behavior.REG_PWR_MGMT_1, 0x00]), true)
+		Native.MPU_BEGIN:
+			return _mpu_i2c_write(mpu, PackedByteArray([Mpu6050Behavior.REG_PWR_MGMT_1, 0x00]), true) == BusManager.I2C_ACK
+		Native.MPU_TEST_CONNECTION:
+			var who: PackedByteArray = _mpu_read_regs(mpu, Mpu6050Behavior.REG_WHO_AM_I, 1)
+			return who.size() == 1 and int(who[0]) == Mpu6050Behavior.WHO_AM_I_VALUE
+		Native.MPU_GET_ACCEL_X:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_ACCEL_XOUT_H, 2), 0)
+		Native.MPU_GET_ACCEL_Y:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_ACCEL_YOUT_H, 2), 0)
+		Native.MPU_GET_ACCEL_Z:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_ACCEL_ZOUT_H, 2), 0)
+		Native.MPU_GET_TEMP:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_TEMP_OUT_H, 2), 0)
+		Native.MPU_GET_ROT_X:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_GYRO_XOUT_H, 2), 0)
+		Native.MPU_GET_ROT_Y:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_GYRO_YOUT_H, 2), 0)
+		Native.MPU_GET_ROT_Z:
+			return _be_int16(_mpu_read_regs(mpu, Mpu6050Behavior.REG_GYRO_ZOUT_H, 2), 0)
+		Native.MPU_GET_ACCEL:
+			var rx: PackedByteArray = _mpu_read_regs(mpu, Mpu6050Behavior.REG_ACCEL_XOUT_H, 6)
+			return [_be_int16(rx, 0), _be_int16(rx, 2), _be_int16(rx, 4)]
+		Native.MPU_GET_ROTATION:
+			var rx: PackedByteArray = _mpu_read_regs(mpu, Mpu6050Behavior.REG_GYRO_XOUT_H, 6)
+			return [_be_int16(rx, 0), _be_int16(rx, 2), _be_int16(rx, 4)]
+		Native.MPU_GET_MOTION6:
+			var rx: PackedByteArray = _mpu_read_regs(mpu, Mpu6050Behavior.REG_ACCEL_XOUT_H, 14)
+			return [
+				_be_int16(rx, 0), _be_int16(rx, 2), _be_int16(rx, 4),
+				_be_int16(rx, 8), _be_int16(rx, 10), _be_int16(rx, 12),
+			]
+		Native.MPU_SET_ACCEL_RANGE:
+			var fs: int = _convert(values[1], Type.INT, line) & 0x03
+			if not has_error():
+				_mpu_i2c_write(mpu, PackedByteArray([Mpu6050Behavior.REG_ACCEL_CONFIG, fs << 3]), true)
+		Native.MPU_SET_GYRO_RANGE:
+			var fs: int = _convert(values[1], Type.INT, line) & 0x03
+			if not has_error():
+				_mpu_i2c_write(mpu, PackedByteArray([Mpu6050Behavior.REG_GYRO_CONFIG, fs << 3]), true)
+	return null
+
+
+func _mpu_i2c_write(mpu: Mpu6050State, payload: PackedByteArray, send_stop: bool) -> int:
+	if bus_manager == null or board_id.is_empty():
+		return BusManager.I2C_NACK_ADDR
+	_ensure_wire_pins()
+	bus_manager.note_i2c_pins(board_id, _wire_sda_pin, _wire_scl_pin)
+	return bus_manager.i2c_write(
+		board_id, _wire_sda_pin, _wire_scl_pin, mpu.address, payload, send_stop, _wire_clock_hz, _get_bus_time_sec()
+	)
+
+
+func _mpu_read_regs(mpu: Mpu6050State, start_reg: int, count: int) -> PackedByteArray:
+	if bus_manager == null or board_id.is_empty() or count <= 0:
+		return PackedByteArray()
+	_ensure_wire_pins()
+	bus_manager.note_i2c_pins(board_id, _wire_sda_pin, _wire_scl_pin)
+	var ack: int = bus_manager.i2c_write(
+		board_id, _wire_sda_pin, _wire_scl_pin, mpu.address,
+		PackedByteArray([start_reg & 0xFF]), false, _wire_clock_hz, _get_bus_time_sec()
+	)
+	if ack != BusManager.I2C_ACK:
+		return PackedByteArray()
+	return bus_manager.i2c_read(
+		board_id, _wire_sda_pin, _wire_scl_pin, mpu.address, count, true, _wire_clock_hz, _get_bus_time_sec()
+	)
+
+
+static func _be_int16(bytes: PackedByteArray, offset: int) -> int:
+	if offset + 1 >= bytes.size():
+		return 0
+	var u16: int = ((int(bytes[offset]) & 0xFF) << 8) | (int(bytes[offset + 1]) & 0xFF)
+	return u16 - 0x10000 if (u16 & 0x8000) != 0 else u16
+
+
+# ---------------------------------------------------------------------------
+# Stepper.h (2-pin and 4-pin stepper motor driver with non-blocking yielding step())
+# ---------------------------------------------------------------------------
+const STEPPER_SEQ_4PIN: Array = [
+	[1, 0, 1, 0],
+	[0, 1, 1, 0],
+	[0, 1, 0, 1],
+	[1, 0, 0, 1],
+]
+const STEPPER_SEQ_2PIN: Array = [
+	[0, 1],
+	[1, 1],
+	[1, 0],
+	[0, 0],
+]
+const STEPPER_VERSION_NUM: int = 5
+const STEPPER_US_PER_MIN: int = 60000000
+
+
+func _call_stepper_native(native: Native, values: Array, line: int) -> Variant:
+	var number: int = int(values[0])
+	if native == Native.STEPPER_NEW:
+		var steps_per_rev: int = maxi(_convert(values[1], Type.INT, line), 1)
+		var pins := PackedStringArray()
+		for i: int in range(2, values.size()):
+			pins.append(_find_pin(values[i], line))
+		if has_error():
+			return number
+		var st := StepperState.new()
+		st.steps_per_rev = steps_per_rev
+		st.pins = pins
+		st.step_number = 0
+		@warning_ignore("integer_division")
+		st.step_delay_us = maxi(STEPPER_US_PER_MIN / maxi(steps_per_rev * 10, 1), 1)
+		st.last_step_us = 0
+		st.has_stepped = false
+		if number >= _steppers.size():
+			_steppers.resize(number + 1)
+		_steppers[number] = st
+		for pid: String in pins:
+			_set_pin(pid, {"mode": MODE_OUTPUT, "value": 0, "pwm": -1})
+		return number
+	if number < 0 or number >= _steppers.size() or _steppers[number] == null:
+		return 0 if native == Native.STEPPER_VERSION else null
+	var st: StepperState = _steppers[number]
+	if native == Native.STEPPER_VERSION:
+		return STEPPER_VERSION_NUM
+	if native == Native.STEPPER_SET_SPEED:
+		var rpm: int = maxi(_convert(values[1], Type.INT, line), 1)
+		if not has_error():
+			@warning_ignore("integer_division")
+			st.step_delay_us = maxi(STEPPER_US_PER_MIN / maxi(st.steps_per_rev * rpm, 1), 1)
+		return null
+	if native == Native.STEPPER_STEP:
+		var steps_to_move: int = _convert(values[1], Type.INT, line)
+		if has_error() or steps_to_move == 0:
+			return null
+		if _in_interrupt:
+			_fail(tr("step() cannot wait inside a function that an interrupt has called"), line)
+			return null
+		if not st.has_stepped:
+			st.has_stepped = true
+			_apply_stepper_pins(st)
+			_flush_stepper_pin_hook()
+		_active_stepper = st
+		_stepper_steps_left = absi(steps_to_move)
+		_stepper_dir = 1 if steps_to_move > 0 else -1
+		_wake_us = _clock_us + st.step_delay_us
+		return null
+	return null
+
+
+func _apply_stepper_pins(st: StepperState) -> void:
+	var phase: int = st.step_number % 4
+	var pattern: Array = STEPPER_SEQ_4PIN[phase] if st.pins.size() == 4 else STEPPER_SEQ_2PIN[phase]
+	for i: int in st.pins.size():
+		_set_pin(st.pins[i], {"mode": MODE_OUTPUT, "value": int(pattern[i]), "pwm": -1})
+
+
+func _advance_active_stepper() -> void:
+	var st: StepperState = _active_stepper
+	if st == null or _stepper_steps_left <= 0:
+		_active_stepper = null
+		return
+	if _stepper_dir > 0:
+		st.step_number += 1
+		if st.step_number >= st.steps_per_rev:
+			st.step_number = 0
+	else:
+		if st.step_number <= 0:
+			st.step_number = st.steps_per_rev
+		st.step_number -= 1
+	st.last_step_us = _clock_us
+	_apply_stepper_pins(st)
+	var pulse_len_sec: float = float(st.step_delay_us) / US_PER_SEC if st.step_delay_us < McuSimulation.SLICE_USEC else 0.0
+	_flush_stepper_pin_hook(pulse_len_sec)
+	_stepper_steps_left -= 1
+	if _stepper_steps_left > 0:
+		_wake_us = _clock_us + st.step_delay_us
+	else:
+		_active_stepper = null
+		_wake_us = _clock_us

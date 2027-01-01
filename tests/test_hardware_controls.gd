@@ -1001,7 +1001,7 @@ func _test_supply_led() -> void:
 
 func _test_examples() -> void:
 	var examples: Array[Dictionary] = ProjectSerializer.list_example_projects()
-	_check_eq("16 built-in examples", examples.size(), 16)
+	_check_eq("20 built-in examples", examples.size(), 20)
 	for example: Dictionary in examples:
 		var tag: String = example["file_name"]
 		var b: Bench = _open_bench()

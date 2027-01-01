@@ -410,6 +410,12 @@ func _test_presets() -> void:
 				"ring_spinner": ["ring"],
 				"lcd_status": ["sda", "scl"],
 				"tft_dashboard": ["tft_cs", "tft_dc", "tft_rst"],
+				"rotary_encoder": ["enc_clk", "enc_dt", "enc_sw"],
+				"keypad_pin": ["kp_r1", "kp_r2", "kp_r3", "kp_r4", "kp_c1", "kp_c2", "kp_c3", "kp_c4"],
+				"dht22_climate": ["dht_data"],
+				"mpu6050_tilt": ["sda", "scl"],
+				"l298n_motor_control": ["mot_ena", "mot_in1", "mot_in2"],
+				"stepper_sweep": ["stp_in1", "stp_in2", "stp_in3", "stp_in4"],
 			}[preset_id]
 			_check("%s / %s names the board" % [board_id, preset_id], code.contains(board.component_data.name))
 			for role: String in roles:

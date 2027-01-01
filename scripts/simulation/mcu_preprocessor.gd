@@ -26,6 +26,10 @@ const LIBRARIES: Dictionary = {
 	"LiquidCrystal_I2C.h": ["Wire.h"],
 	"Adafruit_ST7735.h": ["Adafruit_GFX.h", "SPI.h"],
 	"TFT.h": ["Adafruit_GFX.h", "SPI.h"],
+	"Keypad.h": [],
+	"DHT.h": [],
+	"MPU6050.h": ["Wire.h"],
+	"Stepper.h": [],
 }
 const HEADER_PATTERN: String = "^(?:<([^>]+)>|\"([^\"]+)\")"
 ## Macros inside macros, and files inside files; keeps the recursion within Godot's limit.

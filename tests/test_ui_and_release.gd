@@ -7,7 +7,7 @@ extends SceneTree
 const WORKSHOP_SCENE: String = "res://scenes/workshop/workshop.tscn"
 const MENU_SCENE: String = "res://scenes/main/main_menu.tscn"
 const TEST_DIR: String = "user://test_ui_and_release_projects"
-const VERSION: String = "0.9.0"
+const VERSION: String = "0.9.8"
 const STEP_SEC: float = 0.033
 
 const EYES: String = "01_esp32_c3_robot_eyes"
@@ -26,6 +26,10 @@ const ALARM: String = "13_night_motion_alarm"
 const INDICATOR: String = "14_ws2812b_7seg_indicator"
 const DUAL_UART_LCD: String = "15_dual_board_uart_lcd"
 const COLOR_TFT_DASH: String = "16_color_tft_matrix_dashboard"
+const CODE_LOCK: String = "17_keypad_code_lock"
+const WEATHER_STATION: String = "18_dht22_weather_station"
+const MOTOR_BOX: String = "19_l298n_dc_motor_controller"
+const TURNTABLE: String = "20_stepper_turntable_dial"
 ## Parts of each example, sorted by ID.
 const EXAMPLES: Dictionary = {
 	EYES: ["esp32_c3_supermini", "oled_ssd1306_096"],
@@ -72,6 +76,22 @@ const EXAMPLES: Dictionary = {
 	],
 	COLOR_TFT_DASH: [
 		"arduino_uno", "joystick_ky023", "led_matrix_8x8", "tft_spi_160x128", "ws2812b_ring_12",
+	],
+	CODE_LOCK: [
+		"arduino_uno", "breadboard_830", "buzzer_piezo_5v", "keypad_4x4", "lcd_16x2_i2c",
+		"led_5mm_red", "led_5mm_rgb", "resistor_220", "resistor_220", "servo_sg90",
+	],
+	WEATHER_STATION: [
+		"arduino_uno", "lcd_16x2_i2c", "rotary_encoder_ky040", "sensor_dht22", "sensor_mpu6050",
+	],
+	MOTOR_BOX: [
+		"arduino_nano", "battery_aa_1v5", "battery_aa_1v5", "battery_aa_1v5", "battery_aa_1v5",
+		"button_tactile_6mm", "driver_l298n", "led_5mm_rgb", "motor_dc_3_6v", "perfboard_50x70",
+		"potentiometer_10k", "resistor_220", "resistor_220", "resistor_220", "switch_toggle",
+	],
+	TURNTABLE: [
+		"arduino_nano", "button_tactile_6mm", "button_tactile_6mm", "driver_uln2003",
+		"lcd_16x2_i2c", "perfboard_50x70", "power_supply_5v", "stepper_28byj48",
 	],
 }
 

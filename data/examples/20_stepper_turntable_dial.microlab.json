@@ -1,0 +1,389 @@
+{
+	"components": [
+		{
+			"component_id": "perfboard_50x70",
+			"instance_id": "perfboard_50x70_1",
+			"pos_mm": [
+				0.0,
+				753.0,
+				0.0
+			],
+			"rot_y_deg": 0.0,
+			"solder_bridges": [
+				[
+					"D1",
+					"E1"
+				],
+				[
+					"E1",
+					"F1"
+				],
+				[
+					"F1",
+					"G1"
+				],
+				[
+					"G1",
+					"H1"
+				],
+				[
+					"H1",
+					"I1"
+				],
+				[
+					"I1",
+					"J1"
+				],
+				[
+					"J1",
+					"K1"
+				],
+				[
+					"K1",
+					"K2"
+				],
+				[
+					"K2",
+					"K3"
+				],
+				[
+					"K9",
+					"K10"
+				],
+				[
+					"K10",
+					"K11"
+				]
+			],
+			"solder_pads": [
+				"D1",
+				"E1",
+				"F1",
+				"G1",
+				"H1",
+				"I1",
+				"J1",
+				"K1",
+				"K2",
+				"A3",
+				"B3",
+				"C3",
+				"D3",
+				"E3",
+				"F3",
+				"G3",
+				"H3",
+				"I3",
+				"J3",
+				"K3",
+				"L3",
+				"A9",
+				"B9",
+				"C9",
+				"D9",
+				"E9",
+				"F9",
+				"G9",
+				"H9",
+				"I9",
+				"J9",
+				"K9",
+				"L9",
+				"K10",
+				"K11"
+			]
+		},
+		{
+			"component_id": "arduino_nano",
+			"firmware_code": "// Stepper Turntable Dial (Nano V3 + ULN2003 + 28BYJ-48 + 16x2 I2C LCD)\n// ULN2003: IN1=D8, IN2=D9, IN3=D10, IN4=D11, powered by 5V supply (shared GND)\n// Buttons (INPUT_PULLUP): CW +45 deg on D2, CCW -45 deg on D3\n// 16x2 I2C LCD (0x27) on A4/A5 shows live angle and state\n#include <Wire.h>\n#include <Stepper.h>\n#include <LiquidCrystal_I2C.h>\n\nconst int STEPS_PER_REV = 2048;\nconst int STEP_45_DEG = 256;\nconst int BTN_CW_PIN = 2;\nconst int BTN_CCW_PIN = 3;\n\nStepper dial(STEPS_PER_REV, 8, 10, 9, 11);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\n\nint angleDeg = 0;\nbool wasCw = false;\nbool wasCcw = false;\n\nString pad16(String text) {\n  String out = text + \"                \";\n  return out.substring(0, 16);\n}\n\nvoid showStatus(String stateText) {\n  lcd.setCursor(0, 0);\n  lcd.print(pad16(\"Angle: \" + String(angleDeg) + \" deg\"));\n  lcd.setCursor(0, 1);\n  lcd.print(pad16(\"State: \" + stateText));\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BTN_CW_PIN, INPUT_PULLUP);\n  pinMode(BTN_CCW_PIN, INPUT_PULLUP);\n\n  lcd.init();\n  lcd.backlight();\n  dial.setSpeed(12);\n\n  showStatus(\"SELF-TEST CW\");\n  dial.step(128);\n  showStatus(\"SELF-TEST CCW\");\n  dial.step(-128);\n\n  angleDeg = 0;\n  showStatus(\"READY\");\n  Serial.println(\"Stepper Turntable Dial ready (0 deg)\");\n}\n\nvoid loop() {\n  bool cwNow = (digitalRead(BTN_CW_PIN) == LOW);\n  bool ccwNow = (digitalRead(BTN_CCW_PIN) == LOW);\n\n  if (cwNow && !wasCw) {\n    showStatus(\"CW +45\");\n    dial.step(STEP_45_DEG);\n    angleDeg = (angleDeg + 45) % 360;\n    showStatus(\"READY\");\n    Serial.println(\"CW -> \" + String(angleDeg) + \" deg\");\n  } else if (ccwNow && !wasCcw) {\n    showStatus(\"CCW -45\");\n    dial.step(-STEP_45_DEG);\n    angleDeg = (angleDeg + 315) % 360;\n    showStatus(\"READY\");\n    Serial.println(\"CCW -> \" + String(angleDeg) + \" deg\");\n  }\n\n  wasCw = cwNow;\n  wasCcw = ccwNow;\n  delay(10);\n}\n",
+			"instance_id": "arduino_nano_2",
+			"mount": {
+				"holes": {
+					"3V3": "A9",
+					"5V": "K9",
+					"A0": "C9",
+					"A1": "D9",
+					"A2": "E9",
+					"A3": "F9",
+					"A4_SDA": "G9",
+					"A5_SCL": "H9",
+					"A6": "I9",
+					"A7": "J9",
+					"AREF": "B9",
+					"D10": "B3",
+					"D11": "A3",
+					"D2": "J3",
+					"D3": "I3",
+					"D4": "H3",
+					"D5": "G3",
+					"D6": "F3",
+					"D7": "E3",
+					"D8": "D3",
+					"D9": "C3",
+					"GND_2": "K3",
+					"RST": "L9",
+					"RST_2": "L3"
+				},
+				"host_id": "perfboard_50x70_1"
+			},
+			"pos_mm": [
+				1.27,
+				757.1,
+				-6.35
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "driver_uln2003",
+			"instance_id": "driver_uln2003_3",
+			"pos_mm": [
+				46.0,
+				753.0,
+				-18.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "power_supply_5v",
+			"instance_id": "power_supply_5v_4",
+			"pos_mm": [
+				47.5,
+				753.0,
+				18.0
+			],
+			"rot_y_deg": 180.0
+		},
+		{
+			"component_id": "lcd_16x2_i2c",
+			"instance_id": "lcd_16x2_i2c_5",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": 19.0,
+				"v_mm": -21.0
+			},
+			"pos_mm": [
+				-68.0,
+				753.0,
+				-24.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "stepper_28byj48",
+			"instance_id": "stepper_28byj48_6",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": 19.0,
+				"v_mm": 20.0
+			},
+			"pos_mm": [
+				-68.0,
+				753.0,
+				24.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "button_tactile_6mm",
+			"instance_id": "button_tactile_6mm_7",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": 50.0,
+				"v_mm": 20.0
+			},
+			"pos_mm": [
+				-68.0,
+				753.0,
+				52.0
+			],
+			"rot_y_deg": 0.0
+		},
+		{
+			"component_id": "button_tactile_6mm",
+			"instance_id": "button_tactile_6mm_8",
+			"panel_mount": {
+				"face": "top",
+				"rot_deg": 0,
+				"u_mm": -12.0,
+				"v_mm": 20.0
+			},
+			"pos_mm": [
+				-54.0,
+				753.0,
+				52.0
+			],
+			"rot_y_deg": 0.0
+		}
+	],
+	"enclosure": {
+		"board_seated": true,
+		"color_preset": "signal_amber",
+		"params": {
+			"clearance_mm": 0.4,
+			"corner_radius_mm": 4.0,
+			"corner_style": "fillet",
+			"expand_back_mm": 8.0,
+			"expand_front_mm": 8.0,
+			"expand_top_mm": 22.0,
+			"floor_thickness_mm": 2.4,
+			"lid_lip_height_mm": 3.0,
+			"lid_style": "snap_lip",
+			"lid_thickness_mm": 2.4,
+			"padding_mm": 2.0,
+			"standoff_height_mm": 5.0,
+			"standoff_hole_d_mm": 2.4,
+			"standoff_outer_d_mm": 6.0,
+			"vent_slots": false,
+			"wall_thickness_mm": 2.4
+		},
+		"preview_mode": "solid"
+	},
+	"project_name": "Stepper_Turntable_Dial",
+	"saved_at": "2026-12-31T15:36:58",
+	"schema_version": 1,
+	"wires": [
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "power_supply_5v_4",
+			"from_pin_id": "5V",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "power_supply_5v_4",
+			"from_pin_id": "GND",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "GND",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "J1"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "D3",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "IN1"
+		},
+		{
+			"color": "#e8789a",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "C3",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "IN2"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "B3",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "IN3"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "A3",
+			"to_instance_id": "driver_uln2003_3",
+			"to_pin_id": "IN4"
+		},
+		{
+			"color": "#338cf2",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "OUT1",
+			"to_instance_id": "stepper_28byj48_6",
+			"to_pin_id": "COIL1"
+		},
+		{
+			"color": "#e8789a",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "OUT2",
+			"to_instance_id": "stepper_28byj48_6",
+			"to_pin_id": "COIL2"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "OUT3",
+			"to_instance_id": "stepper_28byj48_6",
+			"to_pin_id": "COIL3"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "OUT4",
+			"to_instance_id": "stepper_28byj48_6",
+			"to_pin_id": "COIL4"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "driver_uln2003_3",
+			"from_pin_id": "COM",
+			"to_instance_id": "stepper_28byj48_6",
+			"to_pin_id": "COM"
+		},
+		{
+			"color": "#db1f1f",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "K11",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "VCC"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "I1",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "GND"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "G9",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "SDA"
+		},
+		{
+			"color": "#f2cc26",
+			"from_instance_id": "perfboard_50x70_1",
+			"from_pin_id": "H9",
+			"to_instance_id": "lcd_16x2_i2c_5",
+			"to_pin_id": "SCL"
+		},
+		{
+			"color": "#40c766",
+			"from_instance_id": "button_tactile_6mm_7",
+			"from_pin_id": "1A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "J3"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "button_tactile_6mm_7",
+			"from_pin_id": "2A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "H1"
+		},
+		{
+			"color": "#f2801f",
+			"from_instance_id": "button_tactile_6mm_8",
+			"from_pin_id": "1A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "I3"
+		},
+		{
+			"color": "#1f1f24",
+			"from_instance_id": "button_tactile_6mm_8",
+			"from_pin_id": "2A",
+			"to_instance_id": "perfboard_50x70_1",
+			"to_pin_id": "G1"
+		}
+	]
+}

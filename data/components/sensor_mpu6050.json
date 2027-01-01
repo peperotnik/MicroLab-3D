@@ -1,0 +1,41 @@
+{
+  "id": "sensor_mpu6050",
+  "name": "MPU6050 6-Axis IMU (GY-521)",
+  "category": "Sensors",
+  "description": "6-axis gyroscope and 3-axis accelerometer breakout module (GY-521 / MPU6050) with onboard regulator and 5 V-tolerant I2C interface. Eight 2.54 mm header pins (VCC, GND, SCL, SDA, XDA, XCL, AD0, INT); AD0 LOW selects I2C address 0x68, AD0 HIGH (>= 2.0 V) selects 0x69. Power VCC from 3.0–5.5 V and share GND.",
+  "specs": {
+    "type": "6-Axis IMU (Accel + Gyro)",
+    "vcc_min_v": 3.0,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "logic_v_max": 5.5,
+    "max_current_ma": 5,
+    "interface": "I2C (0x68 / 0x69)",
+    "badge": "3.0–5.5 V · I2C · 6-Axis",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "Incompatible with direct 9 V power; tie AD0 to GND (or leave floating) for 0x68, or drive AD0 HIGH (>= 2.0 V) for 0x69."
+  },
+  "dimensions_mm": {
+    "x": 21.0,
+    "y": 8.5,
+    "z": 15.6
+  },
+  "blockout_color": "#164A9E",
+  "pins": [
+    { "id": "VCC", "pos_mm": [-8.89, 8.5, 6.35], "type": "power", "male_pin": { "length_mm": 4.4 } },
+    { "id": "GND", "pos_mm": [-6.35, 8.5, 6.35], "type": "gnd", "male_pin": { "length_mm": 4.4 } },
+    { "id": "SCL", "pos_mm": [-3.81, 8.5, 6.35], "type": "i2c", "male_pin": { "length_mm": 4.4 } },
+    { "id": "SDA", "pos_mm": [-1.27, 8.5, 6.35], "type": "i2c", "male_pin": { "length_mm": 4.4 } },
+    { "id": "XDA", "pos_mm": [1.27, 8.5, 6.35], "type": "i2c", "male_pin": { "length_mm": 4.4 } },
+    { "id": "XCL", "pos_mm": [3.81, 8.5, 6.35], "type": "i2c", "male_pin": { "length_mm": 4.4 } },
+    { "id": "AD0", "pos_mm": [6.35, 8.5, 6.35], "type": "gpio", "male_pin": { "length_mm": 4.4 } },
+    { "id": "INT", "pos_mm": [8.89, 8.5, 6.35], "type": "gpio", "male_pin": { "length_mm": 4.4 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "panel_mountable": false,
+  "enclosure_cutouts": [],
+  "simulation": {
+    "type": "mpu6050",
+    "min_v": 3.0
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "rotary_encoder_ky040",
+  "name": "KY-040 Rotary Encoder",
+  "category": "Sensors",
+  "description": "Incremental quadrature rotary encoder (EC11, 20 detents/rev) with built-in 10 kΩ pull-ups on CLK and DT plus an active-low push button on SW. Turn CW/CCW while simulating to emit 2-bit Gray-code pulses on CLK and DT; use INPUT_PULLUP on SW. Power VCC with the board's logic voltage (3.3–5 V).",
+  "specs": {
+    "type": "Incremental Rotary Encoder",
+    "vcc_min_v": 3.3,
+    "vcc_max_v": 5.5,
+    "logic_v_tolerant_max": 5.5,
+    "max_power_mw": 50,
+    "interface": "Quadrature CLK/DT + Active-Low SW",
+    "badge": "3.3–5 V · 20 Detents · SW",
+    "compatible_boards": "Uno R3, Nano V3, Blue Pill, ESP32-C3 / WROOM-32 / S3",
+    "incompatible_with": "CLK and DT pull up to VCC via internal 10 kΩ resistors: power VCC from 3.3 V on ESP32 / Blue Pill and 5 V on Uno R3 / Nano V3. Use INPUT_PULLUP on SW."
+  },
+  "dimensions_mm": {
+    "x": 31.0,
+    "y": 19.0,
+    "z": 29.0
+  },
+  "blockout_color": "#1B2330",
+  "pins": [
+    { "id": "CLK", "pos_mm": [-13.8, 10.2, -5.08], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "DT", "pos_mm": [-13.8, 10.2, -2.54], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "SW", "pos_mm": [-13.8, 10.2, 0.0], "type": "gpio", "male_pin": { "length_mm": 5.0 } },
+    { "id": "VCC", "pos_mm": [-13.8, 10.2, 2.54], "type": "power", "male_pin": { "length_mm": 5.0 } },
+    { "id": "GND", "pos_mm": [-13.8, 10.2, 5.08], "type": "gnd", "male_pin": { "length_mm": 5.0 } }
+  ],
+  "mount": { "leads": "header", "standoff_mm": 2.5 },
+  "panel_mountable": true,
+  "enclosure_cutouts": [
+    { "kind": "shaft", "shape": "circle", "face": "top", "pos_mm": [3.5, 11.2, 0.0], "diameter_mm": 13.5 }
+  ],
+  "simulation": {
+    "type": "rotary_encoder",
+    "pullup_ohm": 10000,
+    "detents_per_rev": 20
+  }
+}
